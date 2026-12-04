@@ -4,7 +4,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-const String kServer = String.fromEnvironment('CORABEILLE_SERVER', defaultValue: 'https://corabeille.com');
+import 'models.dart';
+
+const String kServer = String.fromEnvironment(
+  'CORABEILLE_SERVER',
+  defaultValue: 'https://corabeille.com',
+);
 
 class ReleaseItem {
   ReleaseItem({required this.fr, required this.en, required this.audience});
@@ -32,31 +37,160 @@ class ServerVersion {
       final items = <ReleaseItem>[];
       for (final it in (r['items'] as List? ?? const [])) {
         if (it is! Map) continue;
-        items.add(ReleaseItem(
-          fr: '${it['fr'] ?? ''}',
-          en: '${it['en'] ?? ''}',
-          audience: [for (final a in (it['for'] as List? ?? const [])) '$a'],
-        ));
+        items.add(
+          ReleaseItem(
+            fr: '${it['fr'] ?? ''}',
+            en: '${it['en'] ?? ''}',
+            audience: [for (final a in (it['for'] as List? ?? const [])) '$a'],
+          ),
+        );
       }
-      rel.add(Release(date: DateTime.tryParse('${r['date'] ?? ''}'), items: items));
+      rel.add(
+        Release(date: DateTime.tryParse('${r['date'] ?? ''}'), items: items),
+      );
     }
     return ServerVersion(build: '${j['build'] ?? ''}', releases: rel);
   }
 }
 
+/// Jeton de la personne connectée (null = visiteur).
+typedef TokenProvider = Future<String?> Function();
+
 class Api {
-  Api({http.Client? client, this.base = kServer}) : _client = client ?? http.Client();
+  Api({http.Client? client, this.base = kServer, TokenProvider? token})
+    : _client = client ?? http.Client(),
+      _token = token ?? (() async => null);
   final http.Client _client;
   final String base;
+  TokenProvider _token;
+
+  /// Branche la session (après l'ouverture de Supabase).
+  void useToken(TokenProvider token) => _token = token;
+
+  Future<Map<String, String>> _headers({bool json = false}) async {
+    final t = await _token();
+    return {
+      'accept': 'application/json',
+      if (json) 'content-type': 'application/json',
+      if (t != null && t.isNotEmpty) 'authorization': 'Bearer $t',
+    };
+  }
+
+  Future<Map<String, dynamic>> _getAuth(String path) async {
+    final res = await _client
+        .get(Uri.parse('$base$path'), headers: await _headers())
+        .timeout(const Duration(seconds: 20));
+    return _decode(res);
+  }
+
+  Map<String, dynamic> _decode(http.Response res) {
+    dynamic body;
+    try {
+      body = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      throw ApiError(res.statusCode);
+    }
+    if (res.statusCode != 200) {
+      final msg = body is Map ? body['error'] : null;
+      throw ApiError(res.statusCode, msg is String ? msg : null);
+    }
+    if (body is! Map<String, dynamic>) throw ApiError(-1);
+    return body;
+  }
+
+  // ── Contenus publics ─────────────────────────────────────────────────────────────────────
+  Future<Showcase> showcase() async =>
+      Showcase.fromJson(await _get('/api/app/v1/vitrine'));
+
+  Future<Page<Item>> catalogue(
+    ContentType type, {
+    String? q,
+    int page = 0,
+    String? lang,
+  }) async {
+    final qp = {
+      if (q != null && q.trim().length >= 2) 'q': q.trim(),
+      if (page > 0) 'page': '$page',
+      if (lang != null && lang != 'fr') 'langue': lang,
+    };
+    final path = Uri(
+      path: '/api/app/v1/catalogue/${type.name}',
+      queryParameters: qp.isEmpty ? null : qp,
+    );
+    final j = await _get(path.toString());
+    return Page(
+      items: [
+        for (final x in (j['items'] as List? ?? const []))
+          if (x is Map<String, dynamic>) Item.fromJson(type, x),
+      ],
+      nextPage: j['next_page'] is int ? j['next_page'] as int : null,
+    );
+  }
+
+  Future<Item> detail(ContentType type, String id, {String? lang}) async {
+    final qp = lang != null && lang != 'fr' ? {'langue': lang} : null;
+    final path = Uri(
+      path: '/api/app/v1/fiche/${type.name}/${Uri.encodeComponent(id)}',
+      queryParameters: qp,
+    );
+    return Item.fromJson(type, await _get(path.toString()));
+  }
+
+  // ── Personne connectée ───────────────────────────────────────────────────────────────────
+  Future<Me> me() async => Me.fromJson(await _getAuth('/api/app/v1/moi'));
+
+  Future<(List<OrderSummary>, bool)> orders({
+    String state = 'all',
+    int page = 0,
+  }) async {
+    final path = Uri(
+      path: '/api/app/v1/commandes',
+      queryParameters: {'etat': state, 'page': '$page'},
+    );
+    final j = await _getAuth(path.toString());
+    return (
+      [
+        for (final x in (j['items'] as List? ?? const []))
+          if (x is Map<String, dynamic>) OrderSummary.fromJson(x),
+      ],
+      j['more'] == true,
+    );
+  }
+
+  Future<OrderDetail> order(String id) async => OrderDetail.fromJson(
+    await _getAuth('/api/app/v1/commandes/${Uri.encodeComponent(id)}'),
+  );
+
+  /// Pont : la même fonction serveur que l'écran du site, avec les mêmes règles.
+  Future<dynamic> fn(
+    String name, [
+    Map<String, dynamic> data = const {},
+  ]) async {
+    final res = await _client
+        .post(
+          Uri.parse('$base/api/app/v1/fn/$name'),
+          headers: await _headers(json: true),
+          body: jsonEncode(data),
+        )
+        .timeout(const Duration(seconds: 30));
+    return _decode(res)['data'];
+  }
+
+  /// Table anglaise des messages du serveur (mêmes textes que le site).
+  Future<Map<String, String>> serverMessages(String lang) async {
+    if (lang != 'en') return const {};
+    final j = await _get('/api/app/v1/messages/en');
+    return {
+      for (final e in j.entries)
+        if (e.value is String) e.key: e.value as String,
+    };
+  }
 
   Future<Map<String, dynamic>> _get(String path) async {
     final res = await _client
         .get(Uri.parse('$base$path'), headers: {'accept': 'application/json'})
         .timeout(const Duration(seconds: 15));
-    if (res.statusCode != 200) throw ApiError(res.statusCode);
-    final body = jsonDecode(utf8.decode(res.bodyBytes));
-    if (body is! Map<String, dynamic>) throw ApiError(-1);
-    return body;
+    return _decode(res);
   }
 
   /// Le serveur répond-il ? (`/api/sante`)
@@ -70,12 +204,16 @@ class Api {
   }
 
   /// Version en ligne et nouveautés (`/api/version`).
-  Future<ServerVersion> version() async => ServerVersion.fromJson(await _get('/api/version'));
+  Future<ServerVersion> version() async =>
+      ServerVersion.fromJson(await _get('/api/version'));
 }
 
 class ApiError implements Exception {
-  ApiError(this.status);
+  ApiError(this.status, [this.message]);
   final int status;
+
+  /// Message du serveur (en français ; traduit à l'affichage par ServerMessages).
+  final String? message;
   @override
   String toString() => 'ApiError($status)';
 }

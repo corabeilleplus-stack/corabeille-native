@@ -1,86 +1,311 @@
 // Application native CORABEILLE (com.corabeille.app) — Android, iPhone, Windows, Mac, Linux.
 // Interface native ; aucune page web du site n'est affichée ; seules les API du serveur sont
-// appelées (voir lib/api.dart).
+// appelées (lib/api.dart). Même fonctionnement que l'application web installée, profil par
+// profil : onglets Fil, Boutique, Directs, Panier, Moi (comme appTabsFor du site).
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'core/auth.dart';
+import 'core/cart.dart';
+import 'core/messages.dart';
+import 'models.dart';
 import 'screens/about_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/cart_screen.dart';
+import 'screens/catalogue_screen.dart';
+import 'screens/detail_screen.dart';
+import 'screens/feed_screen.dart';
+import 'screens/me_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'ui/common.dart';
 
-void main() => runApp(CorabeilleApp(api: Api()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final auth = await SupabaseAuthService.open();
+  final api = Api(token: auth.token);
+  runApp(CorabeilleApp(api: api, auth: auth));
+}
 
-class CorabeilleApp extends StatelessWidget {
-  const CorabeilleApp({super.key, required this.api});
+class CorabeilleApp extends StatefulWidget {
+  const CorabeilleApp({super.key, required this.api, required this.auth});
   final Api api;
+  final AuthService auth;
+  @override
+  State<CorabeilleApp> createState() => _CorabeilleAppState();
+}
+
+class _CorabeilleAppState extends State<CorabeilleApp> {
+  final _cart = Cart();
+  final _messages = ServerMessages();
+  late final GoRouter _router = buildRouter(widget.api);
+
+  @override
+  void initState() {
+    super.initState();
+    // Messages du serveur en anglais pour un appareil réglé en anglais (même table que le site).
+    final lang = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    if (lang == 'en') {
+      widget.api.serverMessages('en').then(_messages.use).catchError((_) {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'CORABEILLE',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      supportedLocales: const [Locale('fr'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Shell(api: api),
+    return AppScope(
+      api: widget.api,
+      auth: widget.auth,
+      cart: _cart,
+      messages: _messages,
+      child: MaterialApp.router(
+        title: 'CORABEILLE',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        supportedLocales: const [Locale('fr'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        routerConfig: _router,
+        builder: (context, child) =>
+            BiometricGate(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }
 
-class Shell extends StatefulWidget {
-  const Shell({super.key, required this.api});
-  final Api api;
+GoRouter buildRouter(Api api) => GoRouter(
+  initialLocation: '/fil',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => AppShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/fil', builder: (_, _) => const FeedScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/boutique', builder: (_, _) => const ShopScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/directs', builder: (_, _) => const LivesScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/panier', builder: (_, _) => const CartScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/moi', builder: (_, _) => const MeScreen())],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/fiche/:type/:id',
+      builder: (_, state) => DetailScreen(
+        type: ContentType.values.firstWhere(
+          (t) => t.name == state.pathParameters['type'],
+          orElse: () => ContentType.produits,
+        ),
+        id: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
+    GoRoute(
+      path: '/commandes/:id',
+      builder: (_, state) => OrderDetailScreen(
+        id: state.pathParameters['id']!,
+        summary: state.extra is OrderSummary
+            ? state.extra as OrderSummary
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: '/a-propos',
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(),
+        body: AboutScreen(api: api),
+      ),
+    ),
+  ],
+);
 
-  @override
-  State<Shell> createState() => _ShellState();
-}
-
-class _ShellState extends State<Shell> {
-  int _tab = 0;
+/// Onglets en bas sur téléphone et tablette, rail à gauche sur grand écran (comme le web
+/// installé). Toucher l'onglet ouvert revient à son premier écran.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.shell});
+  final StatefulNavigationShell shell;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 840;
-    final pages = [HomeScreen(api: widget.api), AboutScreen(api: widget.api)];
-    final destinations = [
-      (Icons.home_outlined, Icons.home, s.t('home')),
-      (Icons.info_outline, Icons.info, s.t('about')),
-    ];
-    final body = IndexedStack(index: _tab, children: pages);
-    if (wide) {
-      // Grand écran (ordinateur, tablette paysage) : rail à gauche, comme une application de bureau.
-      return Scaffold(
-        body: Row(children: [
-          NavigationRail(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            labelType: NavigationRailLabelType.all,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Image.asset('assets/brand/logo.png', width: 48, height: 48),
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([scope.cart, scope.auth]),
+      builder: (context, _) {
+        Widget cartIcon(IconData i) {
+          final n = scope.cart.count;
+          return n == 0
+              ? Icon(i)
+              : Badge(label: Text(n > 99 ? '99+' : '$n'), child: Icon(i));
+        }
+
+        final tabs = [
+          (
+            const Icon(Icons.newspaper_outlined),
+            const Icon(Icons.newspaper),
+            s.t('feed'),
+          ),
+          (
+            const Icon(Icons.shopping_bag_outlined),
+            const Icon(Icons.shopping_bag),
+            s.t('shop'),
+          ),
+          (
+            const Icon(Icons.sensors_outlined),
+            const Icon(Icons.sensors),
+            s.t('lives'),
+          ),
+          (
+            cartIcon(Icons.shopping_cart_outlined),
+            cartIcon(Icons.shopping_cart),
+            s.t('cart'),
+          ),
+          (
+            const Icon(Icons.person_outline),
+            const Icon(Icons.person),
+            scope.auth.signedIn ? s.t('me') : s.t('login'),
+          ),
+        ];
+        void go(int i) =>
+            shell.goBranch(i, initialLocation: i == shell.currentIndex);
+        if (MediaQuery.sizeOf(context).width >= 840) {
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: shell.currentIndex,
+                  onDestinationSelected: go,
+                  labelType: NavigationRailLabelType.all,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Image.asset(
+                      'assets/brand/logo.png',
+                      width: 48,
+                      height: 48,
+                    ),
+                  ),
+                  destinations: [
+                    for (final t in tabs)
+                      NavigationRailDestination(
+                        icon: t.$1,
+                        selectedIcon: t.$2,
+                        label: Text(t.$3),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: shell),
+              ],
             ),
+          );
+        }
+        return Scaffold(
+          body: shell,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: go,
             destinations: [
-              for (final d in destinations)
-                NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+              for (final t in tabs)
+                NavigationDestination(
+                  icon: t.$1,
+                  selectedIcon: t.$2,
+                  label: t.$3,
+                ),
             ],
           ),
-          const VerticalDivider(width: 1),
-          Expanded(child: body),
-        ]),
-      );
+        );
+      },
+    );
+  }
+}
+
+/// Verrouillage par empreinte ou visage (si la personne l'a activé) à l'ouverture et au retour.
+class BiometricGate extends StatefulWidget {
+  const BiometricGate({super.key, required this.child});
+  final Widget child;
+  @override
+  State<BiometricGate> createState() => _BiometricGateState();
+}
+
+class _BiometricGateState extends State<BiometricGate>
+    with WidgetsBindingObserver {
+  bool _locked = false;
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checked) {
+      _checked = true;
+      _maybeLock();
     }
+  }
+
+  Future<void> _maybeLock() async {
+    final auth = AppScope.of(context).auth;
+    if (auth.signedIn && await auth.biometricEnabled() && mounted) {
+      setState(() => _locked = true);
+      await _unlock();
+    }
+  }
+
+  Future<void> _unlock() async {
+    final scope = AppScope.of(context);
+    final ok = await scope.auth.unlock(S.of(context).t('biometricReason'));
+    if (ok && mounted) setState(() => _locked = false);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _maybeLock();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_locked) return widget.child;
+    final s = S.of(context);
     return Scaffold(
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          for (final d in destinations)
-            NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
-        ],
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/brand/logo.png', width: 96, height: 96),
+            const SizedBox(height: 16),
+            Text(s.t('locked'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _unlock,
+              icon: const Icon(Icons.fingerprint),
+              label: Text(s.t('unlock')),
+            ),
+          ],
+        ),
       ),
     );
   }

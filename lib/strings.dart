@@ -14,18 +14,29 @@ class S {
   static const _t = <String, Map<String, String>>{
     'home': {'fr': 'Accueil', 'en': 'Home'},
     'about': {'fr': 'À propos', 'en': 'About'},
-    'welcome': {'fr': 'Bienvenue chez CORABEILLE', 'en': 'Welcome to CORABEILLE'},
+    'welcome': {
+      'fr': 'Bienvenue chez CORABEILLE',
+      'en': 'Welcome to CORABEILLE',
+    },
     'tagline': {
       'fr': 'Miel, produits de la ruche et apiculture au Bénin.',
       'en': 'Honey, hive products and beekeeping in Benin.',
     },
-    'online': {'fr': 'Connecté au serveur CORABEILLE', 'en': 'Connected to the CORABEILLE server'},
+    'online': {
+      'fr': 'Connecté au serveur CORABEILLE',
+      'en': 'Connected to the CORABEILLE server',
+    },
     'offline': {
-      'fr': 'Serveur injoignable. Vérifiez votre connexion puis tirez vers le bas pour réessayer.',
-      'en': 'Server unreachable. Check your connection, then pull down to try again.',
+      'fr':
+          'Serveur injoignable. Vérifiez votre connexion puis tirez vers le bas pour réessayer.',
+      'en':
+          'Server unreachable. Check your connection, then pull down to try again.',
     },
     'news': {'fr': 'Nouveautés', 'en': "What's new"},
-    'newsEmpty': {'fr': 'Aucune nouveauté pour le moment.', 'en': 'Nothing new for now.'},
+    'newsEmpty': {
+      'fr': 'Aucune nouveauté pour le moment.',
+      'en': 'Nothing new for now.',
+    },
     'retry': {'fr': 'Réessayer', 'en': 'Try again'},
     'appVersion': {'fr': "Version de l'application", 'en': 'App version'},
     'serverVersion': {'fr': 'Version du serveur', 'en': 'Server version'},
@@ -37,10 +48,143 @@ class S {
           'Native app of CORABEILLE, a Beninese beekeeping and agro-industrial company. It installs on phones, tablets and computers, and only works with the official corabeille.com server.',
     },
     'comingSoon': {
-      'fr': 'Les autres espaces (boutique, formations, compte) arrivent dans les prochaines versions.',
-      'en': 'The other spaces (shop, trainings, account) arrive in upcoming versions.',
+      'fr':
+          'Les autres espaces (boutique, formations, compte) arrivent dans les prochaines versions.',
+      'en':
+          'The other spaces (shop, trainings, account) arrive in upcoming versions.',
     },
+    'feed': {'fr': 'Fil', 'en': 'Feed'},
+    'shop': {'fr': 'Boutique', 'en': 'Shop'},
+    'lives': {'fr': 'Directs', 'en': 'Lives'},
+    'trainings': {'fr': 'Formations', 'en': 'Trainings'},
+    'cart': {'fr': 'Panier', 'en': 'Cart'},
+    'me': {'fr': 'Moi', 'en': 'Me'},
+    'login': {'fr': 'Connexion', 'en': 'Sign in'},
+    'events': {'fr': 'Évènements', 'en': 'Events'},
+    'articles': {'fr': 'Articles', 'en': 'Articles'},
+    'products': {'fr': 'Produits', 'en': 'Products'},
+    'search': {'fr': 'Rechercher', 'en': 'Search'},
+    'searchHint': {
+      'fr': 'Rechercher un produit…',
+      'en': 'Search for a product…',
+    },
+    'emptyShop': {
+      'fr': 'Aucun produit publié pour le moment. Revenez bientôt !',
+      'en': 'No product published yet. Come back soon!',
+    },
+    'emptyFeed': {
+      'fr':
+          'Les nouveautés de CORABEILLE apparaîtront ici dès leur publication.',
+      'en': 'CORABEILLE news will appear here as soon as they are published.',
+    },
+    'emptyList': {
+      'fr': 'Rien à afficher pour le moment.',
+      'en': 'Nothing to show for now.',
+    },
+    'noResult': {'fr': 'Aucun résultat.', 'en': 'No results.'},
+    'loadMore': {'fr': 'Voir plus', 'en': 'Load more'},
+    'outOfStock': {'fr': 'Épuisé', 'en': 'Out of stock'},
+    'free': {'fr': 'Gratuit', 'en': 'Free'},
+    'addToCart': {'fr': 'Ajouter au panier', 'en': 'Add to cart'},
+    'added': {'fr': 'Ajouté au panier', 'en': 'Added to cart'},
+    'variants': {'fr': 'Choix disponibles', 'en': 'Available options'},
+    'specifications': {'fr': 'Caractéristiques', 'en': 'Specifications'},
+    'usageTips': {'fr': 'Conseils d\'utilisation', 'en': 'Usage tips'},
+    'instructor': {'fr': 'Formateur', 'en': 'Instructor'},
+    'place': {'fr': 'Lieu', 'en': 'Place'},
+    'date': {'fr': 'Date', 'en': 'Date'},
+    'share': {'fr': 'Partager', 'en': 'Share'},
+    'cartEmpty': {'fr': 'Votre panier est vide.', 'en': 'Your cart is empty.'},
+    'total': {'fr': 'Total indicatif', 'en': 'Estimated total'},
+    'cartNote': {
+      'fr':
+          'Le montant exact (frais de livraison compris) est calculé par le serveur avant le paiement.',
+      'en':
+          'The exact amount (delivery included) is calculated by the server before payment.',
+    },
+    'checkoutSoon': {
+      'fr':
+          'Le paiement Mobile Money arrive dans la prochaine version de l\'application.',
+      'en': 'Mobile Money payment arrives in the next version of the app.',
+    },
+    'remove': {'fr': 'Retirer', 'en': 'Remove'},
+    'email': {'fr': 'Adresse e-mail', 'en': 'Email address'},
+    'password': {'fr': 'Mot de passe', 'en': 'Password'},
+    'phone': {'fr': 'Numéro de téléphone', 'en': 'Phone number'},
+    'phoneHint': {'fr': '+229 01 00 00 00 00', 'en': '+229 01 00 00 00 00'},
+    'byPhone': {'fr': 'Par téléphone', 'en': 'By phone'},
+    'byEmail': {'fr': 'Par e-mail', 'en': 'By email'},
+    'sendCode': {'fr': 'Recevoir un code', 'en': 'Get a code'},
+    'codeSent': {
+      'fr': 'Code envoyé par WhatsApp (ou SMS).',
+      'en': 'Code sent by WhatsApp (or SMS).',
+    },
+    'code': {'fr': 'Code reçu', 'en': 'Code received'},
+    'confirm': {'fr': 'Confirmer', 'en': 'Confirm'},
+    'signIn': {'fr': 'Se connecter', 'en': 'Sign in'},
+    'signOut': {'fr': 'Se déconnecter', 'en': 'Sign out'},
+    'loginIntro': {
+      'fr': 'Connectez-vous avec le même compte que sur le site.',
+      'en': 'Sign in with the same account as on the website.',
+    },
+    'hello': {'fr': 'Bonjour {name}', 'en': 'Hello {name}'},
+    'myOrders': {'fr': 'Mes commandes', 'en': 'My orders'},
+    'noOrders': {
+      'fr': 'Vous n\'avez pas encore de commande.',
+      'en': 'You have no orders yet.',
+    },
+    'order': {'fr': 'Commande {n}', 'en': 'Order {n}'},
+    'paid': {'fr': 'Payée', 'en': 'Paid'},
+    'unpaid': {'fr': 'Non payée', 'en': 'Unpaid'},
+    'steps': {'fr': 'Étapes', 'en': 'Steps'},
+    'items': {'fr': 'Articles', 'en': 'Items'},
+    'accountIncomplete': {
+      'fr': 'Complétez votre compte',
+      'en': 'Complete your account',
+    },
+    'accountMissing': {
+      'fr':
+          'Il manque : {list}. Ces informations sont obligatoires pour commander.',
+      'en': 'Missing: {list}. This information is required to order.',
+    },
+    'm_name': {'fr': 'nom et prénoms', 'en': 'last and first names'},
+    'm_phone': {'fr': 'téléphone vérifié', 'en': 'verified phone'},
+    'm_city': {'fr': 'ville', 'en': 'city'},
+    'm_district': {'fr': 'quartier', 'en': 'district'},
+    'spaces': {'fr': 'Vos espaces', 'en': 'Your spaces'},
+    'space_membre': {'fr': 'Membre', 'en': 'Member'},
+    'space_livreur': {'fr': 'Livreur', 'en': 'Courier'},
+    'space_producteur': {'fr': 'Producteur', 'en': 'Producer'},
+    'space_terrain': {'fr': 'Technicien terrain', 'en': 'Field technician'},
+    'space_equipe': {'fr': 'Équipe CORABEILLE', 'en': 'CORABEILLE team'},
+    'spaceSoon': {
+      'fr': 'Cet espace arrive dans une prochaine version de l\'application.',
+      'en': 'This space arrives in an upcoming version of the app.',
+    },
+    'security': {'fr': 'Sécurité', 'en': 'Security'},
+    'biometric': {
+      'fr': 'Verrouiller par empreinte ou visage',
+      'en': 'Lock with fingerprint or face',
+    },
+    'biometricReason': {
+      'fr': 'Déverrouiller CORABEILLE',
+      'en': 'Unlock CORABEILLE',
+    },
+    'unlock': {'fr': 'Déverrouiller', 'en': 'Unlock'},
+    'locked': {'fr': 'Application verrouillée', 'en': 'App locked'},
+    'error': {'fr': 'Une erreur est survenue.', 'en': 'Something went wrong.'},
+    'contact': {'fr': 'Nous contacter', 'en': 'Contact us'},
+    'st_received': {'fr': 'Reçue', 'en': 'Received'},
+    'st_confirmed': {'fr': 'Confirmée', 'en': 'Confirmed'},
+    'st_preparing': {'fr': 'En préparation', 'en': 'Being prepared'},
+    'st_shipped': {'fr': 'Expédiée', 'en': 'Shipped'},
+    'st_delivered': {'fr': 'Livrée', 'en': 'Delivered'},
+    'st_cancelled': {'fr': 'Annulée', 'en': 'Cancelled'},
   };
 
-  String t(String key) => _t[key]?[lang] ?? _t[key]?['fr'] ?? key;
+  String t(String key, [Map<String, String> vars = const {}]) {
+    var out = _t[key]?[lang] ?? _t[key]?['fr'] ?? key;
+    vars.forEach((k, v) => out = out.replaceAll('{$k}', v));
+    return out;
+  }
 }

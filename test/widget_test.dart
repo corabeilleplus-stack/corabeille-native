@@ -1,65 +1,221 @@
+// Tests de l'application native : serveur et connexion simulés (aucun appel réel).
 import 'dart:convert';
-
-import 'package:corabeille/api.dart';
-import 'package:corabeille/main.dart';
 import 'dart:ui';
 
+import 'package:corabeille/api.dart';
+import 'package:corabeille/core/auth.dart';
+import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/main.dart';
+import 'package:flutter/widgets.dart' show EditableText, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-Api fakeApi({bool up = true}) => Api(
-      base: 'https://exemple.test',
-      client: MockClient((req) async {
-        if (!up) return http.Response('err', 503);
-        if (req.url.path == '/api/version') {
+class FakeAuth extends AuthService {
+  FakeAuth();
+  bool _in = false;
+  String? lastPhone;
+  @override
+  bool get signedIn => _in;
+  @override
+  String? get userId => _in ? 'u1' : null;
+  @override
+  Future<String?> token() async => _in ? 'a.b.c' : null;
+  @override
+  Future<void> signInWithPassword(String email, String password) async {
+    _in = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> sendPhoneCode(String phone) async => lastPhone = phone;
+  @override
+  Future<void> verifyPhoneCode(String phone, String code) async {
+    _in = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> signOut() async {
+    _in = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> biometricAvailable() async => false;
+  @override
+  Future<bool> biometricEnabled() async => false;
+  @override
+  Future<void> setBiometric(bool on) async {}
+  @override
+  Future<bool> unlock(String reason) async => true;
+}
+
+final _json = {'content-type': 'application/json; charset=utf-8'};
+http.Response _ok(Object body) =>
+    http.Response(jsonEncode(body), 200, headers: _json);
+
+const _product = {
+  'id': 'p1',
+  'name': 'Miel de Djougou',
+  'description': 'Miel brut',
+  'price_xof': 5000,
+  'image': null,
+  'in_stock': true,
+};
+
+/// Serveur simulé ; `seen` garde les en-têtes d'autorisation reçus.
+Api fakeApi({bool up = true, List<String?>? seen}) => Api(
+  base: 'https://exemple.test',
+  client: MockClient((req) async {
+    seen?.add(req.headers['authorization']);
+    if (!up) {
+      return http.Response(
+        jsonEncode({'ok': false, 'error': 'Service indisponible.'}),
+        503,
+        headers: _json,
+      );
+    }
+    switch (req.url.path) {
+      case '/api/version':
+        return _ok({'build': 'abc123def456', 'releases': []});
+      case '/api/app/v1/vitrine':
+        return _ok({
+          'company': {
+            'phone': '+2290169927070',
+            'phone_label': '+229 01 69 92 70 70',
+            'email': 'info@corabeille.com',
+            'whatsapp': 'https://wa.me/2290169927070',
+          },
+          'products': [_product],
+          'formations': [],
+          'events': [],
+          'posts': [],
+        });
+      case '/api/app/v1/catalogue/produits':
+        return _ok({
+          'items': [_product],
+          'page': 0,
+          'next_page': null,
+        });
+      case '/api/app/v1/fiche/produits/p1':
+        return _ok({..._product, 'images': [], 'variants': []});
+      case '/api/app/v1/moi':
+        if (req.headers['authorization'] == null) {
           return http.Response(
             jsonEncode({
-              'build': 'abc123def456',
-              'releases': [
-                {
-                  'date': '2026-11-24',
-                  'items': [
-                    {'for': ['all'], 'fr': 'Écran de bienvenue', 'en': 'Welcome screen'},
-                    {'for': ['staff'], 'fr': 'Réservé équipe', 'en': 'Staff only'},
-                  ],
-                },
-              ],
+              'ok': false,
+              'status': 401,
+              'error': 'Connexion requise.',
             }),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
+            401,
+            headers: _json,
           );
         }
-        return http.Response(jsonEncode({'status': 'ok'}), 200);
-      }),
-    );
+        return _ok({
+          'id': 'u1',
+          'full_name': 'Awa Dossou',
+          'phone': '+22901000000',
+          'account': {
+            'complete': false,
+            'missing': ['district'],
+          },
+          'role': 'courier',
+          'spaces': ['membre', 'livreur'],
+        });
+    }
+    return _ok({'items': [], 'page': 0, 'next_page': null});
+  }),
+);
+
+Future<void> _open(WidgetTester tester, Api api, AuthService auth) async {
+  api.useToken(auth.token);
+  await tester.pumpWidget(CorabeilleApp(api: api, auth: auth));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUp(() {
-    TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.localesTestValue = const [
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .localesTestValue = const [
       Locale('fr'),
     ];
   });
 
-  testWidgets('accueil : nouveautés publiques du serveur, pas celles de l\'équipe', (tester) async {
-    await tester.pumpWidget(CorabeilleApp(api: fakeApi()));
-    await tester.pumpAndSettle();
+  testWidgets('fil : vitrine du serveur et contacts officiels', (tester) async {
+    await _open(tester, fakeApi(), FakeAuth());
     expect(find.text('Bienvenue chez CORABEILLE'), findsOneWidget);
-    expect(find.text('Écran de bienvenue'), findsOneWidget);
-    expect(find.text('Réservé équipe'), findsNothing);
+    expect(find.text('Miel de Djougou'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('WhatsApp'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('WhatsApp'), findsOneWidget);
   });
 
-  testWidgets('serveur injoignable : message et bouton Réessayer', (tester) async {
-    await tester.pumpWidget(CorabeilleApp(api: fakeApi(up: false)));
-    await tester.pumpAndSettle();
+  testWidgets('serveur injoignable : message du serveur et bouton Réessayer', (
+    tester,
+  ) async {
+    await _open(tester, fakeApi(up: false), FakeAuth());
+    expect(find.text('Service indisponible.'), findsOneWidget);
     expect(find.text('Réessayer'), findsOneWidget);
   });
 
-  testWidgets('onglet À propos : version du serveur', (tester) async {
-    await tester.pumpWidget(CorabeilleApp(api: fakeApi()));
+  testWidgets('fiche produit : ajout au panier, total dans l\'onglet Panier', (
+    tester,
+  ) async {
+    await _open(tester, fakeApi(), FakeAuth());
+    await tester.tap(find.text('Miel de Djougou'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('À propos'));
+    await tester.tap(find.text('Ajouter au panier'));
     await tester.pumpAndSettle();
-    expect(find.text('abc123def456'), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Panier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total indicatif'), findsOneWidget);
+    expect(find.text('Miel de Djougou'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Moi : connexion par téléphone, compte à compléter et espaces du rôle',
+    (tester) async {
+      final seen = <String?>[];
+      final auth = FakeAuth();
+      await _open(tester, fakeApi(seen: seen), auth);
+      await tester.tap(find.text('Connexion').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, '+22901000000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recevoir un code'));
+      await tester.pumpAndSettle();
+      expect(auth.lastPhone, '+22901000000');
+      await tester.enterText(find.byType(EditableText).at(1), '123456');
+      await tester.tap(find.text('Confirmer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
+      expect(find.text('Complétez votre compte'), findsOneWidget);
+      expect(find.textContaining('quartier'), findsOneWidget);
+      expect(find.text('Livreur'), findsOneWidget);
+      expect(seen.contains('Bearer a.b.c'), isTrue);
+    },
+  );
+
+  test('messages du serveur traduits avec la table du site', () {
+    final m = ServerMessages({
+      'Connexion requise.': 'Sign-in required.',
+      'à {a} km': '{a} km away',
+      'Essaim': 'Swarm',
+    });
+    expect(m.tr('Connexion requise.'), 'Sign-in required.');
+    expect(m.tr('à 3 km'), '3 km away');
+    expect(m.tr('URG-1 · Essaim · à 3 km'), 'URG-1 · Swarm · 3 km away');
+    expect(m.tr('Inconnu'), 'Inconnu');
+    expect(
+      m.tr('Certains champs ne sont pas acceptés : phone.'),
+      'Some fields are not accepted: phone.',
+    );
   });
 }

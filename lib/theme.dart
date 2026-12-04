@@ -27,7 +27,9 @@ ThemeData buildTheme(Brightness b) {
     surface: dark ? Brand.black : Brand.wax,
     onSurface: dark ? Brand.wax : Brand.ink,
     surfaceContainerLowest: dark ? Brand.ink : Colors.white,
-    surfaceContainerLow: dark ? const Color(0xFF181818) : const Color(0xFFFAF4E6),
+    surfaceContainerLow: dark
+        ? const Color(0xFF181818)
+        : const Color(0xFFFAF4E6),
     surfaceContainer: dark ? const Color(0xFF1F1F1F) : const Color(0xFFF2E9D2),
     outline: dark ? const Color(0xFF2A2A2A) : const Color(0xFFDCD2BE),
     outlineVariant: dark ? const Color(0xFF242424) : const Color(0xFFE6DDCB),
@@ -43,8 +45,12 @@ ThemeData buildTheme(Brightness b) {
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
       displaySmall: heading.displaySmall?.copyWith(fontWeight: FontWeight.w700),
-      headlineMedium: heading.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
-      headlineSmall: heading.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+      headlineMedium: heading.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      headlineSmall: heading.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
       titleLarge: heading.titleLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
     appBarTheme: AppBarTheme(
@@ -87,4 +93,6 @@ ThemeData buildTheme(Brightness b) {
 
 /// Couleur du texte doré lisible selon le fond.
 Color goldText(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? Brand.goldTextDark : Brand.goldTextLight;
+    Theme.of(context).brightness == Brightness.dark
+    ? Brand.goldTextDark
+    : Brand.goldTextLight;

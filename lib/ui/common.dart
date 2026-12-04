@@ -1,0 +1,205 @@
+// Briques communes des écrans : accès aux services, montants en F CFA, dates de Porto-Novo,
+// images gardées sur l'appareil, états vide / erreur / chargement.
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../api.dart';
+import '../core/auth.dart';
+import '../core/cart.dart';
+import '../core/messages.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../theme.dart';
+
+/// Services de l'application, disponibles dans tous les écrans.
+class AppScope extends InheritedWidget {
+  const AppScope({
+    super.key,
+    required this.api,
+    required this.auth,
+    required this.cart,
+    required this.messages,
+    required super.child,
+  });
+  final Api api;
+  final AuthService auth;
+  final Cart cart;
+  final ServerMessages messages;
+
+  static AppScope of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!;
+
+  @override
+  bool updateShouldNotify(AppScope old) =>
+      api != old.api ||
+      auth != old.auth ||
+      cart != old.cart ||
+      messages != old.messages;
+}
+
+String fcfa(BuildContext context, int? xof) {
+  if (xof == null) return '—';
+  final lang = S.of(context).lang;
+  return '${NumberFormat.decimalPattern(lang == 'en' ? 'en' : 'fr').format(xof)} F CFA';
+}
+
+/// Date et heure à Porto-Novo (UTC+1, sans heure d'été), comme le site.
+String dateTime(BuildContext context, DateTime? d, {bool time = true}) {
+  if (d == null) return '';
+  final local = d.toUtc().add(const Duration(hours: 1));
+  final lang = S.of(context).lang;
+  final f = time ? DateFormat.yMMMMd(lang).add_Hm() : DateFormat.yMMMMd(lang);
+  return f.format(local);
+}
+
+/// Message d'erreur lisible, dans la langue de la personne.
+String errorText(BuildContext context, Object e) {
+  final scope = AppScope.of(context);
+  final s = S.of(context);
+  if (e is ApiError && e.message != null) return scope.messages.tr(e.message!);
+  return s.t('offline');
+}
+
+class NetImage extends StatelessWidget {
+  const NetImage(
+    this.url, {
+    super.key,
+    this.height,
+    this.width,
+    this.fit = BoxFit.cover,
+    this.radius = 12,
+  });
+  final String? url;
+  final double? height;
+  final double? width;
+  final BoxFit fit;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = Theme.of(context).colorScheme.surfaceContainer;
+    final placeholder = Container(
+      height: height,
+      width: width,
+      color: bg,
+      alignment: Alignment.center,
+      child: const Icon(Icons.hive_outlined, color: Brand.gold),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: url == null
+          ? placeholder
+          : CachedNetworkImage(
+              imageUrl: url!,
+              height: height,
+              width: width,
+              fit: fit,
+              placeholder: (_, _) => placeholder,
+              errorWidget: (_, _, _) => placeholder,
+            ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.text, {super.key, this.icon = Icons.hive_outlined});
+  final String text;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 48, color: Brand.gold),
+        const SizedBox(height: 12),
+        Text(text, textAlign: TextAlign.center),
+      ],
+    ),
+  );
+}
+
+class ErrorState extends StatelessWidget {
+  const ErrorState(this.error, {super.key, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(32),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.cloud_off, size: 48),
+        const SizedBox(height: 12),
+        Text(errorText(context, error), textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: onRetry, child: Text(S.of(context).t('retry'))),
+      ],
+    ),
+  );
+}
+
+/// Carte d'un produit, d'une formation, d'un évènement ou d'un article.
+class ItemCard extends StatelessWidget {
+  const ItemCard(this.item, {super.key, required this.onTap, this.width});
+  final Item item;
+  final VoidCallback onTap;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    final subtitle = switch (item.type) {
+      ContentType.produits =>
+        item.inStock ? fcfa(context, item.priceXof) : s.t('outOfStock'),
+      ContentType.formations =>
+        item.priceXof == 0 ? s.t('free') : fcfa(context, item.priceXof),
+      ContentType.evenements => [
+        dateTime(context, item.startsAt, time: false),
+        if (item.place != null) item.place!,
+      ].where((x) => x.isNotEmpty).join(' · '),
+      ContentType.articles => item.category ?? '',
+    };
+    return SizedBox(
+      width: width,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: NetImage(item.image, radius: 0),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleSmall,
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: t.bodySmall?.copyWith(color: goldText(context)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
