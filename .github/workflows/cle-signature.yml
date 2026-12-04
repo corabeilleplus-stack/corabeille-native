@@ -52,7 +52,7 @@ jobs:
              l'application ne pourra jamais être publiée.
           3. Supprimez ensuite ce paquet de votre dossier Téléchargements.
           TXT
-          echo "Clé créée (contenu non affiché)."
+          echo "Clé créée (contenu non affiché). Format PKCS12 : son mot de passe est celui de ANDROID_KEYSTORE_PASSWORD."
 
       - uses: actions/upload-artifact@v4
         with:

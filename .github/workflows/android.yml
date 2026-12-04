@@ -5,7 +5,7 @@
 # « Releases » (étiquette v0.1.0) : c'est là que corabeille.com/application le prend. Publier
 # une nouvelle version = augmenter `version:` dans pubspec.yaml.
 # Signature : si les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
-# et ANDROID_KEY_PASSWORD existent, l'APK est signé avec la clé officielle ; sinon avec la clé de
+# existent (ANDROID_KEY_PASSWORD n'est pas utilisé : format PKCS12), l'APK est signé avec la clé officielle ; sinon avec la clé de
 # test (à ne pas distribuer). Les valeurs ne sont jamais affichées dans le journal.
 name: APK Android
 
@@ -64,15 +64,16 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
+          # Clé au format PKCS12 : le mot de passe de la clé EST celui du magasin (keytool ignore
+          # un -keypass différent pour ce format), d'où keyPassword = ANDROID_KEYSTORE_PASSWORD.
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ]; then
             echo "$KEYSTORE_B64" | base64 -d > android/app/corabeille-release.jks
             {
               echo "storeFile=app/corabeille-release.jks"
               echo "storePassword=$STORE_PW"
               echo "keyAlias=$KEY_ALIAS"
-              echo "keyPassword=$KEY_PW"
+              echo "keyPassword=$STORE_PW"
             } > android/key.properties
             echo "official=true" >> "$GITHUB_OUTPUT"
             echo "Signature : clé officielle CORABEILLE."
