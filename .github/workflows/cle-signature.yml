@@ -1,0 +1,61 @@
+# Création UNIQUE de la clé de signature officielle Android (propriétaire, 04/12/2026).
+# À lancer à la main (Actions › « Créer la clé de signature » › Run workflow), une seule fois,
+# APRÈS avoir créé les secrets ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD et
+# ANDROID_KEY_PASSWORD. Refuse de tourner si la clé existe déjà (ANDROID_KEYSTORE_BASE64).
+# Résultat : un paquet téléchargeable 1 jour, visible seulement des membres du dépôt, contenant
+# la clé (.jks, à sauvegarder hors ligne) et sa version texte à coller dans le secret
+# ANDROID_KEYSTORE_BASE64. Rien n'est écrit dans le journal.
+name: Créer la clé de signature
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Créer la clé
+        env:
+          EXISTING: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$EXISTING" ]; then
+            echo "::error::Une clé officielle existe déjà (secret ANDROID_KEYSTORE_BASE64). Elle ne doit jamais être remplacée : les téléphones refuseraient les mises à jour."
+            exit 1
+          fi
+          if [ -z "$KEY_ALIAS" ] || [ ${#STORE_PW} -lt 12 ] || [ ${#KEY_PW} -lt 12 ]; then
+            echo "::error::Créez d'abord les secrets ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_PASSWORD (12 caractères au moins)."
+            exit 1
+          fi
+          mkdir -p out
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore out/corabeille-release.jks \
+            -alias "$KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$STORE_PW" -keypass "$KEY_PW" \
+            -dname "CN=CORABEILLE, OU=Application, O=CORABEILLE, L=Abomey-Calavi, C=BJ" > /dev/null 2>&1
+          base64 -w 0 out/corabeille-release.jks > out/ANDROID_KEYSTORE_BASE64.txt
+          cat > out/LISEZ-MOI.txt <<'TXT'
+          1. Ouvrez ANDROID_KEYSTORE_BASE64.txt, copiez TOUT son contenu (une seule longue ligne)
+             et collez-le dans le secret GitHub ANDROID_KEYSTORE_BASE64 du dépôt corabeille-native.
+          2. Sauvegardez corabeille-release.jks à DEUX endroits sûrs hors ligne (clé USB rangée,
+             coffre), avec ses mots de passe notés à part. Sans ce fichier, aucune mise à jour de
+             l'application ne pourra jamais être publiée.
+          3. Supprimez ensuite ce paquet de votre dossier Téléchargements.
+          TXT
+          echo "Clé créée (contenu non affiché)."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLE-SIGNATURE-CORABEILLE-a-sauvegarder
+          path: out/
+          retention-days: 1
