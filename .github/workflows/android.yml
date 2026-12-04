@@ -1,18 +1,22 @@
-# Compilation automatique de l'APK Android (propriétaire, 04/12/2026).
-# À chaque mise à jour de main : analyse, tests, puis APK et paquet Play Store (AAB), déposés en
-# téléchargement dans l'onglet Actions. Quand la version de pubspec.yaml (ex. 0.1.0) n'a pas
-# encore été publiée et que la clé officielle est présente, l'APK signé est publié dans les
-# « Releases » (étiquette v0.1.0) : c'est là que corabeille.com/application le prend. Publier
-# une nouvelle version = augmenter `version:` dans pubspec.yaml.
-# Signature : si les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
-# existent (ANDROID_KEY_PASSWORD n'est pas utilisé : format PKCS12), l'APK est signé avec la clé officielle ; sinon avec la clé de
-# test (à ne pas distribuer). Les valeurs ne sont jamais affichées dans le journal.
-name: APK Android
+# Compilation automatique des applications CORABEILLE (propriétaire, 04/12/2026).
+# À chaque mise à jour de main : analyse et tests, puis
+#   - Android : APK (+ AAB pour le Play Store), signés avec la clé officielle ;
+#   - Windows : installateur .exe (Inno Setup) ;
+#   - Linux   : paquet .deb (Ubuntu/Debian) et archive .tar.gz.
+# Les fichiers sont déposés en téléchargement dans l'onglet Actions. Quand la version de
+# pubspec.yaml n'a pas encore été publiée et que la clé Android officielle est présente, tout est
+# publié dans les « Releases » (étiquette v<version>) : c'est là que corabeille.com/application
+# les prend. Publier une nouvelle version = augmenter `version:` dans pubspec.yaml.
+# Ce fichier garde son nom (android.yml) : le numéro d'exécution sert de numéro de construction
+# Android, qui ne doit jamais redescendre.
+# Signature Android : secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et
+# ANDROID_KEY_ALIAS (clé PKCS12 : mot de passe de la clé = celui du magasin). Les valeurs ne sont
+# jamais affichées dans le journal.
+name: Compilation des applications
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -20,43 +24,48 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: 3.50.1
+
 jobs:
-  android:
+  version:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      number: ${{ steps.v.outputs.number }}
     steps:
       - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "name=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+          echo "number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      official: ${{ steps.sign.outputs.official }}
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
       - name: Dépendances
         run: flutter pub get
-
       - name: Analyse
         run: flutter analyze
-
       - name: Tests
         run: flutter test
-
-      - name: Version
-        id: v
-        run: |
-          NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then NAME="${GITHUB_REF#refs/tags/v}"; fi
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
       - name: Clé de signature officielle (si présente)
         id: sign
@@ -65,8 +74,6 @@ jobs:
           STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          # Clé au format PKCS12 : le mot de passe de la clé EST celui du magasin (keytool ignore
-          # un -keypass différent pour ce format), d'où keyPassword = ANDROID_KEYSTORE_PASSWORD.
           if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ]; then
             echo "$KEYSTORE_B64" | base64 -d > android/app/corabeille-release.jks
             {
@@ -85,56 +92,132 @@ jobs:
       - name: APK
         run: >
           flutter build apk --release
-          --build-name=${{ steps.v.outputs.name }}
-          --build-number=${{ steps.v.outputs.number }}
-          --dart-define=APP_VERSION=${{ steps.v.outputs.name }}
-
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.number }}
+          --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
       - name: Paquet Play Store (AAB)
         if: steps.sign.outputs.official == 'true'
         run: >
           flutter build appbundle --release
-          --build-name=${{ steps.v.outputs.name }}
-          --build-number=${{ steps.v.outputs.number }}
-          --dart-define=APP_VERSION=${{ steps.v.outputs.name }}
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.number }}
+          --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
 
       - name: Nommer les fichiers
         run: |
+          V=${{ needs.version.outputs.name }}
           SUFFIX=$([ "${{ steps.sign.outputs.official }}" = "true" ] && echo "" || echo "-TEST")
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/CORABEILLE-${{ steps.v.outputs.name }}${SUFFIX}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/CORABEILLE-$V$SUFFIX.apk"
           if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
-            cp build/app/outputs/bundle/release/app-release.aab "dist/CORABEILLE-${{ steps.v.outputs.name }}.aab"
+            mkdir -p store && cp build/app/outputs/bundle/release/app-release.aab "store/CORABEILLE-$V.aab"
           fi
-          (cd dist && sha256sum * > SHA256SUMS.txt)
           rm -f android/key.properties android/app/corabeille-release.jks
-
       - uses: actions/upload-artifact@v4
         with:
-          name: CORABEILLE-android-${{ steps.v.outputs.name }}-${{ steps.v.outputs.number }}
+          name: android
+          path: dist/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.official == 'true'
+        with:
+          name: play-store-aab
+          path: store/
+          retention-days: 30
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Compilation Windows
+        run: >
+          flutter build windows --release
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.number }}
+          --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress | Out-Null
+            $env:Path += ";C:\Program Files (x86)\Inno Setup 6"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          iscc /Q "/DAppVersion=${{ needs.version.outputs.name }}" windows\installer\corabeille.iss
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
           path: dist/
           retention-days: 30
 
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils de compilation Linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Compilation Linux
+        run: >
+          flutter build linux --release
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.number }}
+          --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
+      - name: Paquets .deb et .tar.gz
+        run: linux/packaging/build-packages.sh "${{ needs.version.outputs.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/
+          retention-days: 30
+
+  publish:
+    needs: [version, android, windows, linux]
+    if: github.ref == 'refs/heads/main' && needs.android.outputs.official == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Rassembler et calculer les empreintes
+        run: |
+          mkdir -p dist
+          find all/android all/windows all/linux -type f -exec cp {} dist/ \;
+          rm -f dist/*-TEST.*
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Version déjà publiée ?
         id: pub
-        if: steps.sign.outputs.official == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "v${{ steps.v.outputs.name }}" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          if gh release view "v${{ needs.version.outputs.name }}" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "new=false" >> "$GITHUB_OUTPUT"
-            echo "La version ${{ steps.v.outputs.name }} est déjà publiée : rien à faire."
+            echo "La version ${{ needs.version.outputs.name }} est déjà publiée : rien à faire."
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
-
       - name: Publier dans les Releases
         if: steps.pub.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.v.outputs.name }}
+          tag_name: v${{ needs.version.outputs.name }}
           target_commitish: ${{ github.sha }}
-          name: CORABEILLE ${{ steps.v.outputs.name }}
+          name: CORABEILLE ${{ needs.version.outputs.name }}
           make_latest: "true"
-          files: |
-            dist/*.apk
-            dist/SHA256SUMS.txt
+          files: dist/*

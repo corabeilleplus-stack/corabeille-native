@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CORABEILLE
+GenericName=CORABEILLE
+Comment=Miel, produits de la ruche et apiculture au Bénin
+Comment[en]=Honey, hive products and beekeeping in Benin
+Exec=/opt/corabeille/corabeille
+Icon=com.corabeille.app
+Terminal=false
+Categories=Office;Education;
+StartupWMClass=com.corabeille.app
