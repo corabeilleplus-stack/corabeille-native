@@ -2,6 +2,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(corabeille LANGUAGES CXX)
 
+# Module d'empreinte Windows (local_auth_windows) : il utilise encore <experimental/coroutine>,
+# que le compilateur Visual Studio 18 refuse sans cette autorisation explicite.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "corabeille")
