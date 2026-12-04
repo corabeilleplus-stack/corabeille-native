@@ -2,7 +2,8 @@
 # À chaque mise à jour de main : analyse et tests, puis
 #   - Android : APK (+ AAB pour le Play Store), signés avec la clé officielle ;
 #   - Windows : installateur .exe (Inno Setup) ;
-#   - Linux   : paquet .deb (Ubuntu/Debian) et archive .tar.gz.
+#   - Linux   : paquet .deb (Ubuntu/Debian) et archive .tar.gz ;
+#   - Mac     : image disque .dmg (non notarisée tant que le compte Apple Developer n'existe pas).
 # Les fichiers sont déposés en téléchargement dans l'onglet Actions. Quand la version de
 # pubspec.yaml n'a pas encore été publiée et que la clé Android officielle est présente, tout est
 # publié dans les « Releases » (étiquette v<version>) : c'est là que corabeille.com/application
@@ -187,8 +188,41 @@ jobs:
           path: dist/
           retention-days: 30
 
+  macos:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Compilation Mac
+        run: >
+          flutter build macos --release
+          --build-name=${{ needs.version.outputs.name }}
+          --build-number=${{ needs.version.outputs.number }}
+          --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
+      - name: Image disque (.dmg)
+        run: |
+          V=${{ needs.version.outputs.name }}
+          APP="build/macos/Build/Products/Release/CORABEILLE.app"
+          test -d "$APP"
+          mkdir -p dmg dist
+          cp -R "$APP" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "CORABEILLE" -srcfolder dmg -ov -format UDZO "dist/CORABEILLE-$V-macos.dmg"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/
+          retention-days: 30
+
   publish:
-    needs: [version, android, windows, linux]
+    needs: [version, android, windows, linux, macos]
     if: github.ref == 'refs/heads/main' && needs.android.outputs.official == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -198,7 +232,7 @@ jobs:
       - name: Rassembler et calculer les empreintes
         run: |
           mkdir -p dist
-          find all/android all/windows all/linux -type f -exec cp {} dist/ \;
+          find all/android all/windows all/linux all/macos -type f -exec cp {} dist/ \;
           rm -f dist/*-TEST.*
           (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Version déjà publiée ?
