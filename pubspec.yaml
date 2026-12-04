@@ -1,0 +1,56 @@
+name: corabeille
+description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linux). N'appelle que les API du serveur corabeille.com."
+publish_to: 'none'
+
+# version: nom visible + numéro de construction (Android versionCode, iOS build).
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.0
+  material_ui: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay.ttf
+
+# Icônes de l'application : le logo officiel tel quel (jamais modifié), fond noir de la charte
+# pour l'icône adaptative Android. Régénérer : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/brand/logo.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#191912"
+  adaptive_icon_background: "#191912"
+  adaptive_icon_foreground: "assets/brand/icon-maskable.png"
+  min_sdk_android: 24
+  windows:
+    generate: true
+    image_path: "assets/brand/logo.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/brand/logo.png"
+  web:
+    generate: false

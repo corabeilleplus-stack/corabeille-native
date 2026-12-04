@@ -1,0 +1,120 @@
+# Compilation automatique de l'APK Android (propriétaire, 04/12/2026).
+# À chaque mise à jour de main : analyse, tests, puis APK et paquet Play Store (AAB), déposés en
+# téléchargement dans l'onglet Actions. Une étiquette v* (ex. v0.1.0) publie aussi l'APK dans les
+# « Releases » du dépôt.
+# Signature : si les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+# et ANDROID_KEY_PASSWORD existent, l'APK est signé avec la clé officielle ; sinon avec la clé de
+# test (à ne pas distribuer). Les valeurs ne sont jamais affichées dans le journal.
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Analyse
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+      - name: Version
+        id: v
+        run: |
+          NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then NAME="${GITHUB_REF#refs/tags/v}"; fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Clé de signature officielle (si présente)
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/corabeille-release.jks
+            {
+              echo "storeFile=app/corabeille-release.jks"
+              echo "storePassword=$STORE_PW"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PW"
+            } > android/key.properties
+            echo "official=true" >> "$GITHUB_OUTPUT"
+            echo "Signature : clé officielle CORABEILLE."
+          else
+            echo "official=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Clé officielle absente : APK signé avec la clé de test (ne pas distribuer)."
+          fi
+
+      - name: APK
+        run: >
+          flutter build apk --release
+          --build-name=${{ steps.v.outputs.name }}
+          --build-number=${{ steps.v.outputs.number }}
+          --dart-define=APP_VERSION=${{ steps.v.outputs.name }}
+
+      - name: Paquet Play Store (AAB)
+        if: steps.sign.outputs.official == 'true'
+        run: >
+          flutter build appbundle --release
+          --build-name=${{ steps.v.outputs.name }}
+          --build-number=${{ steps.v.outputs.number }}
+          --dart-define=APP_VERSION=${{ steps.v.outputs.name }}
+
+      - name: Nommer les fichiers
+        run: |
+          SUFFIX=$([ "${{ steps.sign.outputs.official }}" = "true" ] && echo "" || echo "-TEST")
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/CORABEILLE-${{ steps.v.outputs.name }}${SUFFIX}.apk"
+          if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            cp build/app/outputs/bundle/release/app-release.aab "dist/CORABEILLE-${{ steps.v.outputs.name }}.aab"
+          fi
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          rm -f android/key.properties android/app/corabeille-release.jks
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CORABEILLE-android-${{ steps.v.outputs.name }}-${{ steps.v.outputs.number }}
+          path: dist/
+          retention-days: 30
+
+      - name: Publier dans les Releases (étiquette v*)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.sign.outputs.official == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
