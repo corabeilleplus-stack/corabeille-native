@@ -139,7 +139,13 @@ class _AccountState extends State<_Account> {
                       color: Brand.gold,
                     ),
                     title: Text(s.t('space_$sp')),
-                    subtitle: Text(s.t('spaceSoon')),
+                    subtitle: sp == 'livreur' ? null : Text(s.t('spaceSoon')),
+                    trailing: sp == 'livreur'
+                        ? const Icon(Icons.chevron_right)
+                        : null,
+                    onTap: sp == 'livreur'
+                        ? () => context.push('/livreur')
+                        : null,
                   ),
                 ),
             ],

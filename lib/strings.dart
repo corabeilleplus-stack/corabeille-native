@@ -367,6 +367,129 @@ class S {
     'city': {'fr': 'Ville', 'en': 'City'},
     'district': {'fr': 'Quartier', 'en': 'District'},
     'saved': {'fr': 'Enregistré.', 'en': 'Saved.'},
+    'c_jobs': {'fr': 'Courses', 'en': 'Jobs'},
+    'c_messages': {'fr': 'Messages', 'en': 'Messages'},
+    'c_earnings': {'fr': 'Gains', 'en': 'Earnings'},
+    'c_profile': {'fr': 'Profil', 'en': 'Profile'},
+    'c_sosTitle': {
+      'fr': 'Quelle urgence ? L\'équipe est prévenue tout de suite.',
+      'en': 'What emergency? The team is alerted right away.',
+    },
+    'c_sos_sos': {'fr': 'Danger immédiat', 'en': 'Immediate danger'},
+    'c_sos_accident': {'fr': 'Accident', 'en': 'Accident'},
+    'c_sos_agression': {'fr': 'Agression', 'en': 'Assault'},
+    'c_sos_panne': {'fr': 'Panne', 'en': 'Breakdown'},
+    'c_sos_autre': {'fr': 'Autre problème', 'en': 'Other problem'},
+    'c_sosSent': {
+      'fr': 'Alerte envoyée à l\'équipe avec votre position.',
+      'en': 'Alert sent to the team with your location.',
+    },
+    'c_trackTitle': {
+      'fr': 'CORABEILLE : vous êtes en ligne',
+      'en': 'CORABEILLE: you are online',
+    },
+    'c_trackText': {
+      'fr': 'Votre position est partagée pour recevoir des courses.',
+      'en': 'Your location is shared to receive jobs.',
+    },
+    'c_needLocation': {
+      'fr': 'Autorisez la position pour passer en ligne.',
+      'en': 'Allow location to go online.',
+    },
+    'c_noProfile': {
+      'fr':
+          'Votre profil de livreur n\'est pas encore créé : complétez-le avec l\'équipe.',
+      'en':
+          'Your courier profile is not created yet: complete it with the team.',
+    },
+    'c_notCourier': {
+      'fr': 'Cet espace est réservé aux livreurs CORABEILLE.',
+      'en': 'This space is for CORABEILLE couriers only.',
+    },
+    'c_phoneOnly': {
+      'fr':
+          'Pour travailler (en ligne, accepter, retrait, remise), utilisez l\'application sur votre téléphone. Ici : consultation, et vous pouvez terminer une course déjà commencée.',
+      'en':
+          'To work (online, accept, pickup, handover), use the app on your phone. Here: view only, and you can finish a job already started.',
+    },
+    'c_notActive': {
+      'fr':
+          'Votre compte livreur est en vérification : vous pourrez passer en ligne une fois validé.',
+      'en':
+          'Your courier account is being reviewed: you can go online once approved.',
+    },
+    'c_online': {'fr': 'En ligne', 'en': 'Online'},
+    'c_offline': {'fr': 'Hors ligne', 'en': 'Offline'},
+    'c_onlineHelp': {
+      'fr': 'Vous recevez les courses proches.',
+      'en': 'You receive nearby jobs.',
+    },
+    'c_offlineHelp': {
+      'fr': 'Passez en ligne pour recevoir des courses.',
+      'en': 'Go online to receive jobs.',
+    },
+    'c_positionOld': {
+      'fr': 'Position trop ancienne : vérifiez que la localisation est active.',
+      'en': 'Location too old: check that location is on.',
+    },
+    'c_active': {'fr': 'Mes courses en cours', 'en': 'My current jobs'},
+    'c_offers': {'fr': 'Courses proposées', 'en': 'Offered jobs'},
+    'c_offersOffline': {
+      'fr':
+          'Les courses proposées apparaissent quand vous êtes en ligne sur votre téléphone.',
+      'en': 'Offered jobs appear when you are online on your phone.',
+    },
+    'c_noOffers': {
+      'fr': 'Aucune course pour le moment près de vous.',
+      'en': 'No job near you for now.',
+    },
+    'c_offerLine': {
+      'fr': 'Retrait à {pickup} km · trajet {trip} km',
+      'en': 'Pickup {pickup} km away · trip {trip} km',
+    },
+    'c_accept': {'fr': 'Accepter', 'en': 'Accept'},
+    'c_stepPickup': {'fr': 'À récupérer', 'en': 'To pick up'},
+    'c_stepDeliver': {'fr': 'À livrer', 'en': 'To deliver'},
+    'c_from': {'fr': 'Retrait', 'en': 'Pickup'},
+    'c_to': {'fr': 'Livraison', 'en': 'Delivery'},
+    'c_balanceDue': {
+      'fr': 'Reste à encaisser à la remise : {amount}',
+      'en': 'Balance to collect at handover: {amount}',
+    },
+    'c_navigate': {'fr': 'Itinéraire', 'en': 'Directions'},
+    'c_call': {'fr': 'Appeler', 'en': 'Call'},
+    'c_pickup': {'fr': 'Récupéré', 'en': 'Picked up'},
+    'c_deliver': {'fr': 'Livré', 'en': 'Delivered'},
+    'c_release': {'fr': 'Rendre la course', 'en': 'Release the job'},
+    'c_pickupCode': {'fr': 'Code de retrait', 'en': 'Pickup code'},
+    'c_deliveryCode': {'fr': 'Code de livraison', 'en': 'Delivery code'},
+    'c_pickupHelp': {
+      'fr': 'Code à 6 chiffres donné au point de retrait.',
+      'en': '6-digit code given at the pickup point.',
+    },
+    'c_deliveryHelp': {
+      'fr': 'Code à 6 chiffres donné par le client.',
+      'en': '6-digit code given by the customer.',
+    },
+    'c_noMessages': {
+      'fr': 'Aucun message. Écrivez à l\'équipe CORABEILLE ici.',
+      'en': 'No messages. Write to the CORABEILLE team here.',
+    },
+    'c_writeTeam': {'fr': 'Écrire à l\'équipe…', 'en': 'Write to the team…'},
+    'c_send': {'fr': 'Envoyer', 'en': 'Send'},
+    'c_earned': {'fr': 'Gagné', 'en': 'Earned'},
+    'c_paid': {'fr': 'Versé', 'en': 'Paid'},
+    'c_balance': {'fr': 'Solde', 'en': 'Balance'},
+    'c_vehicle': {'fr': 'Véhicule', 'en': 'Vehicle'},
+    'c_status': {'fr': 'Statut', 'en': 'Status'},
+    'c_capacity': {'fr': 'Charge maximale', 'en': 'Max load'},
+    'c_profileWeb': {
+      'fr':
+          'Photo, pièces, rythme et statistiques : arrivent dans la prochaine version de l\'application.',
+      'en':
+          'Photo, documents, schedule and statistics: arriving in the next app version.',
+    },
+    'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
   };
 
   String t(String key, [Map<String, String> vars = const {}]) {

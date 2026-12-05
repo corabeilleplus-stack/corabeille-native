@@ -1,0 +1,791 @@
+// Espace livreur (comme /livreur du site) : Courses, Messages, Gains, Profil, et SOS.
+// Règle du propriétaire (05/12/2026) : il TRAVAILLE seulement dans l'application native d'un
+// téléphone (en ligne, accepter, retrait, remise). Sur tablette, ordinateur ou TV : consultation,
+// et il peut seulement terminer une course déjà commencée (le client n'est jamais bloqué).
+// Tout passe par les mêmes fonctions du serveur que le site (pont) ; le serveur décide toujours.
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api.dart';
+import '../core/device.dart';
+import '../core/tracking.dart';
+import '../strings.dart';
+import '../theme.dart';
+import '../ui/common.dart';
+
+Map<String, dynamic> _map(dynamic v) =>
+    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+List<Map<String, dynamic>> _list(dynamic v) => [
+  for (final x in (v as List? ?? const [])) _map(x),
+];
+int? _int(dynamic v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
+
+String _uuid() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+class CourierSpace extends StatefulWidget {
+  const CourierSpace({super.key});
+  @override
+  State<CourierSpace> createState() => _CourierSpaceState();
+}
+
+class _CourierSpaceState extends State<CourierSpace> {
+  int _tab = 0;
+  CourierTracker? _tracker;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tracker ??= CourierTracker(AppScope.of(context).api);
+  }
+
+  @override
+  void dispose() {
+    _tracker?.stop();
+    super.dispose();
+  }
+
+  Future<void> _sos() async {
+    final s = S.of(context);
+    final api = AppScope.of(context).api;
+    final kind = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                s.t('c_sosTitle'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            for (final k in const [
+              'sos',
+              'accident',
+              'agression',
+              'panne',
+              'autre',
+            ])
+              ListTile(
+                leading: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.red,
+                ),
+                title: Text(s.t('c_sos_$k')),
+                onTap: () => Navigator.pop(context, k),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !mounted) return;
+    final p = _tracker?.last ?? await CourierTracker.currentPosition();
+    try {
+      await api.fn('courierRaiseAlert', {
+        'client_id': _uuid(),
+        'kind': kind,
+        'lat': p?.latitude,
+        'lng': p?.longitude,
+      });
+      if (mounted) _snack(s.t('c_sosSent'));
+    } catch (e) {
+      if (mounted) _snack(errorText(context, e));
+    }
+  }
+
+  void _snack(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final pages = [
+      _JobsTab(tracker: _tracker!),
+      const _MessagesTab(),
+      const _EarningsTab(),
+      const _ProfileTab(),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.t('space_livreur')),
+        actions: [
+          IconButton(
+            tooltip: 'SOS',
+            icon: const Icon(Icons.sos, color: Colors.red),
+            onPressed: _sos,
+          ),
+        ],
+      ),
+      body: IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.local_shipping_outlined),
+            label: s.t('c_jobs'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: s.t('c_messages'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: s.t('c_earnings'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            label: s.t('c_profile'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Courses ──────────────────────────────────────────────────────────────────────────────────
+class _JobsTab extends StatefulWidget {
+  const _JobsTab({required this.tracker});
+  final CourierTracker tracker;
+  @override
+  State<_JobsTab> createState() => _JobsTabState();
+}
+
+class _JobsTabState extends State<_JobsTab> {
+  Map<String, dynamic>? _data;
+  Object? _error;
+  bool _busy = false;
+  Timer? _timer;
+  Set<String> _seenOffers = {};
+
+  Api get _api => AppScope.of(context).api;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_data == null && _error == null) {
+      _load();
+      // Nouvelles courses et état de la course : rafraîchis toutes les 20 s, comme le site.
+      _timer ??= Timer.periodic(const Duration(seconds: 20), (_) => _load());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = _map(await _api.fn('courierJobs'));
+      if (!mounted) return;
+      final offers = {for (final o in _list(d['offers'])) '${o['id']}'};
+      // Nouvelle course proposée : vibration et son de l'appareil (sonnerie complète avec les
+      // notifications natives, lot suivant).
+      if (offers.difference(_seenOffers).isNotEmpty && _seenOffers.isNotEmpty) {
+        HapticFeedback.heavyImpact();
+        SystemSound.play(SystemSoundType.alert);
+      }
+      _seenOffers = offers;
+      final profile = _map(d['profile']);
+      widget.tracker.busy = _list(d['active']).isNotEmpty;
+      if (profile['is_online'] == true && canWorkOnThisDevice(context)) {
+        final s = S.of(context);
+        widget.tracker.start(
+          title: s.t('c_trackTitle'),
+          text: s.t('c_trackText'),
+        );
+      }
+      setState(() {
+        _data = d;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _setOnline(bool on) => _run(() async {
+    final s = S.of(context);
+    if (!on) {
+      await _api.fn('courierPresence', {'online': false});
+      await widget.tracker.stop();
+      return;
+    }
+    final p = await CourierTracker.currentPosition();
+    if (p == null) throw ApiError(0, s.t('c_needLocation'));
+    await _api.fn('courierPresence', {
+      'online': true,
+      'lat': p.latitude,
+      'lng': p.longitude,
+      'accuracy': p.accuracy,
+    });
+    widget.tracker.start(title: s.t('c_trackTitle'), text: s.t('c_trackText'));
+  });
+
+  Future<void> _action(String id, String action, {String? code}) =>
+      _run(() async {
+        final p = widget.tracker.last ?? await CourierTracker.currentPosition();
+        await _api.fn('courierAction', {
+          'delivery_id': id,
+          'action': action,
+          'code': ?code,
+          'lat': p?.latitude,
+          'lng': p?.longitude,
+        });
+      });
+
+  Future<void> _withCode(String id, String action) async {
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) => _CodeDialog(pickup: action == 'pickup'),
+    );
+    if (code != null && RegExp(r'^\d{6}$').hasMatch(code)) {
+      await _action(id, action, code: code);
+    }
+  }
+
+  Future<void> _open(String url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (_error != null && _data == null) {
+      return ErrorState(_error!, onRetry: _load);
+    }
+    final d = _data;
+    if (d == null) return const Center(child: CircularProgressIndicator());
+    if (d['profile'] == null) {
+      return EmptyState(
+        s.t(d['is_courier'] == true ? 'c_noProfile' : 'c_notCourier'),
+        icon: Icons.badge_outlined,
+      );
+    }
+    final profile = _map(d['profile']);
+    final active = _list(d['active']);
+    final offers = _list(d['offers']);
+    final canWork = canWorkOnThisDevice(context);
+    final online = profile['is_online'] == true;
+    final t = Theme.of(context).textTheme;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (!canWork)
+            Card(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.phone_android),
+                title: Text(s.t('c_phoneOnly')),
+              ),
+            ),
+          if (profile['status'] != 'active')
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.hourglass_top),
+                title: Text(s.t('c_notActive')),
+              ),
+            ),
+          SwitchListTile(
+            value: online,
+            title: Text(
+              online ? s.t('c_online') : s.t('c_offline'),
+              style: t.titleMedium,
+            ),
+            subtitle: Text(online ? s.t('c_onlineHelp') : s.t('c_offlineHelp')),
+            onChanged: _busy || !canWork || profile['status'] != 'active'
+                ? null
+                : _setOnline,
+          ),
+          if (online && d['position_fresh'] != true)
+            Text(
+              s.t('c_positionOld'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          if (active.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(s.t('c_active'), style: t.titleLarge),
+            for (final j in active) _activeCard(j),
+          ],
+          const SizedBox(height: 12),
+          Text(s.t('c_offers'), style: t.titleLarge),
+          if (!online || !canWork)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(s.t('c_offersOffline')),
+            )
+          else if (offers.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(s.t('c_noOffers')),
+            )
+          else
+            for (final o in offers)
+              Card(
+                child: ListTile(
+                  title: Text('${o['pickup_label'] ?? ''}'),
+                  subtitle: Text(
+                    s.t('c_offerLine', {
+                      'pickup': '${o['to_pickup_km'] ?? '?'}',
+                      'trip': '${o['trip_km'] ?? '?'}',
+                    }),
+                  ),
+                  trailing: FilledButton(
+                    onPressed: _busy || d['can_take'] != true
+                        ? null
+                        : () => _action('${o['id']}', 'accept'),
+                    child: Text(
+                      '${s.t('c_accept')}\n${fcfa(context, _int(o['earning_xof']))}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activeCard(Map<String, dynamic> j) {
+    final s = S.of(context);
+    final id = '${j['id']}';
+    final picked = j['status'] == 'picked_up';
+    final lat = picked ? j['dropoff_lat'] : j['pickup_lat'];
+    final lng = picked ? j['dropoff_lng'] : j['pickup_lng'];
+    final balance = _int(j['balance_due_xof']) ?? 0;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('order', {'n': '${j['order_number'] ?? ''}'}),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              picked ? s.t('c_stepDeliver') : s.t('c_stepPickup'),
+              style: TextStyle(color: goldText(context)),
+            ),
+            const SizedBox(height: 6),
+            Text('${s.t('c_from')} : ${j['pickup_label'] ?? ''}'),
+            Text('${s.t('c_to')} : ${j['dropoff_address'] ?? ''}'),
+            if (j['customer_name'] != null) Text('${j['customer_name']}'),
+            if ((j['notes'] ?? '').toString().isNotEmpty)
+              Text(
+                '${j['notes']}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (balance > 0)
+              Text(
+                s.t('c_balanceDue', {'amount': fcfa(context, balance)}),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (lat != null && lng != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _open(
+                      'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
+                    ),
+                    icon: const Icon(Icons.navigation_outlined),
+                    label: Text(s.t('c_navigate')),
+                  ),
+                if (j['customer_phone'] != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _open('tel:${j['customer_phone']}'),
+                    icon: const Icon(Icons.call_outlined),
+                    label: Text(s.t('c_call')),
+                  ),
+                FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _withCode(id, picked ? 'deliver' : 'pickup'),
+                  icon: Icon(
+                    picked
+                        ? Icons.check_circle_outline
+                        : Icons.inventory_2_outlined,
+                  ),
+                  label: Text(picked ? s.t('c_deliver') : s.t('c_pickup')),
+                ),
+                if (!picked)
+                  TextButton(
+                    onPressed: _busy ? null : () => _action(id, 'release'),
+                    child: Text(s.t('c_release')),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Messages avec l'équipe ───────────────────────────────────────────────────────────────────
+class _MessagesTab extends StatefulWidget {
+  const _MessagesTab();
+  @override
+  State<_MessagesTab> createState() => _MessagesTabState();
+}
+
+class _MessagesTabState extends State<_MessagesTab> {
+  List<Map<String, dynamic>> _messages = [];
+  Object? _error;
+  final _text = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_messages.isEmpty && _error == null) _load();
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = _map(await AppScope.of(context).api.fn('courierTeamRead'));
+      if (mounted) setState(() => _messages = _list(d['messages']));
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _send() async {
+    final body = _text.text.trim();
+    if (body.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await AppScope.of(context).api.fn('courierTeamPost', {'body': body});
+      _text.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (_error != null && _messages.isEmpty) {
+      return ErrorState(_error!, onRetry: _load);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: _messages.isEmpty
+                ? ListView(
+                    children: [
+                      EmptyState(
+                        s.t('c_noMessages'),
+                        icon: Icons.chat_bubble_outline,
+                      ),
+                    ],
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, i) {
+                      final m = _messages[i];
+                      final mine = m['mine'] == true;
+                      return Align(
+                        alignment: mine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.all(10),
+                          constraints: const BoxConstraints(maxWidth: 320),
+                          decoration: BoxDecoration(
+                            color: mine
+                                ? Brand.gold.withValues(alpha: 0.25)
+                                : scheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (!mine && m['author'] != null)
+                                Text(
+                                  '${m['author']}',
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              Text('${m['body'] ?? ''}'),
+                              Text(
+                                dateTime(
+                                  context,
+                                  DateTime.tryParse('${m['created_at'] ?? ''}'),
+                                ),
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _text,
+                    minLines: 1,
+                    maxLines: 4,
+                    decoration: InputDecoration(hintText: s.t('c_writeTeam')),
+                  ),
+                ),
+                IconButton(
+                  tooltip: s.t('c_send'),
+                  onPressed: _sending ? null : _send,
+                  icon: const Icon(Icons.send, color: Brand.gold),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Gains ────────────────────────────────────────────────────────────────────────────────────
+class _EarningsTab extends StatefulWidget {
+  const _EarningsTab();
+  @override
+  State<_EarningsTab> createState() => _EarningsTabState();
+}
+
+class _EarningsTabState extends State<_EarningsTab> {
+  Future<dynamic>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= AppScope.of(context).api.fn('courierEarnings');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return FutureBuilder<dynamic>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snap.hasError) {
+          return ErrorState(
+            snap.error!,
+            onRetry: () => setState(
+              () => _future = AppScope.of(context).api.fn('courierEarnings'),
+            ),
+          );
+        }
+        final d = _map(snap.data);
+        final t = Theme.of(context).textTheme;
+        Widget box(String label, dynamic v) => Expanded(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Text(label, style: t.labelMedium),
+                  Text(
+                    fcfa(context, _int(v) ?? 0),
+                    style: t.titleMedium?.copyWith(color: goldText(context)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                box(s.t('c_earned'), d['earned']),
+                box(s.t('c_paid'), d['paid']),
+                box(s.t('c_balance'), d['balance']),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (final e in _list(d['entries']))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${e['note'] ?? e['kind'] ?? ''}'),
+                subtitle: Text(
+                  dateTime(context, DateTime.tryParse('${e['at'] ?? ''}')),
+                ),
+                trailing: Text(fcfa(context, _int(e['amount_xof']))),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ── Profil ───────────────────────────────────────────────────────────────────────────────────
+class _ProfileTab extends StatefulWidget {
+  const _ProfileTab();
+  @override
+  State<_ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<_ProfileTab> {
+  Future<dynamic>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= AppScope.of(context).api.fn('courierMyProfile', {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return FutureBuilder<dynamic>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snap.hasError) {
+          return ErrorState(
+            snap.error!,
+            onRetry: () => setState(
+              () =>
+                  _future = AppScope.of(context).api.fn('courierMyProfile', {}),
+            ),
+          );
+        }
+        final d = _map(snap.data);
+        final p = d['profile'] is Map ? _map(d['profile']) : d;
+        String v(String k) => '${p[k] ?? '—'}';
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              title: Text(s.t('c_vehicle')),
+              subtitle: Text(v('vehicle')),
+            ),
+            ListTile(title: Text(s.t('c_status')), subtitle: Text(v('status'))),
+            ListTile(
+              title: Text(s.t('c_capacity')),
+              subtitle: Text('${v('max_kg')} kg'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              s.t('c_profileWeb'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Saisie du code à 6 chiffres (retrait ou livraison) ; la fenêtre gère elle-même sa zone de
+/// saisie, libérée seulement quand la fenêtre a fini de se fermer.
+class _CodeDialog extends StatefulWidget {
+  const _CodeDialog({required this.pickup});
+  final bool pickup;
+  @override
+  State<_CodeDialog> createState() => _CodeDialogState();
+}
+
+class _CodeDialogState extends State<_CodeDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AlertDialog(
+      title: Text(widget.pickup ? s.t('c_pickupCode') : s.t('c_deliveryCode')),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        decoration: InputDecoration(
+          helperText: widget.pickup
+              ? s.t('c_pickupHelp')
+              : s.t('c_deliveryHelp'),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.t('back')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          child: Text(s.t('confirm')),
+        ),
+      ],
+    );
+  }
+}

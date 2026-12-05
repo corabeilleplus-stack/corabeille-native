@@ -52,6 +52,50 @@ Réglages des systèmes :
 - Position (livraison à la distance) : autorisations Android, iPhone et Mac ajoutées.
 - Tests : `test/checkout_test.dart`, parcours complet avec un serveur simulé.
 
+## Lot 3 — espace livreur (session B, 05/12/2026) — version 0.5.0
+
+Règle du propriétaire (05/12/2026) : chaque profil travaille sur les appareils prévus pour lui.
+
+- **Livreur** : il travaille seulement dans l'application native d'un téléphone (en ligne,
+  accepter, retrait, remise). Ailleurs, c'est de la consultation, et il peut seulement terminer
+  une course déjà commencée.
+- **Terrain** : missions seulement sur le téléphone natif.
+- **Producteur** : téléphone ou tablette natif pour les colis et le stock ; ordinateur pour gérer.
+- **Équipe** : ordinateur (site ou natif) et téléphone natif ; montre pour les alertes.
+- **Visiteur et membre** : partout.
+- **TV** : directs et formations.
+- **Android Auto** : livreur seulement.
+- **Contrôle serveur** : attestation de l'appareil (Play Integrity, App Attest), avec un contrôle
+  signé en attendant.
+
+Ce qui est livré :
+
+- `lib/core/device.dart` : forme de l'appareil (téléphone, tablette, ordinateur, TV, montre).
+- `lib/core/tracking.dart` : position en ligne, 10 s ou 30 m en course, 30 s ou 100 m sinon
+  (comme le site). Le suivi continue en arrière-plan (notification sur Android, mode position sur
+  iPhone). La position ne bloque jamais une action : 8 s au plus, puis l'action part sans.
+- `lib/screens/courier_space.dart` : onglets Courses, Messages, Gains et Profil, plus SOS, par les
+  fonctions du site :
+  - courses : `courierJobs` (toutes les 20 s, vibration quand une nouvelle course arrive),
+    `courierPresence`, `courierAction` (accepter, retrait et remise avec code, rendre) ;
+  - messages : `courierTeamRead` et `courierTeamPost` ;
+  - gains : `courierEarnings` ;
+  - profil : `courierMyProfile` ;
+  - SOS : `courierRaiseAlert`.
+
+  Itinéraire dans l'application de cartes, appel du client.
+- Test `test/courier_test.dart` : sur un ordinateur, pas de mise en ligne, mais la course
+  commencée peut être livrée.
+
+Restent pour le livreur :
+
+- photo, pièces, rythme, statistiques, historique ;
+- collectes chez le producteur ;
+- QR de paiement à la porte ;
+- échec avec photo de preuve (le module photo est à approuver) ;
+- sonnerie complète téléphone fermé (notifications FCM, projet Firebase du propriétaire) ;
+- Android Auto.
+
 ### Suite
 
 - **Ensuite** :
