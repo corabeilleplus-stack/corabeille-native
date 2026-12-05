@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>CORABEILLE utilise votre position, à votre demande, pour calculer la livraison jusqu'à chez vous.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CORABEILLE utilise Face ID pour déverrouiller l'application si vous l'activez.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

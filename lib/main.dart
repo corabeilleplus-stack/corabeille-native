@@ -13,6 +13,7 @@ import 'models.dart';
 import 'screens/about_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalogue_screen.dart';
+import 'screens/checkout_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
@@ -113,6 +114,7 @@ GoRouter buildRouter(Api api) => GoRouter(
         id: state.pathParameters['id']!,
       ),
     ),
+    GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(
       path: '/commandes/:id',

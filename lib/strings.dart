@@ -49,9 +49,9 @@ class S {
     },
     'comingSoon': {
       'fr':
-          'Les autres espaces (boutique, formations, compte) arrivent dans les prochaines versions.',
+          'Les espaces livreur, producteur, technicien terrain et équipe arrivent dans les prochaines versions.',
       'en':
-          'The other spaces (shop, trainings, account) arrive in upcoming versions.',
+          'The courier, producer, field technician and team spaces arrive in upcoming versions.',
     },
     'feed': {'fr': 'Fil', 'en': 'Feed'},
     'shop': {'fr': 'Boutique', 'en': 'Shop'},
@@ -101,11 +101,6 @@ class S {
           'Le montant exact (frais de livraison compris) est calculé par le serveur avant le paiement.',
       'en':
           'The exact amount (delivery included) is calculated by the server before payment.',
-    },
-    'checkoutSoon': {
-      'fr':
-          'Le paiement Mobile Money arrive dans la prochaine version de l\'application.',
-      'en': 'Mobile Money payment arrives in the next version of the app.',
     },
     'remove': {'fr': 'Retirer', 'en': 'Remove'},
     'email': {'fr': 'Adresse e-mail', 'en': 'Email address'},
@@ -180,6 +175,198 @@ class S {
     'st_shipped': {'fr': 'Expédiée', 'en': 'Shipped'},
     'st_delivered': {'fr': 'Livrée', 'en': 'Delivered'},
     'st_cancelled': {'fr': 'Annulée', 'en': 'Cancelled'},
+    'checkout': {'fr': 'Commander', 'en': 'Checkout'},
+    'checkoutTitle': {'fr': 'Ma commande', 'en': 'My order'},
+    'loginToOrder': {
+      'fr': 'Connectez-vous (onglet Moi) pour commander.',
+      'en': 'Sign in (Me tab) to order.',
+    },
+    'completeToOrder': {
+      'fr': 'Complétez votre compte (onglet Moi) pour commander.',
+      'en': 'Complete your account (Me tab) to order.',
+    },
+    'fullName': {'fr': 'Nom complet', 'en': 'Full name'},
+    'emailRequired': {
+      'fr': 'Adresse e-mail (pour la confirmation)',
+      'en': 'Email address (for the confirmation)',
+    },
+    'deliveryMode': {'fr': 'Livraison ou retrait', 'en': 'Delivery or pickup'},
+    'modeDelivery': {'fr': 'Livraison', 'en': 'Delivery'},
+    'modePickup': {'fr': 'Retrait sur place', 'en': 'Pickup'},
+    'pickupAt': {'fr': 'Retrait : {address}', 'en': 'Pickup: {address}'},
+    'address': {
+      'fr': 'Adresse de livraison (quartier, repère…)',
+      'en': 'Delivery address (district, landmark…)',
+    },
+    'zone': {'fr': 'Zone de livraison', 'en': 'Delivery area'},
+    'myPosition': {'fr': 'Utiliser ma position', 'en': 'Use my location'},
+    'positionOk': {'fr': 'Position enregistrée', 'en': 'Location saved'},
+    'positionDenied': {
+      'fr': 'Position refusée : autorisez-la dans les réglages de l\'appareil.',
+      'en': 'Location refused: allow it in the device settings.',
+    },
+    'feeOnQuote': {
+      'fr': 'Frais de livraison communiqués par l\'équipe avant l\'envoi.',
+      'en': 'Delivery fee sent by the team before dispatch.',
+    },
+    'notes': {'fr': 'Remarque (facultatif)', 'en': 'Note (optional)'},
+    'continuePay': {
+      'fr': 'Continuer vers le paiement',
+      'en': 'Continue to payment',
+    },
+    'fillRequired': {
+      'fr': 'Remplissez les champs obligatoires.',
+      'en': 'Fill in the required fields.',
+    },
+    'amountDue': {'fr': 'À payer', 'en': 'Amount due'},
+    'reservedUntil': {
+      'fr': 'Vos articles sont réservés jusqu\'à {time}.',
+      'en': 'Your items are reserved until {time}.',
+    },
+    'momoNumber': {
+      'fr': 'Numéro Mobile Money (MTN ou Moov)',
+      'en': 'Mobile Money number (MTN or Moov)',
+    },
+    'momoHelp': {
+      'fr':
+          'Numéro béninois à 10 chiffres, par exemple 01 97 00 00 00. L\'opérateur est reconnu automatiquement.',
+      'en':
+          '10-digit Beninese number, e.g. 01 97 00 00 00. The operator is detected automatically.',
+    },
+    'pay': {'fr': 'Payer', 'en': 'Pay'},
+    'approveOnPhone': {
+      'fr': 'Validez le paiement sur votre téléphone {operator}',
+      'en': 'Approve the payment on your {operator} phone',
+    },
+    'approveHelp': {
+      'fr':
+          'Une demande arrive sur ce numéro : tapez votre code secret pour accepter. Ne fermez pas l\'application.',
+      'en':
+          'A request arrives on this number: enter your PIN to accept. Do not close the app.',
+    },
+    'secureNote': {
+      'fr': 'Paiement Mobile Money sécurisé via pawaPay — MTN et Moov',
+      'en': 'Secure Mobile Money payment via pawaPay — MTN and Moov',
+    },
+    'paySoonTitle': {
+      'fr': 'Paiement en ligne bientôt disponible',
+      'en': 'Online payment coming soon',
+    },
+    'paySoonText': {
+      'fr':
+          'Le paiement Mobile Money n\'est pas encore ouvert. Votre commande est enregistrée : l\'équipe vous contactera.',
+      'en':
+          'Mobile Money payment is not open yet. Your order is saved: the team will contact you.',
+    },
+    'sandboxNote': {
+      'fr':
+          'Mode test pawaPay (administrateurs seulement) : aucun argent réel, la commande ne sera pas marquée payée.',
+      'en':
+          'pawaPay test mode (administrators only): no real money, the order will not be marked paid.',
+    },
+    'sandboxDone': {
+      'fr': 'Paiement de test réussi : il n\'est pas comptabilisé.',
+      'en': 'Test payment succeeded: it is not counted.',
+    },
+    'paySuccess': {'fr': 'Paiement confirmé !', 'en': 'Payment confirmed!'},
+    'paySuccessText': {
+      'fr':
+          'Commande {n} payée ({amount}). Vous la retrouvez dans Mes commandes.',
+      'en': 'Order {n} paid ({amount}). You will find it in My orders.',
+    },
+    'payFailed': {'fr': 'Paiement non abouti', 'en': 'Payment not completed'},
+    'payUnverified': {
+      'fr': 'Paiement en cours de vérification',
+      'en': 'Payment being verified',
+    },
+    'payUnverifiedHelp': {
+      'fr':
+          'Ne refaites pas le paiement. S\'il a été validé, il sera reconnu automatiquement. Conservez cette référence pour toute réclamation :',
+      'en':
+          'Do not pay again. If it was approved, it will be recognised automatically. Keep this reference for any claim:',
+    },
+    'tooLong': {
+      'fr': 'Nous n\'avons pas encore reçu la réponse de l\'opérateur.',
+      'en': 'We have not yet received the operator\'s answer.',
+    },
+    'tryAgain': {'fr': 'Réessayer le paiement', 'en': 'Try the payment again'},
+    'back': {'fr': 'Retour', 'en': 'Back'},
+    'e_phoneInvalid': {
+      'fr':
+          'Numéro invalide : tapez un numéro béninois à 10 chiffres commençant par 01.',
+      'en':
+          'Invalid number: enter a 10-digit Beninese number starting with 01.',
+    },
+    'e_phoneUnsupported': {
+      'fr': 'Ce numéro n\'est pas un compte MTN MoMo ou Moov Money du Bénin.',
+      'en': 'This number is not an MTN MoMo or Moov Money account in Benin.',
+    },
+    'e_tooMany': {
+      'fr':
+          'Trop de demandes de paiement d\'affilée. Patientez quelques minutes puis réessayez.',
+      'en':
+          'Too many payment requests in a row. Wait a few minutes, then try again.',
+    },
+    'e_alreadyPaid': {
+      'fr': 'Ce paiement est déjà réglé ou n\'est plus dû.',
+      'en': 'This payment is already settled or no longer due.',
+    },
+    'e_contextUnknown': {
+      'fr':
+          'Paiement introuvable. Revenez à l\'étape précédente puis réessayez.',
+      'en': 'Payment not found. Go back to the previous step and try again.',
+    },
+    'e_unavailable': {
+      'fr':
+          'Le paiement Mobile Money est momentanément indisponible. Réessayez dans un instant.',
+      'en':
+          'Mobile Money payment is temporarily unavailable. Try again in a moment.',
+    },
+    'f_insufficient': {
+      'fr': 'Solde insuffisant sur ce compte Mobile Money.',
+      'en': 'Insufficient balance on this Mobile Money account.',
+    },
+    'f_notApproved': {
+      'fr':
+          'Le paiement n\'a pas été validé sur le téléphone (refusé ou délai dépassé).',
+      'en': 'The payment was not approved on the phone (refused or timed out).',
+    },
+    'f_payerNotFound': {
+      'fr':
+          'Ce numéro n\'a pas de compte Mobile Money actif chez cet opérateur.',
+      'en':
+          'This number has no active Mobile Money account with this operator.',
+    },
+    'f_limit': {
+      'fr': 'Ce compte a atteint sa limite de paiement chez l\'opérateur.',
+      'en': 'This account has reached its payment limit with the operator.',
+    },
+    'f_other': {
+      'fr': 'Le paiement n\'a pas abouti.',
+      'en': 'The payment did not go through.',
+    },
+    'completeTitle': {
+      'fr': 'Complétez votre compte',
+      'en': 'Complete your account',
+    },
+    'completeIntro': {
+      'fr': 'Ces informations sont obligatoires, comme sur le site.',
+      'en': 'This information is required, as on the website.',
+    },
+    'lastName': {'fr': 'Nom de famille', 'en': 'Last name'},
+    'firstNames': {'fr': 'Prénom(s)', 'en': 'First name(s)'},
+    'save': {'fr': 'Enregistrer', 'en': 'Save'},
+    'stepPhone': {
+      'fr': 'Vérifiez votre numéro de téléphone',
+      'en': 'Verify your phone number',
+    },
+    'stepPlace': {
+      'fr': 'Votre ville et votre quartier',
+      'en': 'Your city and district',
+    },
+    'city': {'fr': 'Ville', 'en': 'City'},
+    'district': {'fr': 'Quartier', 'en': 'District'},
+    'saved': {'fr': 'Enregistré.', 'en': 'Saved.'},
   };
 
   String t(String key, [Map<String, String> vars = const {}]) {

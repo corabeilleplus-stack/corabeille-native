@@ -35,10 +35,25 @@ Réglages des systèmes :
 - iPhone : `NSFaceIDUsageDescription`.
 - Linux : compilation avec `libsecret-1-dev` et `libjsoncpp-dev` (coffre du système).
 
+## Lot 2 — caisse, paiement Mobile Money, compte obligatoire (session B, 05/12/2026) — version 0.4.0
+
+- `lib/screens/checkout_screen.dart` : même circuit que la caisse du site, par le pont.
+  1. `publicSalesSettings` : livraison ou retrait, zones, distance.
+  2. `securePayment` « prepare » : le serveur crée la commande et calcule le montant.
+  3. `pawapayInfo`, puis `pawapayStart`.
+  4. `pawapayStatus` toutes les 4 s, pendant 4 min au plus.
+  5. `securePayment` « confirm » : seul le serveur déclare la commande payée.
+
+  L'attente reste indéterminée. Une référence obtenue n'est jamais suivie d'un nouveau
+  « Payer ». Le mode test n'est montré qu'aux administrateurs, comme sur le site.
+- `lib/screens/complete_account_screen.dart` : nom (`accountName`), téléphone vérifié
+  (`accountSendCode` puis `accountPhoneConfirm`), ville et quartier (`accountPlace`). Un compte
+  incomplet ne voit que ces étapes dans « Moi », et la caisse le refuse.
+- Position (livraison à la distance) : autorisations Android, iPhone et Mac ajoutées.
+- Tests : `test/checkout_test.dart`, parcours complet avec un serveur simulé.
+
 ### Suite
 
-- **Lot 2** : paiement Mobile Money par le pont, avec le même circuit que la caisse du site
-  (adresse, livraison, `securePayment`, attente indéterminée, confirmation par le serveur seul).
 - **Ensuite** :
   - écran obligatoire du compte ;
   - espace membre complet (14 rubriques) ;

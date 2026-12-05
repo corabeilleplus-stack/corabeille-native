@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'complete_account_screen.dart';
 import 'login_screen.dart';
 
 class MeScreen extends StatelessWidget {
@@ -71,6 +72,24 @@ class _AccountState extends State<_Account> {
           );
         }
         final me = snap.data!;
+        // Compte incomplet : l'espace se limite aux étapes obligatoires (comme le site).
+        if (me.complete == false) {
+          return Column(
+            children: [
+              Expanded(
+                child: CompleteAccount(
+                  me: me,
+                  onDone: () => setState(() => _future = scope.api.me()),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => scope.auth.signOut(),
+                icon: const Icon(Icons.logout),
+                label: Text(s.t('signOut')),
+              ),
+            ],
+          );
+        }
         final t = Theme.of(context).textTheme;
         return ListView(
           padding: const EdgeInsets.all(16),

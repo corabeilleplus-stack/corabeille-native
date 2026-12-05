@@ -1,5 +1,6 @@
 // Panier (onglet « Panier ») : quantités, total indicatif ; le serveur recalcule toujours le
-// montant exact. Le paiement Mobile Money arrive au lot suivant (même circuit que le site).
+// montant exact. « Commander » ouvre la caisse (même circuit de paiement que le site).
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../strings.dart';
@@ -78,9 +79,13 @@ class CartScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: null,
-                child: Text(s.t('checkoutSoon'), textAlign: TextAlign.center),
+              FilledButton.icon(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  context.push('/caisse');
+                },
+                icon: const Icon(Icons.payments_outlined),
+                label: Text(s.t('checkout')),
               ),
             ],
           );

@@ -11,45 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-class FakeAuth extends AuthService {
-  FakeAuth();
-  bool _in = false;
-  String? lastPhone;
-  @override
-  bool get signedIn => _in;
-  @override
-  String? get userId => _in ? 'u1' : null;
-  @override
-  Future<String?> token() async => _in ? 'a.b.c' : null;
-  @override
-  Future<void> signInWithPassword(String email, String password) async {
-    _in = true;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> sendPhoneCode(String phone) async => lastPhone = phone;
-  @override
-  Future<void> verifyPhoneCode(String phone, String code) async {
-    _in = true;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> signOut() async {
-    _in = false;
-    notifyListeners();
-  }
-
-  @override
-  Future<bool> biometricAvailable() async => false;
-  @override
-  Future<bool> biometricEnabled() async => false;
-  @override
-  Future<void> setBiometric(bool on) async {}
-  @override
-  Future<bool> unlock(String reason) async => true;
-}
+import 'fakes.dart';
 
 final _json = {'content-type': 'application/json; charset=utf-8'};
 http.Response _ok(Object body) =>
@@ -116,10 +78,7 @@ Api fakeApi({bool up = true, List<String?>? seen}) => Api(
           'id': 'u1',
           'full_name': 'Awa Dossou',
           'phone': '+22901000000',
-          'account': {
-            'complete': false,
-            'missing': ['district'],
-          },
+          'account': {'complete': true, 'missing': []},
           'role': 'courier',
           'spaces': ['membre', 'livreur'],
         });
@@ -179,29 +138,26 @@ void main() {
     expect(find.text('Miel de Djougou'), findsOneWidget);
   });
 
-  testWidgets(
-    'Moi : connexion par téléphone, compte à compléter et espaces du rôle',
-    (tester) async {
-      final seen = <String?>[];
-      final auth = FakeAuth();
-      await _open(tester, fakeApi(seen: seen), auth);
-      await tester.tap(find.text('Connexion').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, '+22901000000');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Recevoir un code'));
-      await tester.pumpAndSettle();
-      expect(auth.lastPhone, '+22901000000');
-      await tester.enterText(find.byType(EditableText).at(1), '123456');
-      await tester.tap(find.text('Confirmer'));
-      await tester.pumpAndSettle();
-      expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
-      expect(find.text('Complétez votre compte'), findsOneWidget);
-      expect(find.textContaining('quartier'), findsOneWidget);
-      expect(find.text('Livreur'), findsOneWidget);
-      expect(seen.contains('Bearer a.b.c'), isTrue);
-    },
-  );
+  testWidgets('Moi : connexion par téléphone, puis compte et espaces du rôle', (
+    tester,
+  ) async {
+    final seen = <String?>[];
+    final auth = FakeAuth();
+    await _open(tester, fakeApi(seen: seen), auth);
+    await tester.tap(find.text('Connexion').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).first, '+22901000000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recevoir un code'));
+    await tester.pumpAndSettle();
+    expect(auth.lastPhone, '+22901000000');
+    await tester.enterText(find.byType(EditableText).at(1), '123456');
+    await tester.tap(find.text('Confirmer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
+    expect(find.text('Livreur'), findsOneWidget);
+    expect(seen.contains('Bearer a.b.c'), isTrue);
+  });
 
   test('messages du serveur traduits avec la table du site', () {
     final m = ServerMessages({
