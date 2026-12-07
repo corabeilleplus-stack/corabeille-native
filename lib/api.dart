@@ -204,8 +204,50 @@ class Api {
   }
 
   /// Version en ligne et nouveautés (`/api/version`).
+  /// Dernière version publiée de l'application (Android, Windows, Mac, Linux).
+  Future<AppRelease?> latestApp() async =>
+      AppRelease.fromJson(await _get('/api/application'));
+
+  /// Adresse complète d'un chemin du serveur (téléchargements).
+  Uri absolute(String pathOrUrl) => pathOrUrl.startsWith('http')
+      ? Uri.parse(pathOrUrl)
+      : Uri.parse('$base$pathOrUrl');
+
   Future<ServerVersion> version() async =>
       ServerVersion.fromJson(await _get('/api/version'));
+}
+
+/// Dernière version publiée de l'application native (`/api/application`).
+class AppRelease {
+  AppRelease({required this.version, required this.files});
+  final String version;
+  final Map<String, String> files; // plateforme → adresse de téléchargement
+
+  static AppRelease? fromJson(Map<String, dynamic> j) {
+    final r = j['release'];
+    if (r is! Map) return null;
+    final files = <String, String>{};
+    for (final f in (r['files'] as List? ?? const [])) {
+      if (f is! Map) continue;
+      final p = '${f['platform'] ?? ''}';
+      if (p.isNotEmpty && !files.containsKey(p)) files[p] = '${f['url'] ?? ''}';
+    }
+    return AppRelease(version: '${r['version'] ?? ''}', files: files);
+  }
+}
+
+/// Vrai si la version [a] (« 1.2.3 ») est plus récente que [b].
+bool isNewer(String a, String b) {
+  List<int> p(String v) => [
+    for (final x in v.split('.'))
+      int.tryParse(x.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+  ];
+  final x = p(a), y = p(b);
+  for (var i = 0; i < 3; i++) {
+    final m = i < x.length ? x[i] : 0, n = i < y.length ? y[i] : 0;
+    if (m != n) return m > n;
+  }
+  return false;
 }
 
 class ApiError implements Exception {

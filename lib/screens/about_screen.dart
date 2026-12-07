@@ -2,12 +2,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../core/updates.dart';
 import '../strings.dart';
-
-const String kAppVersion = String.fromEnvironment(
-  'APP_VERSION',
-  defaultValue: '0.1.0',
-);
+import '../ui/update_banner.dart';
+import 'welcome_screen.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key, required this.api});
@@ -62,6 +60,17 @@ class _AboutScreenState extends State<AboutScreen> {
           Card(
             child: Column(
               children: [
+                const UpdateTile(),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.slideshow_outlined),
+                  title: Text(s.t('replayWelcome')),
+                  onTap: () {
+                    WelcomeGate.replay(context);
+                    Navigator.of(context).maybePop();
+                  },
+                ),
+                const Divider(height: 1),
                 ListTile(
                   title: Text(s.t('appVersion')),
                   trailing: const Text(kAppVersion),

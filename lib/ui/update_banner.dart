@@ -1,0 +1,122 @@
+// Bandeau « Nouvelle version disponible » et action « Mettre à jour ».
+import 'package:material_ui/material_ui.dart';
+
+import '../core/updates.dart';
+import '../strings.dart';
+import '../theme.dart';
+
+class UpdateBanner extends StatelessWidget {
+  const UpdateBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = UpdateScope.maybeOf(context);
+    if (u == null || !u.showBanner) return const SizedBox.shrink();
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: Brand.gold,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            children: [
+              const Icon(Icons.system_update, color: Brand.black),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  s.t('updateAvailable', {'v': u.available!.version}),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Brand.black,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: u.dismiss,
+                style: TextButton.styleFrom(foregroundColor: Brand.black),
+                child: Text(s.t('later')),
+              ),
+              FilledButton(
+                key: const Key('update-now'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Brand.black,
+                  foregroundColor: Brand.wax,
+                ),
+                onPressed: () => runUpdate(context, u),
+                child: Text(s.t('updateNow')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> runUpdate(BuildContext context, Updates u) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final ok = await u.install();
+  messenger?.showSnackBar(
+    SnackBar(content: Text(s.t(ok ? 'updateHint' : 'updateOpenFailed'))),
+  );
+}
+
+/// Ligne « Rechercher une mise à jour » (À propos).
+class UpdateTile extends StatelessWidget {
+  const UpdateTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = UpdateScope.maybeOf(context);
+    final s = S.of(context);
+    if (u == null) return const SizedBox.shrink();
+    if (!u.supported) {
+      return ListTile(
+        leading: const Icon(Icons.system_update_alt),
+        title: Text(s.t('updateStore')),
+      );
+    }
+    final a = u.available;
+    return ListTile(
+      key: const Key('check-update'),
+      leading: u.checking
+          ? const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.system_update_alt),
+      title: Text(
+        a != null
+            ? s.t('updateAvailable', {'v': a.version})
+            : s.t('checkUpdate'),
+      ),
+      trailing: a != null
+          ? FilledButton(
+              onPressed: () => runUpdate(context, u),
+              child: Text(s.t('updateNow')),
+            )
+          : null,
+      onTap: u.checking
+          ? null
+          : () async {
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              try {
+                final found = await u.check();
+                if (!found) {
+                  messenger?.showSnackBar(
+                    SnackBar(content: Text(s.t('upToDate'))),
+                  );
+                }
+              } catch (_) {
+                messenger?.showSnackBar(
+                  SnackBar(content: Text(s.t('updateFailed'))),
+                );
+              }
+            },
+    );
+  }
+}

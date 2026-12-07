@@ -10,6 +10,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'vault.dart';
 
 /// Ce que l'application attend de la connexion (une version de test la remplace).
 abstract class AuthService extends ChangeNotifier {
@@ -28,7 +29,24 @@ abstract class AuthService extends ChangeNotifier {
   Future<bool> unlock(String reason);
 }
 
-const _secure = FlutterSecureStorage();
+const _vault = FlutterSecureStorage();
+
+/// Accès au coffre seulement s'il est utilisable (voir core/vault.dart) ; sinon rien n'est lu
+/// ni écrit, et la session reste en mémoire comme prévu.
+class _Secure {
+  const _Secure();
+  Future<String?> read({required String key}) async =>
+      await vaultUsable() ? _vault.read(key: key) : null;
+  Future<void> write({required String key, required String value}) async {
+    if (await vaultUsable()) await _vault.write(key: key, value: value);
+  }
+
+  Future<void> delete({required String key}) async {
+    if (await vaultUsable()) await _vault.delete(key: key);
+  }
+}
+
+const _secure = _Secure();
 
 /// Stockage de la session Supabase dans le coffre sécurisé. Si le coffre du système refuse
 /// (Mac non signé, Linux sans trousseau), la session reste en mémoire le temps de l'ouverture :

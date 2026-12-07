@@ -9,6 +9,8 @@ import 'api.dart';
 import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/messages.dart';
+import 'core/updates.dart';
+import 'core/welcome.dart';
 import 'models.dart';
 import 'screens/about_screen.dart';
 import 'screens/cart_screen.dart';
@@ -18,21 +20,43 @@ import 'screens/courier_space.dart';
 import 'screens/detail_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'ui/common.dart';
+import 'ui/update_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final auth = await SupabaseAuthService.open();
   final api = Api(token: auth.token);
-  runApp(CorabeilleApp(api: api, auth: auth));
+  final updates = Updates(api)..start();
+  runApp(
+    CorabeilleApp(
+      api: api,
+      auth: auth,
+      updates: updates,
+      welcome: defaultWelcomeStore(),
+    ),
+  );
 }
 
 class CorabeilleApp extends StatefulWidget {
-  const CorabeilleApp({super.key, required this.api, required this.auth});
+  const CorabeilleApp({
+    super.key,
+    required this.api,
+    required this.auth,
+    this.updates,
+    this.welcome,
+  });
   final Api api;
   final AuthService auth;
+
+  /// Vérification des mises à jour (absente dans certains tests).
+  final Updates? updates;
+
+  /// Guide de bienvenue vu ou non (absent : pas de guide, pour les tests).
+  final WelcomeStore? welcome;
   @override
   State<CorabeilleApp> createState() => _CorabeilleAppState();
 }
@@ -59,18 +83,32 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
       auth: widget.auth,
       cart: _cart,
       messages: _messages,
-      child: MaterialApp.router(
-        title: 'CORABEILLE',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        supportedLocales: const [Locale('fr'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        routerConfig: _router,
-        builder: (context, child) =>
-            BiometricGate(child: child ?? const SizedBox.shrink()),
+      child: _withUpdates(
+        MaterialApp.router(
+          title: 'CORABEILLE',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          supportedLocales: const [Locale('fr'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          routerConfig: _router,
+          builder: (context, child) {
+            final app = child ?? const SizedBox.shrink();
+            final store = widget.welcome;
+            return BiometricGate(
+              child: store == null
+                  ? app
+                  : WelcomeGate(store: store, child: app),
+            );
+          },
+        ),
       ),
     );
+  }
+
+  Widget _withUpdates(Widget child) {
+    final u = widget.updates;
+    return u == null ? child : UpdateScope(updates: u, child: child);
   }
 }
 
@@ -212,13 +250,25 @@ class AppShell extends StatelessWidget {
                   ],
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: shell),
+                Expanded(
+                  child: Column(
+                    children: [
+                      const UpdateBanner(),
+                      Expanded(child: shell),
+                    ],
+                  ),
+                ),
               ],
             ),
           );
         }
         return Scaffold(
-          body: shell,
+          body: Column(
+            children: [
+              const UpdateBanner(),
+              Expanded(child: shell),
+            ],
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: shell.currentIndex,
             onDestinationSelected: go,

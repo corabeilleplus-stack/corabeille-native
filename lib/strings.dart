@@ -490,6 +490,94 @@ class S {
           'Photo, documents, schedule and statistics: arriving in the next app version.',
     },
     'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
+    // Bienvenue et guide (première ouverture ; « Revoir le guide » dans À propos).
+    'w1Title': {
+      'fr': 'Bienvenue chez CORABEILLE',
+      'en': 'Welcome to CORABEILLE',
+    },
+    'w1Text': {
+      'fr':
+          "L'entreprise béninoise qui valorise le miel et les produits de la ruche, dans le respect des abeilles et de la nature.",
+      'en':
+          'The Beninese company that brings out the best of honey and hive products, with respect for bees and nature.',
+    },
+    'w2Title': {'fr': 'Le fil', 'en': 'The feed'},
+    'w2Text': {
+      'fr':
+          "Actualités, nouveaux produits, formations et événements : tout ce qui se passe chez CORABEILLE, au même endroit.",
+      'en':
+          "News, new products, trainings and events: everything happening at CORABEILLE, in one place.",
+    },
+    'w3Title': {
+      'fr': 'Commander en quelques gestes',
+      'en': 'Order in a few taps',
+    },
+    'w3Text': {
+      'fr':
+          "Choisissez dans la Boutique, ajoutez au Panier, puis payez par Mobile Money : vous validez le paiement sur votre téléphone.",
+      'en':
+          'Pick from the Shop, add to the Cart, then pay with Mobile Money: you approve the payment on your phone.',
+    },
+    'w4Title': {'fr': 'Directs et formations', 'en': 'Lives and trainings'},
+    'w4Text': {
+      'fr':
+          "Suivez les directs et les formations en apiculture depuis l'onglet Directs.",
+      'en': 'Follow live sessions and beekeeping trainings from the Lives tab.',
+    },
+    'w5Title': {'fr': 'Votre espace', 'en': 'Your space'},
+    'w5Text': {
+      'fr':
+          "Dans Moi : connexion par code reçu sur votre téléphone, vos commandes et leur suivi, et le verrouillage par empreinte si vous le souhaitez.",
+      'en':
+          'In Me: sign in with a code sent to your phone, your orders and their tracking, and fingerprint lock if you wish.',
+    },
+    'w6Title': {'fr': 'Toujours à jour', 'en': 'Always up to date'},
+    'w6Text': {
+      'fr':
+          "Dès qu'une nouvelle version sort, un bandeau doré vous propose « Mettre à jour ». Vous pouvez aussi vérifier dans À propos.",
+      'en':
+          'As soon as a new version is out, a gold banner offers “Update”. You can also check in About.',
+    },
+    'skip': {'fr': 'Passer', 'en': 'Skip'},
+    'next': {'fr': 'Suivant', 'en': 'Next'},
+    'start': {'fr': 'Commencer', 'en': 'Get started'},
+    'replayWelcome': {
+      'fr': 'Revoir le guide de bienvenue',
+      'en': 'Replay the welcome guide',
+    },
+    // Mises à jour
+    'checkUpdate': {
+      'fr': 'Rechercher une mise à jour',
+      'en': 'Check for updates',
+    },
+    'upToDate': {
+      'fr': "L'application est à jour.",
+      'en': 'The app is up to date.',
+    },
+    'updateAvailable': {
+      'fr': 'Nouvelle version {v} disponible',
+      'en': 'New version {v} available',
+    },
+    'updateNow': {'fr': 'Mettre à jour', 'en': 'Update'},
+    'later': {'fr': 'Plus tard', 'en': 'Later'},
+    'updateHint': {
+      'fr':
+          "Le fichier officiel se télécharge : ouvrez-le pour installer la nouvelle version par-dessus l'ancienne. Vos données sont gardées.",
+      'en':
+          'The official file is downloading: open it to install the new version over the old one. Your data is kept.',
+    },
+    'updateFailed': {
+      'fr': 'Vérification impossible pour le moment. Réessayez plus tard.',
+      'en': 'Unable to check right now. Try again later.',
+    },
+    'updateOpenFailed': {
+      'fr': "Le téléchargement n'a pas pu s'ouvrir.",
+      'en': 'The download could not be opened.',
+    },
+    'updateStore': {
+      'fr': "Sur iPhone et iPad, les mises à jour passeront par l'App Store.",
+      'en': 'On iPhone and iPad, updates will come through the App Store.',
+    },
   };
 
   String t(String key, [Map<String, String> vars = const {}]) {

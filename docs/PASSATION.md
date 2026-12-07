@@ -105,3 +105,24 @@ Restent pour le livreur :
   - notifications FCM et APNs (serveur à compléter, et projet Firebase du propriétaire) ;
   - hors ligne avec drift.
 - **Puis les autres profils** : livreur, producteur, terrain, équipe.
+
+## Lot 4 — mises à jour, guide de bienvenue, coffre Linux (session A, 08/12/2026) — version 0.6.0
+
+Demande du propriétaire (04/12/2026) : « bouton mise à jour dès qu'une nouvelle version est
+sortie », « écran de bienvenue, d'instruction et guide ».
+
+- `lib/core/updates.dart` : vérifie `/api/application` à l'ouverture, au retour dans
+  l'application et toutes les 6 h ; bandeau doré « Nouvelle version X disponible — Mettre à
+  jour » (`lib/ui/update_banner.dart`) au-dessus des onglets ; « Mettre à jour » ouvre le fichier
+  officiel signé de la plateforme (`/api/application/<plateforme>`). À propos : « Rechercher une
+  mise à jour ». iPhone/iPad : par l'App Store (message affiché). `kAppVersion` vit ici
+  (`--dart-define=APP_VERSION` posé par la compilation).
+- `lib/screens/welcome_screen.dart` : six vues à la première ouverture (bienvenue, fil, commander
+  et payer par Mobile Money, directs et formations, espace Moi, mises à jour) ; « Passer » ;
+  « Revoir le guide de bienvenue » dans À propos. Vu ou non : `lib/core/welcome.dart` (coffre sur
+  téléphone, petit fichier dans le dossier de l'application sur ordinateur).
+- `lib/core/vault.dart` : sous Linux sans service de secrets, le module du coffre lève une
+  erreur C++ qui ARRÊTAIT l'application au lancement (constaté en 0.5.0). Le coffre n'est
+  maintenant utilisé que si `org.freedesktop.secrets` existe sur le bus ; sinon la session reste
+  en mémoire comme prévu par `SecureSessionStorage`.
+- Tests : `test/updates_test.dart`.
