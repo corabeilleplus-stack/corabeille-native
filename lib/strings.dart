@@ -745,6 +745,74 @@ class S {
       'fr': "Sur iPhone et iPad, les mises à jour passeront par l'App Store.",
       'en': 'On iPhone and iPad, updates will come through the App Store.',
     },
+    'd_title': {
+      'fr': 'Affichage et accessibilité',
+      'en': 'Display and accessibility',
+    },
+    'd_theme': {'fr': 'Thème', 'en': 'Theme'},
+    'd_system': {'fr': 'Appareil', 'en': 'Device'},
+    'd_light': {'fr': 'Clair', 'en': 'Light'},
+    'd_dark': {'fr': 'Sombre', 'en': 'Dark'},
+    'd_textSize': {'fr': 'Taille du texte', 'en': 'Text size'},
+    'd_small': {'fr': 'Petit', 'en': 'Small'},
+    'd_normal': {'fr': 'Normal', 'en': 'Normal'},
+    'd_large': {'fr': 'Grand', 'en': 'Large'},
+    'd_xlarge': {'fr': 'Très grand', 'en': 'Extra large'},
+    'd_preview': {
+      'fr': 'Aperçu : le miel de CORABEILLE est récolté au Bénin.',
+      'en': 'Preview: CORABEILLE honey is harvested in Benin.',
+    },
+    'd_access': {'fr': 'Accessibilité', 'en': 'Accessibility'},
+    'd_contrast': {'fr': 'Contraste renforcé', 'en': 'Higher contrast'},
+    'd_contrastHelp': {
+      'fr': 'Bords et textes secondaires plus marqués.',
+      'en': 'Stronger borders and secondary text.',
+    },
+    'd_motion': {'fr': 'Réduire les animations', 'en': 'Reduce motion'},
+    'd_motionHelp': {
+      'fr': 'Pas de mouvement ni de défilement automatique.',
+      'en': 'No movement or automatic scrolling.',
+    },
+    'd_underline': {'fr': 'Souligner les liens', 'en': 'Underline links'},
+    'd_saver': {'fr': 'Économie de données', 'en': 'Data saver'},
+    'd_saverHelp': {
+      'fr': 'Les images ne se chargent qu\'au toucher.',
+      'en': 'Images load only when tapped.',
+    },
+    'd_showImage': {'fr': 'Afficher l\'image', 'en': 'Show the image'},
+    'd_language': {'fr': 'Langue', 'en': 'Language'},
+    'd_langDevice': {'fr': 'Celle de l\'appareil', 'en': 'Device language'},
+    'd_device': {'fr': 'Appareil', 'en': 'Device'},
+    'd_permissions': {
+      'fr': 'Autorisations de l\'appareil',
+      'en': 'Device permissions',
+    },
+    'd_permissionsHelp': {
+      'fr':
+          'Notifications, position, caméra, photos, micro : ouvrir les réglages du système.',
+      'en':
+          'Notifications, location, camera, photos, microphone: open the system settings.',
+    },
+    'd_reset': {
+      'fr': 'Revenir aux réglages par défaut',
+      'en': 'Back to default settings',
+    },
+    'c_fail': {'fr': 'Échec de livraison', 'en': 'Delivery failed'},
+    'c_failTitle': {'fr': 'Signaler un échec', 'en': 'Report a failure'},
+    'c_failReason': {
+      'fr': 'Motif (client absent, adresse introuvable…)',
+      'en': 'Reason (customer absent, address not found…)',
+    },
+    'c_failPhoto': {
+      'fr': 'Prendre la photo de preuve',
+      'en': 'Take the proof photo',
+    },
+    'c_failPhotoOk': {'fr': 'Photo prise', 'en': 'Photo taken'},
+    'c_failPhotoHelp': {
+      'fr': 'Photo obligatoire : elle est vue par l\'équipe et par le client.',
+      'en': 'Photo required: it is seen by the team and the customer.',
+    },
+    'c_failSend': {'fr': 'Signaler l\'échec', 'en': 'Report the failure'},
   };
 
   String t(String key, [Map<String, String> vars = const {}]) {

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../core/auth.dart';
 import '../core/cart.dart';
+import '../core/display.dart';
 import '../core/messages.dart';
 import '../models.dart';
 import '../strings.dart';
@@ -86,6 +87,14 @@ class NetImage extends StatelessWidget {
       alignment: Alignment.center,
       child: const Icon(Icons.hive_outlined, color: Brand.gold),
     );
+    // Économie de données : l'image ne se télécharge qu'au toucher.
+    final saver = DisplayScope.maybeOf(context)?.dataSaver ?? false;
+    if (url != null && saver) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: _TapToLoad(placeholder: placeholder, image: this),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: url == null
@@ -98,6 +107,49 @@ class NetImage extends StatelessWidget {
               placeholder: (_, _) => placeholder,
               errorWidget: (_, _, _) => placeholder,
             ),
+    );
+  }
+}
+
+class _TapToLoad extends StatefulWidget {
+  const _TapToLoad({required this.placeholder, required this.image});
+  final Widget placeholder;
+  final NetImage image;
+  @override
+  State<_TapToLoad> createState() => _TapToLoadState();
+}
+
+class _TapToLoadState extends State<_TapToLoad> {
+  bool _show = false;
+  @override
+  Widget build(BuildContext context) {
+    final i = widget.image;
+    if (_show) {
+      return CachedNetworkImage(
+        imageUrl: i.url!,
+        height: i.height,
+        width: i.width,
+        fit: i.fit,
+        placeholder: (_, _) => widget.placeholder,
+        errorWidget: (_, _, _) => widget.placeholder,
+      );
+    }
+    return Semantics(
+      button: true,
+      label: S.of(context).t('d_showImage'),
+      child: GestureDetector(
+        onTap: () => setState(() => _show = true),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            widget.placeholder,
+            const Positioned(
+              bottom: 6,
+              child: Icon(Icons.image_outlined, size: 18),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

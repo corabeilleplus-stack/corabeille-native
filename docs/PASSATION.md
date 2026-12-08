@@ -187,3 +187,30 @@ La 0.8.0 n'a pas été publiée : `permission_handler` exige `compileSdk = 37` (
   Mes commandes, Mon panier, Mon compte et ses espaces (livreur dans l'application ;
   producteur, terrain, équipe ouverts sur corabeille.com en attendant leurs écrans natifs). Un
   livreur qui se connecte depuis « Moi » arrive directement dans son espace.
+
+## Lot 9 — affichage et accessibilité, photo de preuve du livreur (session B, 08/12/2026) — version 0.11.0
+
+Demande du propriétaire : boutons d'accessibilité et réglages liés à l'appareil ; module photo
+approuvé (`image_picker`). Le guide de démarrage et la page d'autorisations existaient déjà
+(session A, lots 6 et 8) : rien n'est doublé.
+
+- `lib/core/display.dart` : `DisplayPrefs`, avec les mêmes réglages que le site (thème, taille du
+  texte, contraste renforcé, mouvement réduit, économie de données, liens soulignés, langue).
+  Ils sont gardés comme le guide : coffre sur téléphone, fichier `display_v1.json` sur
+  ordinateur. `DisplayScope` les rend disponibles partout.
+- `lib/main.dart` : thème clair, sombre ou de l'appareil ; langue choisie ; taille du texte et
+  mouvement réduit appliqués EN PLUS du réglage de l'appareil (on ne peut que renforcer) ;
+  contraste renforcé dans `buildTheme(highContrast:, underline:)`.
+- `lib/screens/display_screen.dart` (`/affichage`) : ouvert par l'icône accessibilité du Fil et
+  depuis Moi. Il propose aussi « Autorisations de l'appareil » (ouvre les réglages du système) et
+  « Revenir aux réglages par défaut ».
+- Économie de données : `NetImage` ne télécharge l'image qu'au toucher.
+- Livreur, « Échec de livraison » avec photo de preuve obligatoire, comme sur le site :
+  1. `courierProofUpload` donne l'emplacement signé ;
+  2. `Api.uploadSigned` envoie la photo directement au stockage ;
+  3. `courierProofAdd` l'enregistre ;
+  4. `courierAction` « fail » signale l'échec.
+- `welcome.dart` : `appDataDir()` rendu public (même dossier pour les réglages).
+- Tests : `test/display_test.dart` (21 tests verts en tout).
+- Pour lancer les tests en local sous Linux : `libgtk-3-dev libx11-dev libxi-dev pkg-config`
+  (modules de la barre des tâches).

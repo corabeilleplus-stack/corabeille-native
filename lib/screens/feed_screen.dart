@@ -43,6 +43,13 @@ class _FeedScreenState extends State<FeedScreen> {
             const Text('CORABEILLE'),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: S.of(context).t('d_title'),
+            icon: const Icon(Icons.accessibility_new),
+            onPressed: () => context.push('/affichage'),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _reload,

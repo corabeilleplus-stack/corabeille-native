@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'core/auth.dart';
 import 'core/cart.dart';
+import 'core/display.dart';
 import 'core/messages.dart';
 import 'core/shortcuts.dart';
 import 'core/updates.dart';
@@ -20,6 +21,7 @@ import 'screens/catalogue_screen.dart';
 import 'screens/checkout_screen.dart';
 import 'screens/courier_space.dart';
 import 'screens/detail_screen.dart';
+import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -40,6 +42,7 @@ Future<void> main() async {
       auth: auth,
       updates: updates,
       welcome: defaultWelcomeStore(),
+      display: DisplayPrefs(defaultDisplayStore())..load(),
       shortcuts: true,
     ),
   );
@@ -53,7 +56,11 @@ class CorabeilleApp extends StatefulWidget {
     this.updates,
     this.welcome,
     this.shortcuts = false,
+    this.display,
   });
+
+  /// Affichage et accessibilité (absent : réglages par défaut, pour les tests).
+  final DisplayPrefs? display;
 
   /// Raccourcis hors de l'application (icône, volet, widget, barre des tâches).
   final bool shortcuts;
@@ -73,6 +80,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   final _cart = Cart();
   final _messages = ServerMessages();
   late final GoRouter _router = buildRouter(widget.api);
+  late final DisplayPrefs _display = widget.display ?? DisplayPrefs();
   AppShortcuts? _shortcuts;
 
   void _openRoute(String route) {
@@ -128,23 +136,60 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
       cart: _cart,
       messages: _messages,
       child: _withUpdates(
-        MaterialApp.router(
-          title: 'CORABEILLE',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
-          supportedLocales: const [Locale('fr'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          routerConfig: _router,
-          builder: (context, child) {
-            final app = child ?? const SizedBox.shrink();
-            final store = widget.welcome;
-            return BiometricGate(
-              child: store == null
-                  ? app
-                  : WelcomeGate(store: store, child: app),
-            );
-          },
+        DisplayScope(
+          prefs: _display,
+          child: ListenableBuilder(
+            listenable: _display,
+            builder: (context, _) {
+              final d = _display;
+              return MaterialApp.router(
+                title: 'CORABEILLE',
+                debugShowCheckedModeBanner: false,
+                theme: buildTheme(
+                  Brightness.light,
+                  highContrast: d.highContrast,
+                  underline: d.underlineLinks,
+                ),
+                darkTheme: buildTheme(
+                  Brightness.dark,
+                  highContrast: d.highContrast,
+                  underline: d.underlineLinks,
+                ),
+                themeMode: switch (d.theme) {
+                  ThemePref.light => ThemeMode.light,
+                  ThemePref.dark => ThemeMode.dark,
+                  ThemePref.system => ThemeMode.system,
+                },
+                locale: d.language == null ? null : Locale(d.language!),
+                supportedLocales: const [Locale('fr'), Locale('en')],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                routerConfig: _router,
+                builder: (context, child) {
+                  final app = child ?? const SizedBox.shrink();
+                  final store = widget.welcome;
+                  // Taille du texte et mouvement : réglage de l'application EN PLUS de celui
+                  // de l'appareil (on ne peut que renforcer).
+                  final mq = MediaQuery.of(context);
+                  return MediaQuery(
+                    data: mq.copyWith(
+                      textScaler: TextScaler.linear(
+                        mq.textScaler.scale(1) *
+                            (fontFactors[d.fontScale] ?? 1),
+                      ),
+                      disableAnimations:
+                          mq.disableAnimations || d.reducedMotion,
+                      highContrast: mq.highContrast || d.highContrast,
+                    ),
+                    child: BiometricGate(
+                      child: store == null
+                          ? app
+                          : WelcomeGate(store: store, child: app),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -197,6 +242,7 @@ GoRouter buildRouter(Api api) => GoRouter(
         id: state.pathParameters['id']!,
       ),
     ),
+    GoRoute(path: '/affichage', builder: (_, _) => const DisplayScreen()),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
     GoRoute(path: '/urgence', builder: (_, _) => const BeeAlertScreen()),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),

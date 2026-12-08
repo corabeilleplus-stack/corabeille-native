@@ -14,7 +14,13 @@ class Brand {
   static const iconBg = Color(0xFF191912);
 }
 
-ThemeData buildTheme(Brightness b) {
+/// [highContrast] : bords et textes secondaires renforcés (réglage d'accessibilité).
+/// [underline] : liens et boutons texte soulignés.
+ThemeData buildTheme(
+  Brightness b, {
+  bool highContrast = false,
+  bool underline = false,
+}) {
   final dark = b == Brightness.dark;
   final scheme = ColorScheme(
     brightness: b,
@@ -31,9 +37,13 @@ ThemeData buildTheme(Brightness b) {
         ? const Color(0xFF181818)
         : const Color(0xFFFAF4E6),
     surfaceContainer: dark ? const Color(0xFF1F1F1F) : const Color(0xFFF2E9D2),
-    outline: dark ? const Color(0xFF2A2A2A) : const Color(0xFFDCD2BE),
+    outline: highContrast
+        ? (dark ? Brand.wax : Brand.ink)
+        : (dark ? const Color(0xFF2A2A2A) : const Color(0xFFDCD2BE)),
     outlineVariant: dark ? const Color(0xFF242424) : const Color(0xFFE6DDCB),
-    onSurfaceVariant: dark ? const Color(0xFFBFB39C) : const Color(0xFF575757),
+    onSurfaceVariant: highContrast
+        ? (dark ? Brand.wax : Brand.ink)
+        : (dark ? const Color(0xFFBFB39C) : const Color(0xFF575757)),
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -42,7 +52,13 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: scheme.surface,
   );
   final heading = base.textTheme.apply(fontFamily: 'Playfair Display');
+  final linkStyle = underline
+      ? const TextStyle(decoration: TextDecoration.underline)
+      : null;
   return base.copyWith(
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(textStyle: linkStyle),
+    ),
     textTheme: base.textTheme.copyWith(
       displaySmall: heading.displaySmall?.copyWith(fontWeight: FontWeight.w700),
       headlineMedium: heading.headlineMedium?.copyWith(

@@ -167,6 +167,12 @@ class _AccountState extends State<_Account> {
               ),
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.accessibility_new),
+              title: Text(s.t('d_title')),
+              onTap: () => context.push('/affichage'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline),
               title: Text(s.t('about')),
               onTap: () => context.push('/a-propos'),

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -274,6 +275,54 @@ class _JobsTabState extends State<_JobsTab> {
     }
   }
 
+  /// Échec de livraison : photo de preuve OBLIGATOIRE (comme le site), envoyée sur l'emplacement
+  /// signé du serveur, enregistrée (courierProofAdd), puis l'échec est signalé (courierAction).
+  Future<void> _fail(String id) async {
+    final r = await showDialog<(String, XFile)>(
+      context: context,
+      builder: (context) => const _FailDialog(),
+    );
+    if (r == null) return;
+    final (note, photo) = r;
+    await _run(() async {
+      final bytes = await photo.readAsBytes();
+      final type = photo.name.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
+      final slot = _map(
+        await _api.fn('courierProofUpload', {
+          'delivery_id': id,
+          'kind': 'fail',
+          'type': type,
+          'size': bytes.length,
+        }),
+      );
+      await _api.uploadSigned(
+        bucket: '${slot['bucket']}',
+        path: '${slot['path']}',
+        token: '${slot['token']}',
+        bytes: bytes,
+        contentType: type,
+      );
+      final p = widget.tracker.last ?? await CourierTracker.currentPosition();
+      await _api.fn('courierProofAdd', {
+        'delivery_id': id,
+        'kind': 'fail',
+        'path': '${slot['path']}',
+        'lat': p?.latitude,
+        'lng': p?.longitude,
+        'taken_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      await _api.fn('courierAction', {
+        'delivery_id': id,
+        'action': 'fail',
+        if (note.isNotEmpty) 'note': note,
+        'lat': p?.latitude,
+        'lng': p?.longitude,
+      });
+    });
+  }
+
   Future<void> _open(String url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
@@ -447,6 +496,11 @@ class _JobsTabState extends State<_JobsTab> {
                     onPressed: _busy ? null : () => _action(id, 'release'),
                     child: Text(s.t('c_release')),
                   ),
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _fail(id),
+                  icon: const Icon(Icons.report_problem_outlined),
+                  label: Text(s.t('c_fail')),
+                ),
               ],
             ),
           ],
@@ -784,6 +838,88 @@ class _CodeDialogState extends State<_CodeDialog> {
         FilledButton(
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
           child: Text(s.t('confirm')),
+        ),
+      ],
+    );
+  }
+}
+
+/// Échec : motif et photo de preuve (appareil photo du téléphone ; fichier sur ordinateur).
+class _FailDialog extends StatefulWidget {
+  const _FailDialog();
+  @override
+  State<_FailDialog> createState() => _FailDialogState();
+}
+
+class _FailDialogState extends State<_FailDialog> {
+  final _note = TextEditingController();
+  XFile? _photo;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _take() async {
+    final picker = ImagePicker();
+    XFile? f;
+    try {
+      f = await picker.pickImage(
+        source: picker.supportsImageSource(ImageSource.camera)
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 1600,
+      );
+    } catch (_) {
+      f = null;
+    }
+    if (f != null && mounted) setState(() => _photo = f);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AlertDialog(
+      title: Text(s.t('c_failTitle')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _note,
+            maxLength: 500,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: s.t('c_failReason')),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _take,
+            icon: Icon(
+              _photo == null ? Icons.photo_camera_outlined : Icons.check_circle,
+              color: Brand.gold,
+            ),
+            label: Text(
+              _photo == null ? s.t('c_failPhoto') : s.t('c_failPhotoOk'),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.t('c_failPhotoHelp'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.t('back')),
+        ),
+        FilledButton(
+          onPressed: _photo == null
+              ? null
+              : () => Navigator.pop(context, (_note.text.trim(), _photo!)),
+          child: Text(s.t('c_failSend')),
         ),
       ],
     );

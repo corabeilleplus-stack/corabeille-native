@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'core/config.dart';
 import 'models.dart';
 
 const String kServer = String.fromEnvironment(
@@ -174,6 +175,35 @@ class Api {
         )
         .timeout(const Duration(seconds: 30));
     return _decode(res)['data'];
+  }
+
+  /// Envoi direct d'un fichier sur l'emplacement signé donné par le serveur (preuves, pièces,
+  /// photos), comme `uploadToSignedUrl` sur le site : le fichier ne passe pas par l'application
+  /// serveur et l'emplacement ne sert qu'une fois.
+  Future<void> uploadSigned({
+    required String bucket,
+    required String path,
+    required String token,
+    required List<int> bytes,
+    required String contentType,
+  }) async {
+    final uri = Uri.parse(
+      '$kSupabaseUrl/storage/v1/object/upload/sign/$bucket/$path',
+    ).replace(queryParameters: {'token': token});
+    final res = await _client
+        .put(
+          uri,
+          headers: {
+            'apikey': kSupabasePublishableKey,
+            'content-type': contentType,
+            'x-upsert': 'false',
+          },
+          body: bytes,
+        )
+        .timeout(const Duration(seconds: 60));
+    if (res.statusCode >= 300) {
+      throw ApiError(res.statusCode, 'Envoi de la photo impossible.');
+    }
   }
 
   /// Table anglaise des messages du serveur (mêmes textes que le site).

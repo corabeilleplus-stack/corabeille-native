@@ -10,13 +10,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 WelcomeStore defaultWelcomeStore() {
   try {
     if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-      return FileWelcomeStore(_appDataDir());
+      return FileWelcomeStore(appDataDir());
     }
   } catch (_) {}
   return SecureWelcomeStore();
 }
 
-String _appDataDir() {
+/// Dossier des données de l'application sur ordinateur (aussi pour les réglages d'affichage).
+String appDataDir() {
   final env = Platform.environment;
   if (Platform.isWindows) {
     return '${env['APPDATA'] ?? env['LOCALAPPDATA'] ?? '.'}\\CORABEILLE';
