@@ -13,6 +13,7 @@ import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
 import 'screens/about_screen.dart';
+import 'screens/bee_alert_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalogue_screen.dart';
 import 'screens/checkout_screen.dart';
@@ -24,6 +25,7 @@ import 'screens/welcome_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'ui/common.dart';
+import 'ui/bee_bubble.dart';
 import 'ui/update_banner.dart';
 
 Future<void> main() async {
@@ -154,6 +156,7 @@ GoRouter buildRouter(Api api) => GoRouter(
       ),
     ),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
+    GoRoute(path: '/urgence', builder: (_, _) => const BeeAlertScreen()),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(
@@ -251,11 +254,13 @@ class AppShell extends StatelessWidget {
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(
-                  child: Column(
-                    children: [
-                      const UpdateBanner(),
-                      Expanded(child: shell),
-                    ],
+                  child: BeeBubble(
+                    child: Column(
+                      children: [
+                        const UpdateBanner(),
+                        Expanded(child: shell),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -263,11 +268,13 @@ class AppShell extends StatelessWidget {
           );
         }
         return Scaffold(
-          body: Column(
-            children: [
-              const UpdateBanner(),
-              Expanded(child: shell),
-            ],
+          body: BeeBubble(
+            child: Column(
+              children: [
+                const UpdateBanner(),
+                Expanded(child: shell),
+              ],
+            ),
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: shell.currentIndex,

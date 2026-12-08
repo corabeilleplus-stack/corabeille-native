@@ -490,6 +490,137 @@ class S {
           'Photo, documents, schedule and statistics: arriving in the next app version.',
     },
     'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
+    // Autorisations (guide d'ouverture, 08/12/2026)
+    'p_title': {
+      'fr': 'Votre appareil, au service de CORABEILLE',
+      'en': 'Your device, working for you',
+    },
+    'p_intro': {
+      'fr':
+          "Autorisez ce qui vous sert. Vous pourrez changer d'avis à tout moment dans les réglages du téléphone.",
+      'en':
+          'Allow what is useful to you. You can change your mind anytime in the phone settings.',
+    },
+    'p_notif': {'fr': 'Notifications', 'en': 'Notifications'},
+    'p_notifWhy': {
+      'fr':
+          'Suivi de commande, directs qui commencent, réponses à vos alertes.',
+      'en': 'Order tracking, lives starting, replies to your alerts.',
+    },
+    'p_location': {'fr': 'Position', 'en': 'Location'},
+    'p_locationWhy': {
+      'fr': "Livraison à la bonne adresse et signalement précis d'un essaim.",
+      'en': 'Delivery to the right address and precise swarm reports.',
+    },
+    'p_micro': {'fr': 'Micro', 'en': 'Microphone'},
+    'p_microWhy': {
+      'fr': 'Dicter vos recherches et vos messages.',
+      'en': 'Dictate your searches and messages.',
+    },
+    'p_camera': {'fr': 'Caméra', 'en': 'Camera'},
+    'p_cameraWhy': {
+      'fr': "Scanner les QR codes CORABEILLE, photographier un essaim.",
+      'en': 'Scan CORABEILLE QR codes, photograph a swarm.',
+    },
+    'p_photos': {'fr': 'Photos et fichiers', 'en': 'Photos and files'},
+    'p_photosWhy': {
+      'fr': 'Joindre une photo à un signalement ou à votre profil.',
+      'en': 'Attach a photo to a report or to your profile.',
+    },
+    'p_allow': {'fr': 'Autoriser', 'en': 'Allow'},
+    'p_allowAll': {'fr': 'Tout autoriser', 'en': 'Allow all'},
+    'p_later': {
+      'fr':
+          "Rien n'est obligatoire : l'application vous le redemandera au moment utile.",
+      'en': 'Nothing is required: the app will ask again when it is useful.',
+    },
+    // Urgence abeilles et bulle (08/12/2026)
+    'beeEmergency': {'fr': 'Urgence abeilles', 'en': 'Bee emergency'},
+    'bubbleLabel': {
+      'fr': 'Bulle abeille : urgence et accès rapide',
+      'en': 'Bee bubble: emergency and quick access',
+    },
+    'bubbleSearch': {
+      'fr': 'Rechercher dans la boutique',
+      'en': 'Search the shop',
+    },
+    'bubbleHide': {
+      'fr': "Masquer la bulle (elle revient à la prochaine ouverture)",
+      'en': 'Hide the bubble (it comes back next time)',
+    },
+    'b_safetyFirst': {'fr': "La sécurité d'abord", 'en': 'Safety first'},
+    'b_firefighters': {'fr': 'Pompiers', 'en': 'Firefighters'},
+    'b_police': {'fr': 'Police', 'en': 'Police'},
+    'b_callTeam': {
+      'fr': "Appeler l'équipe CORABEILLE",
+      'en': 'Call the CORABEILLE team',
+    },
+    'b_closed': {
+      'fr':
+          "Le signalement en ligne est fermé pour le moment : appelez les secours ci-dessus si quelqu'un est en danger, ou appelez CORABEILLE ou écrivez sur WhatsApp avec les boutons ci-dessus.",
+      'en':
+          'Online reporting is closed for now: call the emergency numbers above if someone is in danger, or call CORABEILLE or write on WhatsApp with the buttons above.',
+    },
+    'b_report': {'fr': 'Signaler des abeilles', 'en': 'Report bees'},
+    'b_swarm': {'fr': 'Essaim', 'en': 'Swarm'},
+    'b_attack': {'fr': 'Attaque', 'en': 'Attack'},
+    'b_building': {'fr': 'Dans un bâtiment', 'en': 'In a building'},
+    'b_other': {'fr': 'Autre', 'en': 'Other'},
+    'b_danger': {'fr': "Quelqu'un est en danger", 'en': 'Someone is in danger'},
+    'b_dangerHint': {
+      'fr':
+          "Piqûres, personne bloquée ou fragile : l'équipe part sans attendre.",
+      'en':
+          'Stings, someone trapped or vulnerable: the team leaves right away.',
+    },
+    'b_placeKind': {'fr': 'Le lieu est', 'en': 'The place is'},
+    'b_public': {'fr': 'Public', 'en': 'Public'},
+    'b_private': {'fr': 'Privé', 'en': 'Private'},
+    'b_unknown': {'fr': 'Je ne sais pas', 'en': "I don't know"},
+    'b_locate': {'fr': 'Utiliser ma position', 'en': 'Use my location'},
+    'b_located': {'fr': 'Position ajoutée', 'en': 'Location added'},
+    'b_city': {'fr': 'Ville', 'en': 'City'},
+    'b_district': {'fr': 'Quartier', 'en': 'District'},
+    'b_address': {'fr': 'Adresse ou repère', 'en': 'Address or landmark'},
+    'b_description': {'fr': 'Ce que vous voyez', 'en': 'What you see'},
+    'b_name': {'fr': 'Votre nom (facultatif)', 'en': 'Your name (optional)'},
+    'b_needPlace': {
+      'fr': 'Indiquez le lieu : position, ville ou adresse.',
+      'en': 'Give the place: location, city or address.',
+    },
+    'b_send': {'fr': 'Envoyer le signalement', 'en': 'Send the report'},
+    'b_sent': {'fr': 'Signalement {code} reçu', 'en': 'Report {code} received'},
+    'b_status': {'fr': 'État', 'en': 'Status'},
+    'b_codeNeeded': {
+      'fr':
+          'Confirmez votre numéro avec le code à 6 chiffres reçu par WhatsApp ou SMS.',
+      'en':
+          'Confirm your number with the 6-digit code received by WhatsApp or SMS.',
+    },
+    'b_resend': {'fr': 'Renvoyer le code', 'en': 'Resend the code'},
+    'b_price': {'fr': 'Prix', 'en': 'Price'},
+    'b_accept': {'fr': "J'accepte les conditions", 'en': 'I accept the terms'},
+    'b_payIntro': {
+      'fr':
+          'Lieu privé : payez par Mobile Money (MTN ou Moov), puis validez sur votre téléphone.',
+      'en':
+          'Private place: pay with Mobile Money (MTN or Moov), then approve on your phone.',
+    },
+    'b_payPhone': {'fr': 'Numéro Mobile Money', 'en': 'Mobile Money number'},
+    'b_pay': {'fr': 'Payer', 'en': 'Pay'},
+    'bs_recu': {'fr': 'reçu', 'en': 'received'},
+    'bs_conditions': {'fr': 'conditions à accepter', 'en': 'terms to accept'},
+    'bs_paiement': {'fr': 'paiement attendu', 'en': 'payment expected'},
+    'bs_a_assigner': {
+      'fr': "recherche d'un apiculteur",
+      'en': 'finding a beekeeper',
+    },
+    'bs_assigne': {'fr': 'apiculteur désigné', 'en': 'beekeeper assigned'},
+    'bs_en_route': {'fr': 'en route', 'en': 'on the way'},
+    'bs_sur_place': {'fr': 'sur place', 'en': 'on site'},
+    'bs_termine': {'fr': 'terminé', 'en': 'done'},
+    'bs_annule': {'fr': 'annulé', 'en': 'cancelled'},
+    'bs_faux': {'fr': 'fausse alerte', 'en': 'false alarm'},
     // Connexion et création de compte (08/12/2026)
     'changeNumber': {'fr': 'Changer de numéro', 'en': 'Change number'},
     'passwordRule': {

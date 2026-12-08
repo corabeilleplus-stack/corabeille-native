@@ -204,6 +204,30 @@ class Api {
   }
 
   /// Version en ligne et nouveautés (`/api/version`).
+  /// Urgence abeilles (docs/api/URGENCE-ABEILLES.md du site) : consignes, signalement, suivi.
+  Future<Map<String, dynamic>> beeInfo() async {
+    final j = await _get('/api/urgence-abeilles');
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? const {};
+  }
+
+  Future<Map<String, dynamic>> bee(
+    String action,
+    Map<String, dynamic> body,
+  ) async {
+    final res = await _client
+        .post(
+          Uri.parse('$base/api/urgence-abeilles/$action'),
+          headers: {
+            'accept': 'application/json',
+            'content-type': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 30));
+    final j = _decode(res);
+    return (j['data'] as Map?)?.cast<String, dynamic>() ?? const {};
+  }
+
   /// Dernière version publiée de l'application (Android, Windows, Mac, Linux).
   Future<AppRelease?> latestApp() async =>
       AppRelease.fromJson(await _get('/api/application'));

@@ -143,3 +143,19 @@ numéro ou e-mail). La session revient à l'application, qui la pose avec `setSe
 - `lib/screens/login_screen.dart` : « J'ai un compte » / « Nouveau compte », Google, téléphone
   (nom et prénoms à la création), e-mail (mot de passe visible à la demande, mot de passe
   oublié).
+
+## Lot 6 — Urgence abeilles, bulle, guide animé, autorisations (session A, 08/12/2026) — version 0.8.0
+
+- `lib/screens/bee_alert_screen.dart` (`/urgence`) : sécurité d'abord (consignes et 118/117,
+  gardés dans l'application même hors ligne), appel de l'équipe et WhatsApp, signalement
+  (type, danger, lieu public/privé, position, ville, quartier, adresse, téléphone), suivi toutes
+  les 15 s, code de confirmation du numéro, conditions, paiement Mobile Money (lieu privé).
+  Si le signalement en ligne est fermé (réglage du back-office), seuls secours et contacts.
+- `lib/ui/bee.dart` : abeille dessinée, alvéoles, abeille vivante (danse en huit, ailes).
+- `lib/ui/bee_bubble.dart` : bulle déplaçable rangée contre le bord ; accès rapide (Urgence,
+  boutique, panier, directs, Moi, masquer).
+- Guide : fond noir et alvéoles dorées qui dérivent, illustrations animées, page
+  d'autorisations sur téléphone (notifications, position, micro, caméra, photos ; « Tout
+  autoriser ») avec `permission_handler` (module ajouté). Pas d'animation sans fin pendant les
+  tests ni si le système demande moins d'animations.
+- Tests : `test/bee_test.dart`.

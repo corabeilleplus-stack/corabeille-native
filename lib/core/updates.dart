@@ -12,7 +12,7 @@ import '../api.dart';
 
 const String kAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '0.7.0',
+  defaultValue: '0.8.0',
 );
 
 /// Plateforme de téléchargement de l'appareil (mêmes noms que /api/application).

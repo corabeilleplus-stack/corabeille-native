@@ -21,6 +21,14 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>CORABEILLE utilise votre position, à votre demande, pour calculer la livraison jusqu'à chez vous.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scanner les QR codes CORABEILLE et photographier un essaim pour l'Urgence abeilles.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dicter vos messages et vos recherches.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Joindre des photos à un signalement ou à votre profil.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Transformer votre voix en texte pour la dictée.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CORABEILLE utilise Face ID pour déverrouiller l'application si vous l'activez.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
