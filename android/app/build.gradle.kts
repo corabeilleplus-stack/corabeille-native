@@ -18,7 +18,8 @@ val hasReleaseKey = keyProps.getProperty("storeFile")?.let { rootProject.file(it
 
 android {
     namespace = "com.corabeille.app"
-    compileSdk = flutter.compileSdkVersion
+    // 37 : exigé par permission_handler (autorisations du guide d'ouverture).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

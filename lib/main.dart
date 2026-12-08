@@ -9,6 +9,7 @@ import 'api.dart';
 import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/messages.dart';
+import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
@@ -39,6 +40,7 @@ Future<void> main() async {
       auth: auth,
       updates: updates,
       welcome: defaultWelcomeStore(),
+      shortcuts: true,
     ),
   );
 }
@@ -50,7 +52,11 @@ class CorabeilleApp extends StatefulWidget {
     required this.auth,
     this.updates,
     this.welcome,
+    this.shortcuts = false,
   });
+
+  /// Raccourcis hors de l'application (icône, volet, widget, barre des tâches).
+  final bool shortcuts;
   final Api api;
   final AuthService auth;
 
@@ -67,10 +73,25 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   final _cart = Cart();
   final _messages = ServerMessages();
   late final GoRouter _router = buildRouter(widget.api);
+  AppShortcuts? _shortcuts;
+
+  void _openRoute(String route) {
+    const tabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
+    tabs.contains(route) ? _router.go(route) : _router.push(route);
+  }
+
+  @override
+  void dispose() {
+    _shortcuts?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    if (widget.shortcuts) {
+      _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
+    }
     // Messages du serveur en anglais pour un appareil réglé en anglais (même table que le site).
     final lang = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     if (lang == 'en') {

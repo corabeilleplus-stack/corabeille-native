@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_bee">Bee emergency</string>
+    <string name="w_shop">Shop</string>
+    <string name="w_cart">Cart</string>
+    <string name="w_me">Me</string>
+    <string name="widget_desc">CORABEILLE bee emergency and quick access</string>
+</resources>

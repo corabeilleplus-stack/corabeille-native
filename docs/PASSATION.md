@@ -159,3 +159,18 @@ numéro ou e-mail). La session revient à l'application, qui la pose avec `setSe
   autoriser ») avec `permission_handler` (module ajouté). Pas d'animation sans fin pendant les
   tests ni si le système demande moins d'animations.
 - Tests : `test/bee_test.dart`.
+
+## Lot 7 — raccourcis, tuile, widget, barre des tâches, icône abeille (session A, 08/12/2026) — version 0.9.0
+
+La 0.8.0 n'a pas été publiée : `permission_handler` exige `compileSdk = 37` (corrigé ici).
+
+- `lib/core/shortcuts.dart` : liens internes `com.corabeille.app://open/<page>` (`app_links`),
+  appui long sur l'icône (`quick_actions` : Urgence abeilles, Boutique, Panier, Mes commandes),
+  icône près de l'horloge sur ordinateur (`tray_manager`, API native : Ouvrir, Urgence,
+  Boutique, Panier, Mes commandes, Quitter ; `window_manager` pour ramener la fenêtre). Sous
+  GNOME, l'icône exige l'extension AppIndicator (Ubuntu l'a).
+- Android (`Raccourcis.kt`) : tuile « Urgence abeilles » du volet des réglages rapides et widget
+  d'écran d'accueil (Urgence, Boutique, Panier, Moi).
+- `res/drawable/ic_stat_bee.xml` : abeille en silhouette pour les notifications (position en
+  arrière-plan du livreur) et la tuile ; à reprendre pour les notifications FCM.
+- Compilation Linux : `libx11-dev libxi-dev` en plus.

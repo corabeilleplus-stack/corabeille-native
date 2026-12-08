@@ -56,6 +56,11 @@ class CourierTracker {
         foregroundNotificationConfig: ForegroundNotificationConfig(
           notificationTitle: title,
           notificationText: text,
+          // Abeille de la charte dans la barre des notifications.
+          notificationIcon: const AndroidResource(
+            name: 'ic_stat_bee',
+            defType: 'drawable',
+          ),
           enableWakeLock: true,
         ),
       );
