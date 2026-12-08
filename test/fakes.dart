@@ -74,9 +74,15 @@ class FakeAuth extends AuthService {
   @override
   Future<bool> biometricAvailable() async => false;
   @override
-  Future<bool> biometricEnabled() async => false;
+  Future<bool> biometricEnabled() async => bioOn;
+  bool bioOn = false;
+  List<bool> unlockResults = [];
+  int unlockCalls = 0;
   @override
   Future<void> setBiometric(bool on) async {}
   @override
-  Future<bool> unlock(String reason) async => true;
+  Future<bool> unlock(String reason) async {
+    unlockCalls++;
+    return unlockResults.isEmpty ? true : unlockResults.removeAt(0);
+  }
 }

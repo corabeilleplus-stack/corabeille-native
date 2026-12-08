@@ -29,6 +29,7 @@ import 'screens/detail_screen.dart';
 import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
+import 'screens/notifications_settings_screen.dart';
 import 'screens/staff_space.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/work_spaces.dart';
@@ -337,6 +338,10 @@ GoRouter buildRouter(Api api) => GoRouter(
       ),
     ),
     GoRoute(path: '/affichage', builder: (_, _) => const DisplayScreen()),
+    GoRoute(
+      path: '/reglages-notifications',
+      builder: (_, _) => const NotificationsSettingsScreen(),
+    ),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
     GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
     GoRoute(path: '/producteur', builder: (_, _) => const ProducerSpace()),
@@ -497,6 +502,13 @@ class _BiometricGateState extends State<BiometricGate>
     with WidgetsBindingObserver {
   bool _locked = false;
   bool _checked = false;
+  bool _authenticating = false;
+  bool _failed = false;
+  DateTime? _leftAt;
+
+  /// Verrouillage au retour après au moins 30 s hors de l'application (pas à chaque coup d'œil
+  /// sur une autre application, ni pendant la saisie du code de l'appareil).
+  static const _grace = Duration(seconds: 30);
 
   @override
   void initState() {
@@ -515,6 +527,7 @@ class _BiometricGateState extends State<BiometricGate>
 
   Future<void> _maybeLock() async {
     final auth = AppScope.of(context).auth;
+    if (_authenticating) return;
     if (auth.signedIn && await auth.biometricEnabled() && mounted) {
       setState(() => _locked = true);
       await _unlock();
@@ -522,14 +535,34 @@ class _BiometricGateState extends State<BiometricGate>
   }
 
   Future<void> _unlock() async {
+    if (_authenticating) return;
+    _authenticating = true;
     final scope = AppScope.of(context);
-    final ok = await scope.auth.unlock(S.of(context).t('biometricReason'));
-    if (ok && mounted) setState(() => _locked = false);
+    final reason = S.of(context).t('biometricReason');
+    try {
+      final ok = await scope.auth.unlock(reason);
+      if (mounted) {
+        setState(() {
+          if (ok) _locked = false;
+          _failed = !ok;
+        });
+      }
+    } finally {
+      _authenticating = false;
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _maybeLock();
+    // La fenêtre de l'empreinte ou du code met l'application en pause : on l'ignore.
+    if (_authenticating) return;
+    if (state == AppLifecycleState.paused) {
+      _leftAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed && _leftAt != null) {
+      final away = DateTime.now().difference(_leftAt!);
+      _leftAt = null;
+      if (away >= _grace && !_locked) _maybeLock();
+    }
   }
 
   @override
@@ -551,10 +584,25 @@ class _BiometricGateState extends State<BiometricGate>
             const SizedBox(height: 16),
             Text(s.t('locked'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
+            if (_failed) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(s.t('unlockFailed'), textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: 12),
+            ],
             FilledButton.icon(
+              key: const Key('unlock'),
               onPressed: _unlock,
               icon: const Icon(Icons.fingerprint),
               label: Text(s.t('unlock')),
+            ),
+            TextButton(
+              onPressed: () async {
+                await AppScope.of(context).auth.signOut();
+                if (mounted) setState(() => _locked = false);
+              },
+              child: Text(s.t('signOutInstead')),
             ),
           ],
         ),

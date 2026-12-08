@@ -159,7 +159,14 @@ class PushService {
 
   final _localReady = Completer<void>();
 
+  /// Service en marche (écran Notifications : ce téléphone est-il inscrit ?).
+  static PushService? current;
+
+  /// Inscrit maintenant (après une autorisation donnée depuis l'écran Notifications).
+  Future<void> registerNow() => auth.signedIn ? _enable() : Future.value();
+
   Future<void> start() async {
+    current = this;
     // Notifications locales d'abord : elles servent aussi sans Firebase (nouvelle version).
     if (showLocal) {
       try {
@@ -329,6 +336,7 @@ class PushService {
   }
 
   void dispose() {
+    if (current == this) current = null;
     auth.removeListener(_onAuth);
     for (final s in _subs) {
       s.cancel();

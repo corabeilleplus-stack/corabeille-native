@@ -310,3 +310,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   `${applicationId}.maj` limité au dossier `cache/maj`, permission `REQUEST_INSTALL_PACKAGES`).
   Android demande toujours « Installer » : une installation silencieuse n'est possible que par le
   Play Store. Notification du téléphone à chaque nouvelle version (une fois par version).
+
+## Lot 15 — retour, verrouillage, réglages des notifications (08/12/2026) — 0.17.0
+
+- Retour dans l'application après la connexion de l'équipe : `launchMode="singleTask"` (le lien
+  `com.corabeille.app://open/retour` ouvrait une deuxième application au lieu de revenir dans
+  la première) ; la page de gestion renvoie aussi automatiquement dans l'application après l'accord.
+- Verrouillage : proposé dès que le téléphone a une empreinte, un visage OU un code / schéma
+  (`isDeviceSupported`) ; le code du téléphone est accepté ; plus de reverrouillage pendant la
+  fenêtre du code (pause ignorée pendant la vérification) ; verrouillage au retour après 30 s
+  d'absence ; échec expliqué, « Me déconnecter à la place ».
+- Écran « Notifications » (Moi → Notifications) : autorisation du téléphone (ou réglages
+  Android), inscription de ce téléphone, son, familles reçues (mêmes réglages que le site),
+  notification d'essai réelle (`pushNativeTest`).

@@ -300,8 +300,9 @@ class SupabaseAuthService extends AuthService {
   @override
   Future<bool> biometricAvailable() async {
     try {
-      return await _local.isDeviceSupported() &&
-          await _local.canCheckBiometrics;
+      // Empreinte, visage OU code / schéma de l'appareil : il suffit que l'appareil sache
+      // vérifier la personne (avant, un téléphone sans empreinte enregistrée n'avait rien).
+      return await _local.isDeviceSupported();
     } catch (_) {
       return false;
     }
@@ -324,7 +325,12 @@ class SupabaseAuthService extends AuthService {
   @override
   Future<bool> unlock(String reason) async {
     try {
-      return await _local.authenticate(localizedReason: reason);
+      return await _local.authenticate(
+        localizedReason: reason,
+        // Le code ou le schéma de l'appareil est accepté si l'empreinte ou le visage échoue.
+        biometricOnly: false,
+        persistAcrossBackgrounding: true,
+      );
     } catch (_) {
       return false;
     }

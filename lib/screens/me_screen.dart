@@ -165,6 +165,18 @@ class _AccountState extends State<_Account> {
                   if (mounted) setState(() => _bio = v);
                 },
               ),
+            if (_bioAvailable == false)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(s.t('biometricNone'), style: t.bodySmall),
+              ),
+            ListTile(
+              key: const Key('open-notif-settings'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notifications),
+              title: Text(s.t('notifSettings')),
+              onTap: () => context.push('/reglages-notifications'),
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.accessibility_new),
