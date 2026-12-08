@@ -8,6 +8,7 @@ import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/staff_space.dart';
 import 'package:corabeille/screens/work_spaces.dart';
 import 'package:flutter/widgets.dart' show Key;
+import 'package:material_ui/material_ui.dart' show BackButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -181,5 +182,13 @@ void main() {
     expect(find.byType(StaffSpace), findsNothing);
     expect(find.byType(ProducerSpace), findsNothing);
     expect(calls.where((c) => c.contains('dashboard')), isEmpty);
+  });
+
+  testWidgets('compte de travail : pas de « Mes commandes » d\'achat', (tester) async {
+    await openSignedIn(tester, server('shop_manager'));
+    // Retour au Fil depuis l'espace de l'équipe.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Mes commandes'), findsNothing);
   });
 }

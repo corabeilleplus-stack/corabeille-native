@@ -307,6 +307,9 @@ class S {
     'shareSearchOrders': {'fr': 'Chercher une commande', 'en': 'Search an order'},
     'shareBees': {'fr': 'Signaler un essaim avec ce texte', 'en': 'Report a swarm with this text'},
     'shareOpenUnderstood': {'fr': 'Ouvrir la page correspondante', 'en': 'Open the matching page'},
+    'ordersMemberOnly': {'fr': 'Ce compte est un compte de travail (équipe, livreur, producteur ou terrain) : il ne fait pas d\'achats. Les commandes des clients se gèrent dans votre espace (Espace équipe → Commandes).', 'en': 'This is a work account (team, courier, producer or field): it does not make purchases. Customer orders are handled in your space (Team space → Orders).'},
+    'goToMySpace': {'fr': 'Aller à mon espace', 'en': 'Go to my space'},
+    'd_permissionsDesktop': {'fr': 'Sur ordinateur, les accès (micro, caméra, position, notifications) se règlent dans les paramètres du système, qui vont s\'ouvrir.', 'en': 'On a computer, access (microphone, camera, location, notifications) is set in the system settings, which will open.'},
     'mySpace': {'fr': 'Mon espace', 'en': 'My space'},
     'spaceSoon': {
       'fr': 'Cet espace arrive dans une prochaine version de l\'application.',

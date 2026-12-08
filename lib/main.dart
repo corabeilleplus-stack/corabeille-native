@@ -337,6 +337,17 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
 
 GoRouter buildRouter(Api api) => GoRouter(
   initialLocation: '/fil',
+  // Lien de l'application arrivé jusqu'au routeur (ancienne version, autre système) : page
+  // correspondante, sinon le Fil — jamais « Page Not Found ».
+  redirect: (_, state) {
+    final u = state.uri;
+    if (u.scheme == 'com.corabeille.app') {
+      final r = routeForLink(u);
+      return r == null || r == '/voix' ? '/fil' : r;
+    }
+    return null;
+  },
+  errorBuilder: (_, _) => const _UnknownPage(),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell),
@@ -659,5 +670,18 @@ class _BiometricGateState extends State<BiometricGate>
         ),
       ),
     );
+  }
+}
+
+
+/// Adresse inconnue : retour au Fil, sans message technique.
+class _UnknownPage extends StatelessWidget {
+  const _UnknownPage();
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) context.go('/fil');
+    });
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

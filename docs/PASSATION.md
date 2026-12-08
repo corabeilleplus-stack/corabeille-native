@@ -365,3 +365,15 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   vibration, son et lumière par défaut, visibilité publique sur l'écran verrouillé.
 - L'allumage de l'écran dépend aussi du réglage du téléphone (« Activer l'écran pour les
   notifications » / affichage permanent).
+
+## Lot 19 — corrections signalées par le propriétaire (09/12/2026) — 0.21.0
+
+- « Page Not Found / GoException … open/voix » : le routeur recevait lui-même les liens
+  `com.corabeille.app://` en plus d'app_links. `flutter_deeplinking_enabled=false` (Android) et
+  `FlutterDeepLinkingEnabled=false` (iPhone, Mac) ; filet `redirect` + `errorBuilder` (jamais de
+  page d'erreur technique, retour au Fil).
+- « Mes commandes » sur un compte de travail : le serveur réserve les achats aux membres. Les
+  liens « Mes commandes » / « Mon panier » ne s'affichent plus que pour les membres ; sinon
+  message clair et « Aller à mon espace ».
+- Ordinateur : « Autorisations de l'appareil » ouvre les paramètres de confidentialité du système
+  (Windows `ms-settings:privacy`, Mac Confidentialité, Linux centre de contrôle).

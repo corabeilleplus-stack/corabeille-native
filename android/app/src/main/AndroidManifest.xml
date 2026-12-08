@@ -44,6 +44,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Les liens com.corabeille.app:// sont lus par l'application (app_links), pas par le
+                 routeur : sinon « Page Not Found » (08/12/2026). -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"

@@ -3,6 +3,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart' show ApiError;
+import '../core/profile.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -116,17 +118,18 @@ class _AccountState extends State<_Account> {
               ),
             ],
             const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.shopping_bag_outlined,
-                  color: Brand.gold,
+            if (me.role == 'member')
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.shopping_bag_outlined,
+                    color: Brand.gold,
+                  ),
+                  title: Text(s.t('myOrders')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/commandes'),
                 ),
-                title: Text(s.t('myOrders')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/commandes'),
               ),
-            ),
             if (me.spaces.length > 1) ...[
               const SizedBox(height: 16),
               Text(s.t('spaces'), style: t.titleMedium),
@@ -230,8 +233,42 @@ class _OrdersScreenState extends State<OrdersScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
+            final e = snap.error;
+            // Compte de l'équipe, livreur, producteur… : pas d'achats sur ce compte.
+            if (e is ApiError && e.status == 403) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.badge_outlined, size: 48, color: Brand.gold),
+                      const SizedBox(height: 12),
+                      Text(
+                        s.t('ordersMemberOnly'),
+                        key: const Key('orders-member-only'),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () async {
+                          final api = AppScope.of(context).api;
+                          final router = GoRouter.of(context);
+                          try {
+                            router.pushReplacement(homeRouteFor(await api.me()));
+                          } catch (_) {
+                            router.go('/fil');
+                          }
+                        },
+                        child: Text(s.t('goToMySpace')),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             return ErrorState(
-              snap.error!,
+              e!,
               onRetry: () =>
                   setState(() => _future = AppScope.of(context).api.orders()),
             );

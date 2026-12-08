@@ -80,16 +80,19 @@ class _MySpaceCardState extends State<MySpaceCard> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          ActionChip(
-                            avatar: const Icon(Icons.receipt_long, size: 18),
-                            label: Text(s.t('myOrders')),
-                            onPressed: () => context.push('/commandes'),
-                          ),
-                          ActionChip(
-                            avatar: const Icon(Icons.shopping_cart, size: 18),
-                            label: Text(s.t('myCart')),
-                            onPressed: () => context.go('/panier'),
-                          ),
+                          // Achats : comptes membres seulement (règle du serveur).
+                          if (me.role == 'member') ...[
+                            ActionChip(
+                              avatar: const Icon(Icons.receipt_long, size: 18),
+                              label: Text(s.t('myOrders')),
+                              onPressed: () => context.push('/commandes'),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.shopping_cart, size: 18),
+                              label: Text(s.t('myCart')),
+                              onPressed: () => context.go('/panier'),
+                            ),
+                          ],
                           ActionChip(
                             avatar: const Icon(Icons.person, size: 18),
                             label: Text(s.t('myAccount')),

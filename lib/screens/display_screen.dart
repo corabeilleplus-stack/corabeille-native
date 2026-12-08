@@ -3,8 +3,11 @@
 // l'appareil, police et tout le reste »). Tout suit l'appareil par défaut (thème, taille du texte,
 // gras, contraste, animations) ; chaque réglage ici ne peut que RENFORCER celui de l'appareil.
 // Aperçu en direct en haut. Les réglages suivent le compte (mêmes que le site) si on est connecté.
+import 'dart:io' show Platform, Process, ProcessStartMode;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/phone_bubble.dart';
 import '../core/display.dart';
@@ -323,7 +326,7 @@ class DisplayScreen extends StatelessWidget {
             title: Text(s.t('d_permissions')),
             subtitle: Text(s.t('d_permissionsHelp')),
             trailing: const Icon(Icons.open_in_new),
-            onTap: () => openAppSettings(),
+            onTap: () => openDeviceSettings(context),
           ),
           ListTile(
             leading: const Icon(Icons.restart_alt),
@@ -401,4 +404,33 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Chip(avatar: Icon(icon, size: 18), label: Text(label));
+}
+
+
+/// Réglages des accès de l'appareil : ceux de l'application sur téléphone, ceux du système sur
+/// ordinateur (permission_handler ne sait pas les ouvrir sur Windows ni Linux).
+Future<void> openDeviceSettings(BuildContext context) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (Platform.isAndroid || Platform.isIOS) {
+    await openAppSettings();
+    return;
+  }
+  messenger?.showSnackBar(SnackBar(content: Text(s.t('d_permissionsDesktop'))));
+  final uri = Platform.isWindows
+      ? Uri.parse('ms-settings:privacy')
+      : Platform.isMacOS
+      ? Uri.parse('x-apple.systempreferences:com.apple.preference.security?Privacy')
+      : null;
+  if (uri != null) {
+    await launchUrl(uri);
+  } else {
+    // Linux : centre de contrôle du bureau (GNOME, KDE…), s'il existe.
+    for (final cmd in ['gnome-control-center', 'systemsettings', 'xfce4-settings-manager']) {
+      try {
+        await Process.start(cmd, ['privacy'], mode: ProcessStartMode.detached);
+        return;
+      } catch (_) {}
+    }
+  }
 }
