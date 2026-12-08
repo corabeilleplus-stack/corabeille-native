@@ -323,3 +323,18 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Écran « Notifications » (Moi → Notifications) : autorisation du téléphone (ou réglages
   Android), inscription de ce téléphone, son, familles reçues (mêmes réglages que le site),
   notification d'essai réelle (`pushNativeTest`).
+
+## Lot 16 — back-office natif : commandes ; bulle sur tout le téléphone (08/12/2026) — 0.18.0
+
+- Priorité du propriétaire : back-office natif de l'administrateur, en commençant par les
+  commandes. `lib/screens/staff_orders.dart` : liste (filtres du site, recherche, pages de 25,
+  « À rembourser (n) »), fiche (client, articles, montants, livraison, note, historique
+  `orderEvents`) et étapes permises par le serveur (`next_states` → `changeOrderStatus`, avec
+  confirmation ; le client est prévenu par le serveur). Entrée « Espaces de travail →
+  Commandes » de l'espace de l'équipe (administration, boutique) ; « Commandes à préparer » y mène.
+- Module approuvé : `flutter_overlay_window` (accord du propriétaire, 08/12/2026). Bulle abeille
+  par-dessus les autres applications (`lib/core/phone_bubble.dart`, `lib/ui/phone_bubble_overlay.dart`,
+  point d'entrée `overlayMain`) : visible quand CORABEILLE est en arrière-plan, menu « Ouvrir
+  CORABEILLE », « Urgence abeilles », « Masquer » ; canal `corabeille/bulle` (MainActivity.kt) qui
+  relance l'application sur la page. Réglage : Affichage → « Bulle abeille sur tout le
+  téléphone » (autorisation Android « Afficher par-dessus d'autres applis »), ce téléphone seulement.

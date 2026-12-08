@@ -6,6 +6,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/phone_bubble.dart';
 import '../core/display.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -270,6 +271,18 @@ class DisplayScreen extends StatelessWidget {
             (v) => p.bubble = v,
             icon: Icons.bubble_chart_outlined,
           ),
+          if (phoneBubbleSupported)
+            SwitchListTile(
+              key: const Key('d_phoneBubble'),
+              secondary: const Icon(Icons.layers_outlined),
+              value: p.phoneBubble,
+              title: Text(s.t('d_phoneBubble')),
+              subtitle: Text(s.t('d_phoneBubbleHelp')),
+              onChanged: (v) async {
+                if (v && !await askPhoneBubble()) return;
+                p.update((x) => x.phoneBubble = v);
+              },
+            ),
 
           section(s.t('d_dataTitle')),
           toggle(

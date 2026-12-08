@@ -115,6 +115,9 @@ class DisplayPrefs extends ChangeNotifier {
   bool grayscale = false;
   bool bubble = true;
 
+  /// Bulle abeille par-dessus les autres applications (ce téléphone seulement, jamais au compte).
+  bool phoneBubble = false;
+
   /// Dernier changement (pour garder le plus récent entre l'appareil et le compte).
   DateTime? updatedAt;
 
@@ -156,6 +159,7 @@ class DisplayPrefs extends ChangeNotifier {
       haptics = j['haptics'] != false;
       grayscale = j['grayscale'] == true;
       bubble = j['bubble'] != false;
+      phoneBubble = j['phoneBubble'] == true;
       updatedAt = DateTime.tryParse('${j['updated_at'] ?? ''}');
       language = j['lang'] == 'fr' || j['lang'] == 'en'
           ? j['lang'] as String
@@ -183,6 +187,7 @@ class DisplayPrefs extends ChangeNotifier {
         'haptics': haptics,
         'grayscale': grayscale,
         'bubble': bubble,
+        'phoneBubble': phoneBubble,
         'updated_at': updatedAt?.toIso8601String(),
         'lang': language,
       }),

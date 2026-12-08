@@ -3,7 +3,7 @@ description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linu
 publish_to: 'none'
 
 # version: nom visible + numéro de construction (Android versionCode, iOS build).
-version: 0.17.0+1
+version: 0.18.0+1
 
 environment:
   sdk: ^3.10.0
@@ -21,6 +21,7 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   flutter_localizations:
     sdk: flutter
+  flutter_overlay_window: ^1.0.2
   flutter_secure_storage: ^11.2.0
   geolocator: ^14.0.1
   go_router: ^18.1.5

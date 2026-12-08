@@ -17,6 +17,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Mise à jour dans l'application : ouvrir l'installateur d'Android (confirmation demandée). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Bulle abeille par-dessus les autres applications (accord du propriétaire, 08/12/2026). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <application
         android:label="CORABEILLE"
         android:name="${applicationName}"
@@ -57,6 +61,14 @@
                 <data android:scheme="com.corabeille.app" android:host="open"/>
             </intent-filter>
         </activity>
+        <service
+            android:name="flutter.overlay.window.flutter_overlay_window.OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Bulle CORABEILLE par-dessus les autres applications : acces rapide et urgence abeilles" />
+        </service>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.maj"

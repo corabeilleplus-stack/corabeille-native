@@ -14,6 +14,7 @@ import 'core/cart.dart';
 import 'core/display.dart';
 import 'core/messages.dart';
 import 'core/profile.dart';
+import 'core/phone_bubble.dart';
 import 'core/push.dart';
 import 'core/shortcuts.dart';
 import 'core/updates.dart';
@@ -30,6 +31,7 @@ import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/notifications_settings_screen.dart';
+import 'screens/staff_orders.dart';
 import 'screens/staff_space.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/work_spaces.dart';
@@ -37,7 +39,15 @@ import 'strings.dart';
 import 'theme.dart';
 import 'ui/common.dart';
 import 'ui/bee_bubble.dart';
+import 'ui/phone_bubble_overlay.dart';
 import 'ui/update_banner.dart';
+
+/// Moteur de la bulle abeille par-dessus les autres applications (flutter_overlay_window).
+@pragma('vm:entry-point')
+void overlayMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const PhoneBubbleApp());
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -96,6 +106,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   late final DisplayPrefs _display = widget.display ?? DisplayPrefs();
   AppShortcuts? _shortcuts;
   PushService? _push;
+  PhoneBubble? _phoneBubble;
 
   void _openRoute(String route) {
     // Ouverture par un raccourci, un lien ou une notification : elle passe avant l'accueil du profil.
@@ -159,6 +170,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     widget.auth.removeListener(_onAuth);
     _shortcuts?.dispose();
     _push?.dispose();
+    _phoneBubble?.dispose();
     super.dispose();
   }
 
@@ -176,6 +188,9 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     }
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
+    }
+    if (widget.notifications && phoneBubbleSupported) {
+      _phoneBubble = PhoneBubble(_display)..start();
     }
     if (widget.notifications && pushSupported) {
       _push = PushService(api: widget.api, auth: widget.auth, open: _openRoute);
@@ -344,6 +359,10 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
     GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
+    GoRoute(
+      path: '/equipe/commandes',
+      builder: (_, _) => const StaffOrdersScreen(),
+    ),
     GoRoute(path: '/producteur', builder: (_, _) => const ProducerSpace()),
     GoRoute(path: '/terrain', builder: (_, _) => const FieldSpace()),
     GoRoute(path: '/urgence', builder: (_, _) => const BeeAlertScreen()),

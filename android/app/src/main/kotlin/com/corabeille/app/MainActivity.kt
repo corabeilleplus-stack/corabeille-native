@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
@@ -63,6 +64,29 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                     }
                     else -> result.notImplemented()
+                }
+            }
+    }
+
+    // Bulle abeille sur tout le téléphone (flutter_overlay_window) : son moteur, créé au
+    // démarrage de l'application, reçoit le canal « corabeille/bulle » qui rouvre CORABEILLE sur
+    // la page touchée (com.corabeille.app://open/<page>, même liste que les raccourcis).
+    override fun onResume() {
+        super.onResume()
+        val bubble = FlutterEngineCache.getInstance().get("myCachedEngine") ?: return
+        val app = applicationContext
+        MethodChannel(bubble.dartExecutor.binaryMessenger, "corabeille/bulle")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "ouvrir") {
+                    val page = call.argument<String>("page")
+                        ?.takeIf { Regex("^[a-z-]{1,20}$").matches(it) } ?: "fil"
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("com.corabeille.app://open/$page"))
+                        .setPackage(app.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    app.startActivity(intent)
+                    result.success(true)
+                } else {
+                    result.notImplemented()
                 }
             }
     }

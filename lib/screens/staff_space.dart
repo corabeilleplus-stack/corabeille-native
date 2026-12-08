@@ -5,6 +5,7 @@
 // stock, finances…) arrivent rôle par rôle ; en attendant, chaque ligne ouvre sa page sur le site.
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -21,6 +22,9 @@ List<Map<String, dynamic>> _list(dynamic v) => [
   for (final x in (v as List? ?? const [])) _map(x),
 ];
 int? _int(dynamic v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
+
+/// Rôles qui traitent les commandes (ORDER_READERS du site).
+const kOrderRoles = {'admin', 'shop_manager'};
 
 /// Chiffres affichés, dans l'ordre : (domaine, mesure, clé de texte, montant en F CFA).
 const kPulseTiles = [
@@ -176,6 +180,25 @@ class _StaffBody extends StatelessWidget {
           style: t.titleSmall?.copyWith(color: goldText(context)),
         ),
         const SizedBox(height: 20),
+        // Écrans de travail déjà dans l'application, selon le rôle (comme le menu du site).
+        if (kOrderRoles.contains(data.me.role)) ...[
+          Text(s.t('workAreas'), style: t.titleMedium),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  key: const Key('work-orders'),
+                  leading: const Icon(Icons.receipt_long, color: Brand.gold),
+                  title: Text(s.t('staffOrders')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/equipe/commandes'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
         Text(s.t('staffTodo'), style: t.titleMedium),
         const SizedBox(height: 8),
         if (data.todo.isEmpty)
@@ -189,7 +212,10 @@ class _StaffBody extends StatelessWidget {
                     key: Key('todo-${x['key']}'),
                     title: Text(s.t('todo_${x['key']}')),
                     trailing: _Count(_int(x['count']) ?? 0),
-                    onTap: () => openOnSite('${x['path'] ?? '/admin'}'),
+                    onTap: () => x['key'] == 'orders_to_prepare' &&
+                            kOrderRoles.contains(data.me.role)
+                        ? context.push('/equipe/commandes')
+                        : openOnSite('${x['path'] ?? '/admin'}'),
                   ),
               ],
             ),
