@@ -4,6 +4,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/display.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'bee.dart';
@@ -47,7 +48,7 @@ class _BeeBubbleState extends State<BeeBubble> {
         return Stack(
           children: [
             widget.child,
-            if (!_hidden)
+            if (!_hidden && (DisplayScope.maybeOf(context)?.bubble ?? true))
               AnimatedPositioned(
                 duration: _dragging
                     ? Duration.zero

@@ -2,7 +2,10 @@
 // Interface native ; aucune page web du site n'est affichée ; seules les API du serveur sont
 // appelées (lib/api.dart). Même fonctionnement que l'application web installée, profil par
 // profil : onglets Fil, Boutique, Directs, Panier, Moi (comme appTabsFor du site).
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -95,6 +98,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     final justIn = now && !_wasSignedIn;
     _wasSignedIn = now;
     if (!justIn) return;
+    unawaited(_syncDisplay());
     // Seulement après une connexion depuis « Moi » (pas au milieu d'une commande).
     final at = _router.routerDelegate.currentConfiguration.uri.path;
     if (at != '/moi') return;
@@ -103,6 +107,25 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
       if (me.role == 'courier' && me.spaces.contains('livreur')) {
         _router.push('/livreur');
       }
+    } catch (_) {}
+  }
+
+  /// Réglages d'affichage : le plus récent entre l'appareil et le compte gagne ; ensuite chaque
+  /// changement fait ici est renvoyé au compte (mêmes réglages que sur le site).
+  Future<void> _syncDisplay() async {
+    try {
+      final me = await widget.api.me();
+      if (!_display.mergeAccount(me.displayPrefs) &&
+          _display.updatedAt != null) {
+        await _pushDisplay(_display);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _pushDisplay(DisplayPrefs p) async {
+    if (!widget.auth.signedIn) return;
+    try {
+      await widget.api.fn('profileUpdate', {'display_prefs': p.toAccount()});
     } catch (_) {}
   }
 
@@ -118,6 +141,8 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     super.initState();
     _wasSignedIn = widget.auth.signedIn;
     widget.auth.addListener(_onAuth);
+    _display.onUserChange = (p) => unawaited(_pushDisplay(p));
+    if (_wasSignedIn) unawaited(_syncDisplay());
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
     }
@@ -149,11 +174,21 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
                   Brightness.light,
                   highContrast: d.highContrast,
                   underline: d.underlineLinks,
+                  font: d.font,
+                  wideSpacing: d.textSpacing,
+                  density: d.density,
+                  bigTargets: d.bigTargets,
+                  strongFocus: d.strongFocus,
                 ),
                 darkTheme: buildTheme(
                   Brightness.dark,
                   highContrast: d.highContrast,
                   underline: d.underlineLinks,
+                  font: d.font,
+                  wideSpacing: d.textSpacing,
+                  density: d.density,
+                  bigTargets: d.bigTargets,
+                  strongFocus: d.strongFocus,
                 ),
                 themeMode: switch (d.theme) {
                   ThemePref.light => ThemeMode.light,
@@ -179,11 +214,15 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
                       disableAnimations:
                           mq.disableAnimations || d.reducedMotion,
                       highContrast: mq.highContrast || d.highContrast,
+                      boldText: mq.boldText || d.boldText,
                     ),
-                    child: BiometricGate(
-                      child: store == null
-                          ? app
-                          : WelcomeGate(store: store, child: app),
+                    child: _grayscale(
+                      d.grayscale,
+                      BiometricGate(
+                        child: store == null
+                            ? app
+                            : WelcomeGate(store: store, child: app),
+                      ),
                     ),
                   );
                 },
@@ -194,6 +233,19 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
       ),
     );
   }
+
+  /// Niveaux de gris (réglage d'accessibilité : daltonisme, fatigue visuelle).
+  static Widget _grayscale(bool on, Widget child) => on
+      ? ColorFiltered(
+          colorFilter: const ColorFilter.matrix(<double>[
+            0.2126, 0.7152, 0.0722, 0, 0, //
+            0.2126, 0.7152, 0.0722, 0, 0, //
+            0.2126, 0.7152, 0.0722, 0, 0, //
+            0, 0, 0, 1, 0,
+          ]),
+          child: child,
+        )
+      : child;
 
   Widget _withUpdates(Widget child) {
     final u = widget.updates;
@@ -313,8 +365,14 @@ class AppShell extends StatelessWidget {
             scope.auth.signedIn ? s.t('me') : s.t('login'),
           ),
         ];
-        void go(int i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex);
+        void go(int i) {
+          // Retour par vibration (réglage d'accessibilité, actif par défaut).
+          if (DisplayScope.maybeOf(context)?.haptics ?? true) {
+            HapticFeedback.selectionClick();
+          }
+          shell.goBranch(i, initialLocation: i == shell.currentIndex);
+        }
+
         if (MediaQuery.sizeOf(context).width >= 840) {
           return Scaffold(
             body: Row(

@@ -184,7 +184,11 @@ class Me {
     this.missing = const [],
     this.role = 'member',
     this.spaces = const ['membre'],
+    this.displayPrefs,
   });
+
+  /// Réglages d'affichage du compte (mêmes que le site), ou null.
+  final Object? displayPrefs;
   final String id;
   final String? fullName;
   final String? city;
@@ -213,6 +217,7 @@ class Me {
       spaces: [
         for (final s in (j['spaces'] as List? ?? const ['membre'])) '$s',
       ],
+      displayPrefs: j['display_prefs'],
     );
   }
 }

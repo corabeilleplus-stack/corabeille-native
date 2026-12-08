@@ -7,6 +7,7 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/display.dart';
 import 'package:corabeille/main.dart';
 import 'package:flutter/widgets.dart' show MediaQuery;
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -88,6 +89,61 @@ void main() {
     await tester.tap(find.byIcon(Icons.accessibility_new));
     await tester.pumpAndSettle();
     expect(find.text('Affichage et accessibilité'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Contraste renforcé'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Contraste renforcé'), findsOneWidget);
   });
+
+  test('réglages du compte : le plus récent gagne, mêmes clés que le site', () {
+    final p = DisplayPrefs();
+    p.update((x) {
+      x.font = FontChoice.readable;
+      x.fontScale = FontScale.huge;
+      x.boldText = true;
+    });
+    final acc = p.toAccount();
+    final prefs = acc['prefs'] as Map;
+    expect(prefs['readableFont'], isTrue);
+    expect(prefs['fontScale'], 'xlarge'); // le site s'arrête à xlarge
+    expect(prefs.containsKey('boldText'), isFalse); // propre à l'appareil
+    // Compte plus ancien : ignoré.
+    expect(
+      p.mergeAccount({
+        'v': 1,
+        'updated_at': '2020-01-01T00:00:00Z',
+        'prefs': {'theme': 'dark'},
+      }),
+      isFalse,
+    );
+    // Compte plus récent : appliqué, sans réduire la très grande taille choisie ici.
+    expect(
+      p.mergeAccount({
+        'v': 1,
+        'updated_at': DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 1))
+            .toIso8601String(),
+        'prefs': {'theme': 'dark', 'fontScale': 'xlarge', 'systemFont': true},
+      }),
+      isTrue,
+    );
+    expect(p.theme, ThemePref.dark);
+    expect(p.fontScale, FontScale.huge);
+    expect(p.font, FontChoice.device);
+  });
+
+  testWidgets(
+    'très grand texte (200 %) : l\'accueil s\'affiche sans débordement',
+    (tester) async {
+      final d = DisplayPrefs()..fontScale = FontScale.huge;
+      await tester.pumpWidget(
+        CorabeilleApp(api: _api(), auth: FakeAuth(), display: d),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

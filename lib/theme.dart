@@ -3,6 +3,8 @@
 // teinte « or lisible » (contraste ≥ 4,5:1), jamais l'or brut.
 import 'package:material_ui/material_ui.dart';
 
+import 'core/display.dart' show Density, FontChoice;
+
 class Brand {
   static const gold = Color(0xFFC49A4A); // hsl(41 49% 55%) Or mat
   static const goldTextLight = Color(0xFF745016); // hsl(36 75% 26%)
@@ -16,11 +18,31 @@ class Brand {
 
 /// [highContrast] : bords et textes secondaires renforcés (réglage d'accessibilité).
 /// [underline] : liens et boutons texte soulignés.
+/// [font] : police de la charte, très lisible (Atkinson Hyperlegible) ou de l'appareil.
+/// [wideSpacing] : lettres et lignes plus espacées (lecture facilitée, dyslexie).
+/// [density] : interface serrée, normale ou aérée. [bigTargets] : zones de toucher de 56 points.
+/// [strongFocus] : contour de sélection très visible (clavier, contacteurs).
 ThemeData buildTheme(
   Brightness b, {
   bool highContrast = false,
   bool underline = false,
+  FontChoice font = FontChoice.brand,
+  bool wideSpacing = false,
+  Density density = Density.normal,
+  bool bigTargets = false,
+  bool strongFocus = false,
 }) {
+  final bodyFamily = switch (font) {
+    FontChoice.brand => 'Inter',
+    FontChoice.readable => 'Atkinson Hyperlegible',
+    FontChoice.device => null,
+  };
+  final headingFamily = switch (font) {
+    FontChoice.brand => 'Playfair Display',
+    FontChoice.readable => 'Atkinson Hyperlegible',
+    FontChoice.device => null,
+  };
+  final target = bigTargets ? 56.0 : 48.0;
   final dark = b == Brightness.dark;
   final scheme = ColorScheme(
     brightness: b,
@@ -48,18 +70,47 @@ ThemeData buildTheme(
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'Inter',
+    fontFamily: bodyFamily,
     scaffoldBackgroundColor: scheme.surface,
+    visualDensity: switch (density) {
+      Density.compact => VisualDensity.compact,
+      Density.normal => VisualDensity.standard,
+      Density.comfortable => const VisualDensity(horizontal: 2, vertical: 2),
+    },
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    focusColor: strongFocus ? Brand.gold.withValues(alpha: 0.55) : null,
   );
-  final heading = base.textTheme.apply(fontFamily: 'Playfair Display');
+  final spaced = wideSpacing
+      ? base.textTheme.apply(letterSpacingDelta: 0.6, heightFactor: 1.2)
+      : base.textTheme;
+  final heading = headingFamily == null
+      ? spaced
+      : spaced.apply(fontFamily: headingFamily);
+  final focusSide = strongFocus
+      ? WidgetStateProperty.resolveWith<BorderSide?>(
+          (st) => st.contains(WidgetState.focused)
+              ? BorderSide(color: dark ? Brand.wax : Brand.ink, width: 3)
+              : null,
+        )
+      : null;
   final linkStyle = underline
       ? const TextStyle(decoration: TextDecoration.underline)
       : null;
   return base.copyWith(
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(textStyle: linkStyle),
+      style: TextButton.styleFrom(
+        textStyle: linkStyle,
+        minimumSize: Size(target, target),
+      ).copyWith(side: focusSide),
     ),
-    textTheme: base.textTheme.copyWith(
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(minimumSize: Size(target, target)),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(minimumSize: Size(target, target)),
+    ),
+    listTileTheme: ListTileThemeData(minTileHeight: bigTargets ? 64 : null),
+    textTheme: spaced.copyWith(
       displaySmall: heading.displaySmall?.copyWith(fontWeight: FontWeight.w700),
       headlineMedium: heading.headlineMedium?.copyWith(
         fontWeight: FontWeight.w700,
@@ -93,16 +144,20 @@ ThemeData buildTheme(
       backgroundColor: scheme.surface,
       indicatorColor: Brand.gold.withValues(alpha: 0.25),
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontFamily: 'Inter', fontSize: 12, color: scheme.onSurface),
+        TextStyle(
+          fontFamily: bodyFamily,
+          fontSize: 12,
+          color: scheme.onSurface,
+        ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Brand.gold,
         foregroundColor: Brand.black,
-        minimumSize: const Size(44, 48),
+        minimumSize: Size(44, target),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      ).copyWith(side: focusSide),
     ),
   );
 }

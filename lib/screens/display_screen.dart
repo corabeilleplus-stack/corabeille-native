@@ -1,12 +1,15 @@
-// « Affichage et accessibilité » (comme le panneau Affichage du site) et réglages de l'appareil :
-// thème, taille du texte avec aperçu, contraste renforcé, mouvement réduit, économie de données,
-// liens soulignés, langue, puis autorisations (ouvrir les réglages du système) et guide.
+// « Affichage et accessibilité » (propriétaire, 08/12/2026 : « pousser les limites de
+// l'ergonomie, des réglages d'affichage et d'accessibilité ; utiliser les réglages de base de
+// l'appareil, police et tout le reste »). Tout suit l'appareil par défaut (thème, taille du texte,
+// gras, contraste, animations) ; chaque réglage ici ne peut que RENFORCER celui de l'appareil.
+// Aperçu en direct en haut. Les réglages suivent le compte (mêmes que le site) si on est connecté.
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../core/display.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../ui/bee.dart';
 
 class DisplayScreen extends StatelessWidget {
   const DisplayScreen({super.key});
@@ -17,17 +20,87 @@ class DisplayScreen extends StatelessWidget {
     final p = DisplayScope.maybeOf(context);
     final t = Theme.of(context).textTheme;
     if (p == null) return const SizedBox.shrink();
-    Widget section(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(
-        title,
-        style: t.titleMedium?.copyWith(color: goldText(context)),
+    Widget section(String title, {String? help}) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: t.titleMedium?.copyWith(color: goldText(context)),
+            ),
+            if (help != null) ...[
+              const SizedBox(height: 2),
+              Text(help, style: t.bodySmall),
+            ],
+          ],
+        ),
       ),
     );
+    Widget toggle(
+      String key,
+      bool value,
+      void Function(bool v) set, {
+      IconData? icon,
+      bool device = false,
+    }) => SwitchListTile(
+      secondary: icon == null ? null : Icon(icon),
+      value: value,
+      title: Text(s.t(key)),
+      subtitle: Text(
+        device
+            ? '${s.t('${key}Help')} ${s.t('d_deviceOn')}'
+            : s.t('${key}Help'),
+      ),
+      onChanged: (v) => p.update((x) => set(v)),
+    );
+
+    // Réglages actuels de l'appareil (sans ceux de l'application).
+    final view = View.of(context);
+    final deviceMq = MediaQueryData.fromView(view);
+    final deviceScale = deviceMq.textScaler.scale(100).round();
+
     return Scaffold(
       appBar: AppBar(title: Text(s.t('d_title'))),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
+          const _Preview(),
+          section(s.t('d_deviceNow'), help: s.t('d_deviceNowHelp')),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _Fact(
+                  Icons.format_size,
+                  s.t('d_factText', {'n': '$deviceScale'}),
+                ),
+                _Fact(
+                  deviceMq.platformBrightness == Brightness.dark
+                      ? Icons.dark_mode
+                      : Icons.light_mode,
+                  s.t(
+                    deviceMq.platformBrightness == Brightness.dark
+                        ? 'd_factDark'
+                        : 'd_factLight',
+                  ),
+                ),
+                if (deviceMq.boldText)
+                  _Fact(Icons.format_bold, s.t('d_factBold')),
+                if (deviceMq.highContrast)
+                  _Fact(Icons.contrast, s.t('d_factContrast')),
+                if (deviceMq.disableAnimations)
+                  _Fact(Icons.animation, s.t('d_factMotion')),
+                if (deviceMq.accessibleNavigation)
+                  _Fact(Icons.record_voice_over, s.t('d_factReader')),
+              ],
+            ),
+          ),
+
           section(s.t('d_theme')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -53,81 +126,159 @@ class DisplayScreen extends StatelessWidget {
               onSelectionChanged: (v) => p.update((x) => x.theme = v.first),
             ),
           ),
-          section(s.t('d_textSize')),
+
+          section(s.t('d_textSize'), help: s.t('d_textSizeHelp')),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<FontScale>(
-              segments: [
-                ButtonSegment(
-                  value: FontScale.small,
-                  label: Text(
-                    'A',
-                    style: const TextStyle(fontSize: 13),
-                    semanticsLabel: s.t('d_small'),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                const Text('A', style: TextStyle(fontSize: 14)),
+                Expanded(
+                  child: Slider(
+                    key: const Key('d-text-size'),
+                    value: p.fontScale.index.toDouble(),
+                    max: (FontScale.values.length - 1).toDouble(),
+                    divisions: FontScale.values.length - 1,
+                    label: '${(fontFactors[p.fontScale]! * 100).round()} %',
+                    semanticFormatterCallback: (v) =>
+                        '${(fontFactors[FontScale.values[v.round()]]! * 100).round()} %',
+                    onChanged: (v) => p.update(
+                      (x) => x.fontScale = FontScale.values[v.round()],
+                    ),
                   ),
                 ),
-                ButtonSegment(
-                  value: FontScale.normal,
-                  label: Text(
-                    'A',
-                    style: const TextStyle(fontSize: 16),
-                    semanticsLabel: s.t('d_normal'),
+                const Text('A', style: TextStyle(fontSize: 26)),
+              ],
+            ),
+          ),
+
+          section(s.t('d_font'), help: s.t('d_fontHelp')),
+          RadioGroup<FontChoice>(
+            groupValue: p.font,
+            onChanged: (v) => p.update((x) => x.font = v ?? FontChoice.brand),
+            child: Column(
+              children: [
+                RadioListTile<FontChoice>(
+                  value: FontChoice.brand,
+                  title: Text(
+                    s.t('d_fontBrand'),
+                    style: const TextStyle(fontFamily: 'Playfair Display'),
                   ),
+                  subtitle: Text(s.t('d_fontBrandHelp')),
                 ),
-                ButtonSegment(
-                  value: FontScale.large,
-                  label: Text(
-                    'A',
-                    style: const TextStyle(fontSize: 19),
-                    semanticsLabel: s.t('d_large'),
+                RadioListTile<FontChoice>(
+                  value: FontChoice.readable,
+                  title: Text(
+                    s.t('d_fontReadable'),
+                    style: const TextStyle(fontFamily: 'Atkinson Hyperlegible'),
                   ),
+                  subtitle: Text(s.t('d_fontReadableHelp')),
                 ),
-                ButtonSegment(
-                  value: FontScale.xlarge,
-                  label: Text(
-                    'A',
-                    style: const TextStyle(fontSize: 22),
-                    semanticsLabel: s.t('d_xlarge'),
-                  ),
+                RadioListTile<FontChoice>(
+                  value: FontChoice.device,
+                  title: Text(s.t('d_fontDevice')),
+                  subtitle: Text(s.t('d_fontDeviceHelp')),
                 ),
               ],
-              selected: {p.fontScale},
-              onSelectionChanged: (v) => p.update((x) => x.fontScale = v.first),
             ),
           ),
+          toggle(
+            'd_bold',
+            p.boldText,
+            (v) => p.boldText = v,
+            icon: Icons.format_bold,
+            device: deviceMq.boldText,
+          ),
+          toggle(
+            'd_spacing',
+            p.textSpacing,
+            (v) => p.textSpacing = v,
+            icon: Icons.format_line_spacing,
+          ),
+
+          section(s.t('d_seeing')),
+          toggle(
+            'd_contrast',
+            p.highContrast,
+            (v) => p.highContrast = v,
+            icon: Icons.contrast,
+            device: deviceMq.highContrast,
+          ),
+          toggle(
+            'd_grayscale',
+            p.grayscale,
+            (v) => p.grayscale = v,
+            icon: Icons.filter_b_and_w,
+          ),
+          toggle(
+            'd_underline',
+            p.underlineLinks,
+            (v) => p.underlineLinks = v,
+            icon: Icons.format_underlined,
+          ),
+          toggle(
+            'd_motion',
+            p.reducedMotion,
+            (v) => p.reducedMotion = v,
+            icon: Icons.motion_photos_off_outlined,
+            device: deviceMq.disableAnimations,
+          ),
+
+          section(s.t('d_touch')),
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(s.t('d_preview')),
-              ),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<Density>(
+              segments: [
+                ButtonSegment(
+                  value: Density.compact,
+                  label: Text(s.t('d_compact')),
+                ),
+                ButtonSegment(
+                  value: Density.normal,
+                  label: Text(s.t('d_normal')),
+                ),
+                ButtonSegment(
+                  value: Density.comfortable,
+                  label: Text(s.t('d_comfortable')),
+                ),
+              ],
+              selected: {p.density},
+              onSelectionChanged: (v) => p.update((x) => x.density = v.first),
             ),
           ),
-          section(s.t('d_access')),
-          SwitchListTile(
-            value: p.highContrast,
-            title: Text(s.t('d_contrast')),
-            subtitle: Text(s.t('d_contrastHelp')),
-            onChanged: (v) => p.update((x) => x.highContrast = v),
+          toggle(
+            'd_bigTargets',
+            p.bigTargets,
+            (v) => p.bigTargets = v,
+            icon: Icons.touch_app_outlined,
           ),
-          SwitchListTile(
-            value: p.reducedMotion,
-            title: Text(s.t('d_motion')),
-            subtitle: Text(s.t('d_motionHelp')),
-            onChanged: (v) => p.update((x) => x.reducedMotion = v),
+          toggle(
+            'd_focus',
+            p.strongFocus,
+            (v) => p.strongFocus = v,
+            icon: Icons.center_focus_strong_outlined,
           ),
-          SwitchListTile(
-            value: p.underlineLinks,
-            title: Text(s.t('d_underline')),
-            onChanged: (v) => p.update((x) => x.underlineLinks = v),
+          toggle(
+            'd_haptics',
+            p.haptics,
+            (v) => p.haptics = v,
+            icon: Icons.vibration,
           ),
-          SwitchListTile(
-            value: p.dataSaver,
-            title: Text(s.t('d_saver')),
-            subtitle: Text(s.t('d_saverHelp')),
-            onChanged: (v) => p.update((x) => x.dataSaver = v),
+          toggle(
+            'd_bubble',
+            p.bubble,
+            (v) => p.bubble = v,
+            icon: Icons.bubble_chart_outlined,
           ),
+
+          section(s.t('d_dataTitle')),
+          toggle(
+            'd_saver',
+            p.dataSaver,
+            (v) => p.dataSaver = v,
+            icon: Icons.data_saver_on_outlined,
+          ),
+
           section(s.t('d_language')),
           RadioGroup<String?>(
             groupValue: p.language,
@@ -149,6 +300,7 @@ class DisplayScreen extends StatelessWidget {
               ],
             ),
           ),
+
           section(s.t('d_device')),
           ListTile(
             leading: const Icon(
@@ -165,9 +317,75 @@ class DisplayScreen extends StatelessWidget {
             title: Text(s.t('d_reset')),
             onTap: p.reset,
           ),
-          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(s.t('d_syncNote'), style: t.bodySmall),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Aperçu en direct : un titre, un texte, un prix, un bouton et un lien, avec les réglages actuels.
+class _Preview extends StatelessWidget {
+  const _Preview();
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const BeeMark(size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(s.t('d_previewTitle'), style: t.titleLarge),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(s.t('d_previewBody'), style: t.bodyMedium),
+              const SizedBox(height: 8),
+              Text(
+                '5 500 F CFA',
+                style: t.titleMedium?.copyWith(color: goldText(context)),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: () {},
+                    child: Text(s.t('d_previewButton')),
+                  ),
+                  TextButton(
+                    onPressed: () {},
+                    child: Text(s.t('d_previewLink')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.label);
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) =>
+      Chip(avatar: Icon(icon, size: 18), label: Text(label));
 }

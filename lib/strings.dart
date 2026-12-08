@@ -492,6 +492,119 @@ class S {
     'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
     'myCart': {'fr': 'Mon panier', 'en': 'My cart'},
     'myAccount': {'fr': 'Mon compte', 'en': 'My account'},
+    'd_deviceOn': {
+      'fr': "(Déjà actif sur votre appareil.)",
+      'en': "(Already on in your device.)",
+    },
+    'd_deviceNow': {
+      'fr': "Réglages de votre appareil",
+      'en': "Your device settings",
+    },
+    'd_deviceNowHelp': {
+      'fr':
+          "L'application les suit toujours ; les réglages ci-dessous ne peuvent que les renforcer.",
+      'en':
+          "The app always follows them; the settings below can only strengthen them.",
+    },
+    'd_factText': {'fr': "Texte à {n} %", 'en': "Text at {n}%"},
+    'd_factDark': {'fr': "Mode sombre", 'en': "Dark mode"},
+    'd_factLight': {'fr': "Mode clair", 'en': "Light mode"},
+    'd_factBold': {'fr': "Texte en gras", 'en': "Bold text"},
+    'd_factContrast': {'fr': "Contraste élevé", 'en': "High contrast"},
+    'd_factMotion': {'fr': "Animations réduites", 'en': "Reduced motion"},
+    'd_factReader': {'fr': "Lecteur d'écran", 'en': "Screen reader"},
+    'd_textSizeHelp': {
+      'fr': "En plus de la taille choisie sur l'appareil, jusqu'à 200 %.",
+      'en': "On top of the device size, up to 200%.",
+    },
+    'd_font': {'fr': "Police", 'en': "Font"},
+    'd_fontHelp': {
+      'fr': "Choisissez la police la plus confortable pour vous.",
+      'en': "Choose the font that is most comfortable for you.",
+    },
+    'd_fontBrand': {'fr': "CORABEILLE", 'en': "CORABEILLE"},
+    'd_fontBrandHelp': {
+      'fr': "Les polices de la marque (Playfair Display et Inter).",
+      'en': "The brand fonts (Playfair Display and Inter).",
+    },
+    'd_fontReadable': {'fr': "Très lisible", 'en': "Highly legible"},
+    'd_fontReadableHelp': {
+      'fr':
+          "Atkinson Hyperlegible, conçue pour la basse vision : lettres faciles à distinguer.",
+      'en':
+          "Atkinson Hyperlegible, designed for low vision: easy-to-tell letters.",
+    },
+    'd_fontDevice': {'fr': "Police de l'appareil", 'en': "Device font"},
+    'd_fontDeviceHelp': {
+      'fr': "La police du système de votre téléphone ou ordinateur.",
+      'en': "The system font of your phone or computer.",
+    },
+    'd_bold': {'fr': "Texte en gras", 'en': "Bold text"},
+    'd_boldHelp': {
+      'fr': "Tous les textes plus épais.",
+      'en': "All text thicker.",
+    },
+    'd_spacing': {'fr': "Texte espacé", 'en': "Spaced text"},
+    'd_spacingHelp': {
+      'fr': "Lettres et lignes plus espacées (lecture facilitée, dyslexie).",
+      'en': "More space between letters and lines (easier reading, dyslexia).",
+    },
+    'd_seeing': {'fr': "Couleurs et mouvement", 'en': "Colours and motion"},
+    'd_grayscale': {'fr': "Niveaux de gris", 'en': "Grayscale"},
+    'd_grayscaleHelp': {
+      'fr':
+          "Affiche tout en gris (fatigue visuelle, distinction des couleurs).",
+      'en': "Shows everything in grey (eye strain, colour vision).",
+    },
+    'd_underlineHelp': {
+      'fr': "Les liens et boutons texte sont soulignés.",
+      'en': "Links and text buttons are underlined.",
+    },
+    'd_touch': {'fr': "Toucher et repères", 'en': "Touch and cues"},
+    'd_compact': {'fr': "Serré", 'en': "Compact"},
+    'd_comfortable': {'fr': "Aéré", 'en': "Roomy"},
+    'd_bigTargets': {
+      'fr': "Grandes zones de toucher",
+      'en': "Large touch targets",
+    },
+    'd_bigTargetsHelp': {
+      'fr': "Boutons et lignes plus grands, plus faciles à toucher.",
+      'en': "Bigger buttons and rows, easier to tap.",
+    },
+    'd_focus': {
+      'fr': "Contour de sélection très visible",
+      'en': "Very visible focus outline",
+    },
+    'd_focusHelp': {
+      'fr': "Pour le clavier, une télécommande ou un contacteur.",
+      'en': "For keyboard, remote or switch access.",
+    },
+    'd_haptics': {'fr': "Vibration au toucher", 'en': "Vibration on touch"},
+    'd_hapticsHelp': {
+      'fr': "Une légère vibration confirme le changement d'onglet.",
+      'en': "A light vibration confirms tab changes.",
+    },
+    'd_bubble': {'fr': "Bulle abeille", 'en': "Bee bubble"},
+    'd_bubbleHelp': {
+      'fr': "Bulle flottante : Urgence abeilles et accès rapide.",
+      'en': "Floating bubble: bee emergency and quick access.",
+    },
+    'd_dataTitle': {'fr': "Données mobiles", 'en': "Mobile data"},
+    'd_syncNote': {
+      'fr':
+          "Connecté, vos réglages vous suivent : sur le site, l'application installée et cette application.",
+      'en':
+          "When signed in, your settings follow you: on the website, the installed app and this app.",
+    },
+    'd_previewTitle': {'fr': "Miel de forêt", 'en': "Forest honey"},
+    'd_previewBody': {
+      'fr':
+          "Récolté à Abomey-Calavi, filtré à froid et conditionné par CORABEILLE.",
+      'en':
+          "Harvested in Abomey-Calavi, cold-filtered and packed by CORABEILLE.",
+    },
+    'd_previewButton': {'fr': "Ajouter au panier", 'en': "Add to cart"},
+    'd_previewLink': {'fr': "Voir le détail", 'en': "See details"},
     'helloName': {'fr': 'Bonjour {name} 👋', 'en': 'Hello {name} 👋'},
     // Autorisations (guide d'ouverture, 08/12/2026)
     'p_title': {

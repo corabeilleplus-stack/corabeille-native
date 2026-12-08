@@ -214,3 +214,21 @@ approuvé (`image_picker`). Le guide de démarrage et la page d'autorisations ex
 - Tests : `test/display_test.dart` (21 tests verts en tout).
 - Pour lancer les tests en local sous Linux : `libgtk-3-dev libx11-dev libxi-dev pkg-config`
   (modules de la barre des tâches).
+
+## Lot 10 — accessibilité poussée (session A, 08/12/2026) — version 0.12.0
+
+Demande du propriétaire : « pousser les limites de l'ergonomie, de l'affichage et de
+l'accessibilité ; utiliser les réglages de base de l'appareil, police et tout le reste ».
+S'ajoute au lot 9 de la session B (sans le doubler).
+
+- `DisplayPrefs` : texte jusqu'à 200 % (en plus de l'appareil), police (charte, très lisible
+  Atkinson Hyperlegible — OFL dans `assets/fonts` —, police de l'appareil), texte en gras, texte
+  espacé, niveaux de gris, densité (serré, normal, aéré), grandes zones de toucher (56), contour
+  de sélection très visible, vibration au toucher, bulle abeille affichée ou non.
+- Tout suit l'appareil (taille, gras, contraste, animations, thème) ; l'application ne peut que
+  renforcer. L'écran montre les réglages actuels de l'appareil et un aperçu en direct.
+- Les réglages suivent le compte : `/api/app/v1/moi` rend `display_prefs` (mêmes clés que le
+  site, migration 0054) ; le plus récent gagne ; chaque changement repart par le pont
+  (`profileUpdate { display_prefs }`). Gras, densité, grandes zones, gris : propres à l'appareil.
+- Tests : `test/display_test.dart` (fusion avec le compte ; téléphone étroit à 200 % avec police
+  très lisible et texte espacé : aucun débordement sur les onglets ni l'écran Affichage).

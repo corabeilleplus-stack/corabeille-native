@@ -3,7 +3,7 @@ description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linu
 publish_to: 'none'
 
 # version: nom visible + numéro de construction (Android versionCode, iOS build).
-version: 0.11.0+1
+version: 0.12.0+1
 
 environment:
   sdk: ^3.10.0
@@ -51,6 +51,11 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    - family: Atkinson Hyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf
