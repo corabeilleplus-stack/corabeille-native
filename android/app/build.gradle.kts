@@ -17,6 +17,13 @@ val keyProps = Properties().apply {
 val hasReleaseKey = keyProps.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
 android {
+    // Vérification « lint » de Google : elle plante sur un fichier du module photo
+    // (image_picker_android, ExifDataCopier.java : erreur interne de l'outil, pas du code).
+    // L'analyse Flutter et les tests restent obligatoires avant chaque envoi.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     namespace = "com.corabeille.app"
     // 37 : exigé par permission_handler (autorisations du guide d'ouverture).
     compileSdk = 37
