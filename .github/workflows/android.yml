@@ -28,7 +28,9 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # 09/12/2026 : une compilation en cours n'est plus annulée par l'envoi suivant (0.14, 0.15 et
+  # 0.21 n'avaient jamais été publiées pour cette raison) ; la plus récente attend son tour.
+  cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: 3.50.1
