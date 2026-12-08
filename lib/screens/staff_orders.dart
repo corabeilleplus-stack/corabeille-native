@@ -35,15 +35,18 @@ int? orderTotal(Map<String, dynamic> o) =>
     _int(o['total_xof']) ?? _int(o['total']);
 
 class StaffOrdersScreen extends StatefulWidget {
-  const StaffOrdersScreen({super.key});
+  const StaffOrdersScreen({super.key, this.query});
+
+  /// Recherche demandée de l'extérieur (partage vers CORABEILLE, commande vocale).
+  final String? query;
   @override
   State<StaffOrdersScreen> createState() => _StaffOrdersScreenState();
 }
 
 class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
   String _filter = 'all';
-  String _q = '';
-  final _search = TextEditingController();
+  late String _q = widget.query ?? '';
+  late final _search = TextEditingController(text: widget.query ?? '');
   Timer? _debounce;
   final _items = <Map<String, dynamic>>[];
   int _page = 0;

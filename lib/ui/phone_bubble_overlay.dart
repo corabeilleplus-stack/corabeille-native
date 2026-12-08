@@ -33,7 +33,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
     final next = !_open;
     await FlutterOverlayWindow.resizeOverlay(
       next ? 240 : kBubbleSize,
-      next ? 230 : kBubbleSize,
+      next ? 280 : kBubbleSize,
       !next,
     );
     if (mounted) setState(() => _open = next);
@@ -98,6 +98,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
               ],
             ),
             item(Icons.open_in_new, _fr ? 'Ouvrir CORABEILLE' : 'Open CORABEILLE', () => _go('fil')),
+            item(Icons.mic, _fr ? 'Commande vocale' : 'Voice command', () => _go('voix')),
             item(
               Icons.emergency,
               _fr ? 'Urgence abeilles' : 'Bee emergency',

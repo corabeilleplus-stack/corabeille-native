@@ -22,6 +22,8 @@ const kShortcutPages = {
   'directs': '/directs',
   'moi': '/moi',
   'fil': '/fil',
+  // Commande vocale (appui long sur l'icône, bulle sur tout le téléphone) : écoute aussitôt.
+  'voix': '/voix',
 };
 // com.corabeille.app://open/retour (bouton de la page de gestion après la connexion de l'équipe)
 // ramène seulement l'application au premier plan : aucune page n'est ouverte.
@@ -90,6 +92,10 @@ class AppShortcuts {
           ShortcutItem(
             type: 'boutique',
             localizedTitle: _l('Boutique', 'Shop'),
+          ),
+          ShortcutItem(
+            type: 'voix',
+            localizedTitle: _l('Commande vocale', 'Voice command'),
           ),
           ShortcutItem(type: 'panier', localizedTitle: _l('Panier', 'Cart')),
           ShortcutItem(

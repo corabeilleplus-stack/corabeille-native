@@ -16,6 +16,7 @@ import 'core/messages.dart';
 import 'core/profile.dart';
 import 'core/phone_bubble.dart';
 import 'core/push.dart';
+import 'core/share_in.dart';
 import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
@@ -40,7 +41,9 @@ import 'theme.dart';
 import 'ui/common.dart';
 import 'ui/bee_bubble.dart';
 import 'ui/phone_bubble_overlay.dart';
+import 'ui/share_sheet.dart';
 import 'ui/update_banner.dart';
+import 'ui/voice_command.dart';
 
 /// Moteur de la bulle abeille par-dessus les autres applications (flutter_overlay_window).
 @pragma('vm:entry-point')
@@ -107,10 +110,19 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   AppShortcuts? _shortcuts;
   PushService? _push;
   PhoneBubble? _phoneBubble;
+  ShareIn? _shareIn;
 
   void _openRoute(String route) {
     // Ouverture par un raccourci, un lien ou une notification : elle passe avant l'accueil du profil.
     _openedFromOutside = true;
+    if (route == '/voix') {
+      // Commande vocale demandée de l'extérieur : écoute dès que l'écran est prêt.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _router.routerDelegate.navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) unawaited(runVoiceCommand(ctx));
+      });
+      return;
+    }
     const tabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
     tabs.contains(route) ? _router.go(route) : _router.push(route);
   }
@@ -188,6 +200,18 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     }
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
+    }
+    if (widget.shortcuts) {
+      _shareIn = ShareIn((text) {
+        _openedFromOutside = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          final ctx = _router.routerDelegate.navigatorKey.currentContext;
+          if (ctx == null || !ctx.mounted) return;
+          final role = await currentRole(ctx);
+          if (ctx.mounted) await showShareSheet(ctx, text, role: role);
+        });
+      });
+      unawaited(_shareIn!.start());
     }
     if (widget.notifications && phoneBubbleSupported) {
       _phoneBubble = PhoneBubble(_display)..start();
@@ -324,7 +348,11 @@ GoRouter buildRouter(Api api) => GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/boutique', builder: (_, _) => const ShopScreen()),
+            GoRoute(
+              path: '/boutique',
+              builder: (_, st) =>
+                  ShopScreen(query: st.uri.queryParameters['q']),
+            ),
           ],
         ),
         StatefulShellBranch(
@@ -361,11 +389,15 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
     GoRoute(
       path: '/equipe/commandes',
-      builder: (_, _) => const StaffOrdersScreen(),
+      builder: (_, st) => StaffOrdersScreen(query: st.uri.queryParameters['q']),
     ),
     GoRoute(path: '/producteur', builder: (_, _) => const ProducerSpace()),
     GoRoute(path: '/terrain', builder: (_, _) => const FieldSpace()),
-    GoRoute(path: '/urgence', builder: (_, _) => const BeeAlertScreen()),
+    GoRoute(
+      path: '/urgence',
+      builder: (_, st) =>
+          BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(

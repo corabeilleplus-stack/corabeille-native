@@ -10,9 +10,17 @@ import '../strings.dart';
 import '../ui/common.dart';
 
 class CatalogueList extends StatefulWidget {
-  const CatalogueList({super.key, required this.type, this.searchable = false});
+  const CatalogueList({
+    super.key,
+    required this.type,
+    this.searchable = false,
+    this.query,
+  });
   final ContentType type;
   final bool searchable;
+
+  /// Recherche demandée de l'extérieur (commande vocale, partage vers CORABEILLE).
+  final String? query;
   @override
   State<CatalogueList> createState() => _CatalogueListState();
 }
@@ -23,8 +31,19 @@ class _CatalogueListState extends State<CatalogueList>
   int? _next = 0;
   bool _loading = false;
   Object? _error;
-  String _q = '';
+  late String _q = widget.query ?? '';
+  late final _searchCtl = TextEditingController(text: widget.query ?? '');
   Timer? _debounce;
+
+  @override
+  void didUpdateWidget(CatalogueList old) {
+    super.didUpdateWidget(old);
+    if (widget.query != null && widget.query != old.query) {
+      _q = widget.query!;
+      _searchCtl.text = _q;
+      _load(reset: true);
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -76,6 +95,7 @@ class _CatalogueListState extends State<CatalogueList>
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchCtl.dispose();
     super.dispose();
   }
 
@@ -98,6 +118,7 @@ class _CatalogueListState extends State<CatalogueList>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SearchBar(
+                  controller: _searchCtl,
                   hintText: s.t('searchHint'),
                   leading: const Icon(Icons.search),
                   onChanged: _search,
@@ -162,11 +183,16 @@ class _CatalogueListState extends State<CatalogueList>
 
 /// Onglet « Boutique ».
 class ShopScreen extends StatelessWidget {
-  const ShopScreen({super.key});
+  const ShopScreen({super.key, this.query});
+  final String? query;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(S.of(context).t('shop'))),
-    body: const CatalogueList(type: ContentType.produits, searchable: true),
+    body: CatalogueList(
+      type: ContentType.produits,
+      searchable: true,
+      query: query,
+    ),
   );
 }
 

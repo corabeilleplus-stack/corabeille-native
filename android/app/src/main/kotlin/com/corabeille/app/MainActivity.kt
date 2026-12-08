@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,8 +17,68 @@ import java.io.File
 // téléchargé et vérifié (empreinte SHA-256) par l'application, puis l'installateur d'Android
 // s'ouvre ; Android demande toujours la confirmation de la personne (aucune installation cachée).
 class MainActivity : FlutterFragmentActivity() {
+    private var voiceResult: MethodChannel.Result? = null
+
+    // « Partager vers CORABEILLE » : dernier texte reçu d'une autre application, lu une fois.
+    private var shared: String? = null
+    private var shareChannel: MethodChannel? = null
+
+    private fun takeShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(2000)
+        if (text.isNullOrEmpty()) return
+        shared = text
+        shareChannel?.invokeMethod("recu", null)
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        takeShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShare(intent)
+    }
+    private val voiceRequest = 4711
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/partage")
+            .also { ch ->
+                ch.setMethodCallHandler { call, result ->
+                    if (call.method == "lire") {
+                        result.success(shared)
+                        shared = null
+                    } else {
+                        result.notImplemented()
+                    }
+                }
+            }
+        // Canal « corabeille/voix » : commande vocale par la reconnaissance vocale d'Android
+        // (fenêtre du système, aucune autorisation micro demandée par CORABEILLE) ; seul le texte
+        // reconnu revient à l'application.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/voix")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "ecouter") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.argument<String>("langue") ?: "fr-FR")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "CORABEILLE")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                if (intent.resolveActivity(packageManager) == null) {
+                    result.error("indisponible", "Reconnaissance vocale absente.", null)
+                    return@setMethodCallHandler
+                }
+                voiceResult?.success(null)
+                voiceResult = result
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, voiceRequest)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/maj")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -89,6 +150,20 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    @Deprecated("startActivityForResult : suffisant pour la fenêtre vocale du système")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != voiceRequest) return
+        val text = if (resultCode == RESULT_OK) {
+            data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        } else {
+            null
+        }
+        voiceResult?.success(text)
+        voiceResult = null
     }
 
     private fun canInstall(): Boolean =

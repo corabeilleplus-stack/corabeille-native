@@ -338,3 +338,20 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   CORABEILLE », « Urgence abeilles », « Masquer » ; canal `corabeille/bulle` (MainActivity.kt) qui
   relance l'application sur la page. Réglage : Affichage → « Bulle abeille sur tout le
   téléphone » (autorisation Android « Afficher par-dessus d'autres applis »), ce téléphone seulement.
+
+## Lot 17 — commandes vocales, partage vers CORABEILLE (08/12/2026) — 0.19.0
+
+- `lib/core/voice.dart` : commandes vocales, même règle que le site (liste fermée de pages et
+  recherches, jamais de paiement, d'envoi ni de réglage), pages de travail selon le profil
+  (« commandes » = commandes des clients pour l'administration et la boutique, « mon espace » =
+  espace du livreur, du producteur, du terrain ou de l'équipe). Écoute par la reconnaissance
+  vocale d'Android (canal `corabeille/voix`, aucune autorisation micro demandée par CORABEILLE) ;
+  sinon champ de texte. Entrées : micro de l'espace de l'équipe, bulle de l'application, bulle
+  sur tout le téléphone, appui long sur l'icône (« Commande vocale », lien `open/voix`).
+- « Partager vers CORABEILLE » (`intent-filter` SEND text/plain, canal `corabeille/partage`,
+  `lib/core/share_in.dart`, `lib/ui/share_sheet.dart`) : chercher dans la boutique, chercher
+  une commande (administration, boutique), signaler un essaim avec ce texte (description
+  pré-remplie), ou ouvrir la page comprise. Rien n'est envoyé sans confirmation.
+- Boutique et Commandes acceptent une recherche venue de l'extérieur (`?q=`).
+- Non faisable hors Play Store : actions de l'Assistant Google (« Ok Google, … ») et mises à
+  jour installées sans confirmation.

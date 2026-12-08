@@ -1,6 +1,7 @@
 // Bulle abeille flottante (propriétaire, 08/12/2026) : déplaçable partout sur l'écran, elle se
 // range contre le bord le plus proche. Un appui ouvre l'accès rapide : Urgence abeilles en
 // premier, puis boutique, panier, directs et espace personnel.
+import 'voice_command.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -127,6 +128,7 @@ class _BeeBubbleState extends State<BeeBubble> {
               label: Text(s.t('beeEmergency')),
             ),
             const SizedBox(height: 8),
+            tile(Icons.mic, s.t('voiceTitle'), () => runVoiceCommand(this.context)),
             tile(
               Icons.search,
               s.t('bubbleSearch'),

@@ -36,7 +36,10 @@ Future<void> _call(String number) async {
 }
 
 class BeeAlertScreen extends StatefulWidget {
-  const BeeAlertScreen({super.key});
+  const BeeAlertScreen({super.key, this.description});
+
+  /// Texte reçu par « Partager vers CORABEILLE » (description pré-remplie, modifiable).
+  final String? description;
   @override
   State<BeeAlertScreen> createState() => _BeeAlertScreenState();
 }
@@ -55,7 +58,7 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
   final _city = TextEditingController();
   final _district = TextEditingController();
   final _address = TextEditingController();
-  final _description = TextEditingController();
+  late final _description = TextEditingController(text: widget.description ?? '');
   Position? _pos;
   bool _locating = false;
   bool _sending = false;

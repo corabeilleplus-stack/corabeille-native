@@ -15,6 +15,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart' show firstName;
+import '../ui/voice_command.dart';
 
 Map<String, dynamic> _map(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
@@ -107,6 +108,7 @@ class _StaffSpaceState extends State<StaffSpace> {
       appBar: AppBar(
         title: Text(s.t('space_equipe')),
         actions: [
+          const VoiceButton(),
           IconButton(
             tooltip: s.t('myAccount'),
             icon: const Icon(Icons.person),
