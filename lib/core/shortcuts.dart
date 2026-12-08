@@ -23,6 +23,8 @@ const kShortcutPages = {
   'moi': '/moi',
   'fil': '/fil',
 };
+// com.corabeille.app://open/retour (bouton de la page de gestion après la connexion de l'équipe)
+// ramène seulement l'application au premier plan : aucune page n'est ouverte.
 
 /// Page interne pour un lien com.corabeille.app://open/(page), ou null.
 String? routeForLink(Uri uri) {

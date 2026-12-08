@@ -276,3 +276,18 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   dans le navigateur du même téléphone.
 - Tests : `test/profile_test.dart` (6 cas) ; `courier_test` adapté (le livreur arrive directement
   dans son espace).
+
+## Lot 13 — connexion de l'équipe dans l'application (session A, 08/12/2026) — version 0.15.0
+
+- Bouton « Connexion équipe (gestion) » sous la connexion habituelle. Les comptes de gestion n'ont
+  ni e-mail ni mot de passe : l'application demande une liaison d'appareil (`gestionLinkCreate`),
+  ouvre `corabeille.com/gestion/lier?c=…&app=1` dans le navigateur du téléphone, la personne
+  valide avec son empreinte (après s'être connectée si besoin : `/gestion?suite=…` la ramène à la
+  liaison), puis l'application reçoit la session (`gestionLinkPoll` → `token_hash` →
+  `verifyOTP(magiclink)`) et arrive dans l'espace de l'équipe. Demande valable 2 minutes, session
+  remise une seule fois. L'empreinte et le code restent sur le site.
+- Le bouton « Revenir dans l'application CORABEILLE » de la page de gestion ouvre
+  `com.corabeille.app://open/retour` (aucune page : l'application revient seulement devant).
+- L'application se présente au serveur (`CORABEILLE-App/<version> (<système>)`) : la gestion
+  affiche « Téléphone Android · application CORABEILLE ».
+- Tests : `test/team_login_test.dart` (3 cas).

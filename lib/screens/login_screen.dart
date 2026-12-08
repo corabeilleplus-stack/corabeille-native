@@ -5,6 +5,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'team_login.dart';
 import '../core/auth.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -308,7 +309,19 @@ class _LoginViewState extends State<LoginView> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(_info!, style: theme.textTheme.bodyMedium),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
+          const Divider(),
+          // Administration et gestion : comptes sans e-mail ni mot de passe (empreinte + code).
+          OutlinedButton.icon(
+            key: const Key('login-team'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            onPressed: _busy ? null : () => showTeamLogin(context),
+            icon: const Icon(Icons.admin_panel_settings),
+            label: Text(s.t('teamLogin')),
+          ),
+          const SizedBox(height: 8),
           TextButton(
             onPressed: () => context.push('/a-propos'),
             child: Text(s.t('about')),

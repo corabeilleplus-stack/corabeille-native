@@ -4,7 +4,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 import 'core/config.dart';
+import 'core/updates.dart' show kAppVersion;
 import 'models.dart';
 
 const String kServer = String.fromEnvironment(
@@ -57,6 +60,20 @@ class ServerVersion {
 /// Jeton de la personne connectée (null = visiteur).
 typedef TokenProvider = Future<String?> Function();
 
+/// Signature de l'application envoyée au serveur (aucune donnée personnelle) : la gestion affiche
+/// « Application CORABEILLE · Téléphone Android » au lieu d'un appareil inconnu.
+String get kUserAgent {
+  final os = switch (defaultTargetPlatform) {
+    TargetPlatform.android => 'Android',
+    TargetPlatform.iOS => 'iPhone',
+    TargetPlatform.windows => 'Windows',
+    TargetPlatform.macOS => 'Macintosh',
+    TargetPlatform.linux => 'Linux',
+    _ => 'Autre',
+  };
+  return 'CORABEILLE-App/$kAppVersion ($os)';
+}
+
 class Api {
   Api({http.Client? client, this.base = kServer, TokenProvider? token})
     : _client = client ?? http.Client(),
@@ -72,6 +89,8 @@ class Api {
     final t = await _token();
     return {
       'accept': 'application/json',
+      // Reconnu par le serveur (liste des appareils de la gestion : « Application CORABEILLE »).
+      'user-agent': kUserAgent,
       if (json) 'content-type': 'application/json',
       if (t != null && t.isNotEmpty) 'authorization': 'Bearer $t',
     };

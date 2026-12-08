@@ -57,6 +57,14 @@ class FakeAuth extends AuthService {
     notifyListeners();
   }
 
+  String? lastTokenHash;
+  @override
+  Future<void> signInWithTokenHash(String tokenHash) async {
+    lastTokenHash = tokenHash;
+    _in = true;
+    notifyListeners();
+  }
+
   @override
   Future<void> signOut() async {
     _in = false;

@@ -48,6 +48,10 @@ abstract class AuthService extends ChangeNotifier {
   /// « Continuer avec Google » (navigateur du système puis retour dans l'application).
   bool get googleAvailable;
   Future<void> signInWithGoogle();
+
+  /// Connexion de l'équipe (comptes de gestion) : session remise par le serveur après l'accord
+  /// donné avec l'empreinte dans la page de gestion (liaison d'appareil, comme WhatsApp Web).
+  Future<void> signInWithTokenHash(String tokenHash);
   Future<void> signOut();
 
   /// Verrouillage par empreinte ou visage (réglage de la personne, gardé sur l'appareil).
@@ -268,6 +272,14 @@ class SupabaseAuthService extends AuthService {
     if (!ok) {
       throw const AuthFailure('Connexion Google impossible pour le moment.');
     }
+  }
+
+  @override
+  Future<void> signInWithTokenHash(String tokenHash) async {
+    await _client.auth.verifyOTP(
+      type: OtpType.magiclink,
+      tokenHash: tokenHash,
+    );
   }
 
   @override
