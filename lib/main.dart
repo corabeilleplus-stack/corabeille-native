@@ -13,6 +13,7 @@ import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/display.dart';
 import 'core/messages.dart';
+import 'core/push.dart';
 import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
       welcome: defaultWelcomeStore(),
       display: DisplayPrefs(defaultDisplayStore())..load(),
       shortcuts: true,
+      notifications: true,
     ),
   );
 }
@@ -59,8 +61,12 @@ class CorabeilleApp extends StatefulWidget {
     this.updates,
     this.welcome,
     this.shortcuts = false,
+    this.notifications = false,
     this.display,
   });
+
+  /// Notifications du téléphone (Firebase ; Android seulement pour l'instant).
+  final bool notifications;
 
   /// Affichage et accessibilité (absent : réglages par défaut, pour les tests).
   final DisplayPrefs? display;
@@ -85,6 +91,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   late final GoRouter _router = buildRouter(widget.api);
   late final DisplayPrefs _display = widget.display ?? DisplayPrefs();
   AppShortcuts? _shortcuts;
+  PushService? _push;
 
   void _openRoute(String route) {
     const tabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
@@ -133,6 +140,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   void dispose() {
     widget.auth.removeListener(_onAuth);
     _shortcuts?.dispose();
+    _push?.dispose();
     super.dispose();
   }
 
@@ -145,6 +153,10 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     if (_wasSignedIn) unawaited(_syncDisplay());
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
+    }
+    if (widget.notifications && pushSupported) {
+      _push = PushService(api: widget.api, auth: widget.auth, open: _openRoute);
+      unawaited(_push!.start());
     }
     // Messages du serveur en anglais pour un appareil réglé en anglais (même table que le site).
     final lang = WidgetsBinding.instance.platformDispatcher.locale.languageCode;

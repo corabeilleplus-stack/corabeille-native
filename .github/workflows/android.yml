@@ -13,6 +13,8 @@
 # Signature Android : secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et
 # ANDROID_KEY_ALIAS (clé PKCS12 : mot de passe de la clé = celui du magasin). Les valeurs ne sont
 # jamais affichées dans le journal.
+# Notifications : secret GOOGLE_SERVICES_JSON (fichier google-services.json du projet Firebase
+# CORABEILLE, 08/12/2026), écrit le temps de la compilation Android puis effacé.
 name: Compilation des applications
 
 on:
@@ -94,6 +96,19 @@ jobs:
             echo "::warning::Clé officielle absente : APK signé avec la clé de test (ne pas distribuer)."
           fi
 
+      - name: Configuration des notifications (si présente)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            python3 -c "import json,sys; d=json.load(open('android/app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name']=='com.corabeille.app' for c in d['client']), 'paquet absent'" \
+              || { echo "::error::GOOGLE_SERVICES_JSON illisible ou sans com.corabeille.app."; exit 1; }
+            echo "Notifications : configuration Firebase présente."
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON absent : application construite sans notifications."
+          fi
+
       - name: APK
         run: >
           flutter build apk --release
@@ -117,7 +132,7 @@ jobs:
           if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
             mkdir -p store && cp build/app/outputs/bundle/release/app-release.aab "store/CORABEILLE-$V.aab"
           fi
-          rm -f android/key.properties android/app/corabeille-release.jks
+          rm -f android/key.properties android/app/corabeille-release.jks android/app/google-services.json
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -133,7 +148,7 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60 # premier passage : téléchargement du module Firebase pour Windows
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

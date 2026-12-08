@@ -16,6 +16,12 @@ val keyProps = Properties().apply {
 }
 val hasReleaseKey = keyProps.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
+// Notifications : configuration Firebase présente seulement dans la compilation automatique
+// (secret GOOGLE_SERVICES_JSON). Sans elle, l'application se construit et marche, sans notification.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     // Vérification « lint » de Google : elle plante sur un fichier du module photo
     // (image_picker_android, ExifDataCopier.java : erreur interne de l'outil, pas du code).
@@ -30,6 +36,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Exigé par flutter_local_notifications (notifications de premier plan).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -76,4 +84,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

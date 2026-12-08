@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#191912</color>
+    <!-- Or mat de la charte : couleur de l'abeille dans les notifications. -->
+    <color name="notification_gold">#C49A4A</color>
 </resources>

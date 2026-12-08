@@ -55,6 +55,21 @@
                 <data android:scheme="com.corabeille.app" android:host="open"/>
             </intent-filter>
         </activity>
+        <!-- Notifications Firebase reçues application fermée : abeille, or de la charte, canal
+             par défaut (l'application crée les canaux « corabeille », « corabeille_urgent »,
+             « corabeille_discret »). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_bee" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_gold" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="corabeille" />
+        <!-- Aucune mesure d'audience (pas de Google Analytics, décision du propriétaire). -->
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <service
             android:name=".BeeTileService"
             android:exported="true"

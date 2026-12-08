@@ -232,3 +232,26 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   (`profileUpdate { display_prefs }`). Gras, densité, grandes zones, gris : propres à l'appareil.
 - Tests : `test/display_test.dart` (fusion avec le compte ; téléphone étroit à 200 % avec police
   très lisible et texte espacé : aucun débordement sur les onglets ni l'écran Affichage).
+
+## Lot 11 — notifications du téléphone (session A, 08/12/2026) — version 0.13.0
+
+- Modules approuvés par le propriétaire : `firebase_core`, `firebase_messaging`,
+  `flutter_local_notifications`. Projet Firebase « CORABEILLE » (forfait Spark, **sans Google
+  Analytics** ; collecte désactivée dans le manifeste).
+- `lib/core/push.dart` : `PushService` (Android seulement ; iPhone et Mac après le compte Apple
+  Developer). À la connexion : autorisation, jeton envoyé par `pushNativeRegister` ; renouvelé :
+  renvoyé ; à la déconnexion : jeton détruit chez Firebase (`unregister`). Alertes reçues
+  application ouverte : affichées par `flutter_local_notifications` ; alerte touchée : page de
+  l'application par `routeForServerUrl` (jamais une page web).
+- Canaux : `corabeille`, `corabeille_urgent`, `corabeille_discret` (mêmes noms que le serveur) ;
+  icône `ic_stat_bee`, or de la charte `#C49A4A`.
+- `google-services.json` : jamais versionné ; écrit par la compilation à partir du secret GitHub
+  `GOOGLE_SERVICES_JSON`, puis effacé. Sans lui, le module Gradle n'est pas appliqué et
+  l'application marche sans notifications.
+- Gradle : `isCoreLibraryDesugaringEnabled` + `desugar_jdk_libs` 2.1.5 ; module
+  `com.google.gms.google-services` 4.4.4. Windows : le module Firebase télécharge son SDK C++ au
+  premier passage (durée de la tâche portée à 60 min).
+- Serveur : migration 0168 et `src/lib/fcm.server.ts` (dépôt du site) ; secret Cloudflare
+  `FIREBASE_SERVICE_ACCOUNT` à poser par le propriétaire.
+- Tests : `test/push_test.dart` (5 cas) ; APK construite localement avec une configuration
+  factice (module Gradle appliqué).
