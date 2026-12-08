@@ -6,8 +6,9 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/auth.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/main.dart';
-import 'package:flutter/widgets.dart' show EditableText, Scrollable;
+import 'package:flutter/widgets.dart' show Key, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -141,23 +142,65 @@ void main() {
   testWidgets('Moi : connexion par téléphone, puis compte et espaces du rôle', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final seen = <String?>[];
     final auth = FakeAuth();
     await _open(tester, fakeApi(seen: seen), auth);
     await tester.tap(find.text('Connexion').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).first, '+22901000000');
+    await tester.enterText(
+      find.byKey(const Key('login-phone')),
+      '+22901000000',
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Recevoir un code'));
+    await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
+    await tester.tap(find.byKey(const Key('login-phone-go')));
     await tester.pumpAndSettle();
     expect(auth.lastPhone, '+22901000000');
-    await tester.enterText(find.byType(EditableText).at(1), '123456');
-    await tester.tap(find.text('Confirmer'));
+    await tester.enterText(find.byKey(const Key('login-code')), '123456');
+    await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
+    await tester.tap(find.byKey(const Key('login-phone-go')));
     await tester.pumpAndSettle();
     expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
     expect(find.text('Livreur'), findsOneWidget);
     expect(seen.contains('Bearer a.b.c'), isTrue);
   });
+
+  testWidgets(
+    'création de compte : nom et prénoms, puis code ; Google proposé',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final auth = FakeAuth();
+      await _open(tester, fakeApi(), auth);
+      await tester.tap(find.text('Connexion').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login-google')), findsOneWidget);
+      await tester.tap(find.text('Nouveau compte'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom de famille'),
+        'Dossou',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Prénom(s)'),
+        'Awa',
+      );
+      await tester.enterText(
+        find.byKey(const Key('login-phone')),
+        '+22901000000',
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
+      await tester.tap(find.byKey(const Key('login-phone-go')));
+      await tester.pumpAndSettle();
+      expect(auth.lastSignupName, 'Awa Dossou');
+      expect(find.byKey(const Key('login-code')), findsOneWidget);
+    },
+  );
 
   test('messages du serveur traduits avec la table du site', () {
     final m = ServerMessages({

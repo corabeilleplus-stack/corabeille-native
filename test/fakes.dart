@@ -17,8 +17,40 @@ class FakeAuth extends AuthService {
     notifyListeners();
   }
 
+  String? lastSignupName;
+  bool googleCalled = false;
+  String? lastReset;
+
   @override
-  Future<void> sendPhoneCode(String phone) async => lastPhone = phone;
+  Future<void> sendPhoneCode(
+    String phone, {
+    bool signup = false,
+    String? lastName,
+    String? firstNames,
+  }) async {
+    lastPhone = phone;
+    if (signup) lastSignupName = '$firstNames $lastName';
+  }
+
+  @override
+  Future<bool> signUpWithEmail(
+    String email,
+    String password,
+    String lastName,
+    String firstNames,
+  ) async {
+    lastSignupName = '$firstNames $lastName';
+    return false;
+  }
+
+  @override
+  Future<void> resetPassword(String email) async => lastReset = email;
+
+  @override
+  bool get googleAvailable => true;
+
+  @override
+  Future<void> signInWithGoogle() async => googleCalled = true;
   @override
   Future<void> verifyPhoneCode(String phone, String code) async {
     _in = true;

@@ -3,12 +3,16 @@
 // Keystore sur Android, coffre du système sur Windows/Linux), jamais en clair. Verrouillage
 // facultatif par empreinte ou visage à l'ouverture de l'application.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../api.dart' show kServer;
 import 'config.dart';
 import 'vault.dart';
 
@@ -18,8 +22,29 @@ abstract class AuthService extends ChangeNotifier {
   String? get userId;
   Future<String?> token();
   Future<void> signInWithPassword(String email, String password);
-  Future<void> sendPhoneCode(String phone);
+
+  /// Code par téléphone ; [signup] crée le compte (nom et prénoms requis), comme le site.
+  Future<void> sendPhoneCode(
+    String phone, {
+    bool signup = false,
+    String? lastName,
+    String? firstNames,
+  });
   Future<void> verifyPhoneCode(String phone, String code);
+
+  /// Création par e-mail : vrai si la personne est connectée tout de suite, faux s'il faut
+  /// d'abord confirmer l'e-mail.
+  Future<bool> signUpWithEmail(
+    String email,
+    String password,
+    String lastName,
+    String firstNames,
+  );
+  Future<void> resetPassword(String email);
+
+  /// « Continuer avec Google » (navigateur du système puis retour dans l'application).
+  bool get googleAvailable;
+  Future<void> signInWithGoogle();
   Future<void> signOut();
 
   /// Verrouillage par empreinte ou visage (réglage de la personne, gardé sur l'appareil).
@@ -129,18 +154,117 @@ class SupabaseAuthService extends AuthService {
     return s?.accessToken;
   }
 
+  /// Les gestes protégés par captcha sur le site passent par le serveur corabeille.com
+  /// (/api/app/v1/auth/…), qui applique ses propres limites (accord du propriétaire, 08/12/2026).
+  Future<Map<String, dynamic>> _server(
+    String action,
+    Map<String, Object?> body,
+  ) async {
+    http.Response res;
+    try {
+      res = await http
+          .post(
+            Uri.parse('$kServer/api/app/v1/auth/$action'),
+            headers: {
+              'content-type': 'application/json',
+              'accept': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const AuthFailure('Connexion impossible pour le moment.');
+    }
+    Map<String, dynamic> j = const {};
+    try {
+      final d = jsonDecode(utf8.decode(res.bodyBytes));
+      if (d is Map<String, dynamic>) j = d;
+    } catch (_) {}
+    if (res.statusCode != 200 || j['ok'] != true) {
+      throw AuthFailure(
+        j['error'] is String
+            ? j['error'] as String
+            : 'Connexion impossible pour le moment.',
+      );
+    }
+    return j;
+  }
+
+  Future<void> _useSession(Map<String, dynamic> j) async {
+    final s = j['session'];
+    if (s is Map && s['refresh_token'] is String) {
+      await _client.auth.setSession(s['refresh_token'] as String);
+    }
+  }
+
   @override
   Future<void> signInWithPassword(String email, String password) async {
-    await _client.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
+    await _useSession(
+      await _server('connexion', {'email': email.trim(), 'password': password}),
     );
   }
 
   /// Code envoyé par WhatsApp (ou SMS de secours) par le serveur, comme sur le site.
   @override
-  Future<void> sendPhoneCode(String phone) =>
-      _client.auth.signInWithOtp(phone: phone);
+  Future<void> sendPhoneCode(
+    String phone, {
+    bool signup = false,
+    String? lastName,
+    String? firstNames,
+  }) async {
+    await _server('code', {
+      'phone': phone,
+      if (signup) 'signup': true,
+      if (signup) 'last_name': lastName?.trim(),
+      if (signup) 'first_names': firstNames?.trim(),
+    });
+  }
+
+  @override
+  Future<bool> signUpWithEmail(
+    String email,
+    String password,
+    String lastName,
+    String firstNames,
+  ) async {
+    final j = await _server('inscription', {
+      'email': email.trim(),
+      'password': password,
+      'last_name': lastName.trim(),
+      'first_names': firstNames.trim(),
+    });
+    await _useSession(j);
+    return j['session'] != null;
+  }
+
+  @override
+  Future<void> resetPassword(String email) async {
+    await _server('oubli', {'email': email.trim()});
+  }
+
+  /// Google par le navigateur du système (flux PKCE, sans captcha) puis retour par le lien
+  /// com.corabeille.app://login-callback. Téléphone, tablette et Mac ; sur Windows et Linux,
+  /// le retour dans l'application n'est pas encore branché.
+  @override
+  bool get googleAvailable {
+    try {
+      return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    final ok = await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kAuthRedirect,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+    if (!ok) {
+      throw const AuthFailure('Connexion Google impossible pour le moment.');
+    }
+  }
 
   @override
   Future<void> verifyPhoneCode(String phone, String code) async {
@@ -197,8 +321,17 @@ class SupabaseAuthService extends AuthService {
   }
 }
 
+/// Erreur renvoyée par le serveur, déjà rédigée en français lisible.
+class AuthFailure implements Exception {
+  const AuthFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 /// Message lisible d'une erreur de connexion Supabase (en français, traduit à l'affichage).
 String authErrorMessage(Object e) {
+  if (e is AuthFailure) return e.message;
   if (e is AuthException) {
     final m = e.message.toLowerCase();
     if (m.contains('invalid login')) {

@@ -126,3 +126,20 @@ sortie », « écran de bienvenue, d'instruction et guide ».
   maintenant utilisé que si `org.freedesktop.secrets` existe sur le bus ; sinon la session reste
   en mémoire comme prévu par `SecureSessionStorage`.
 - Tests : `test/updates_test.dart`.
+
+## Lot 5 — connexion et création de compte (session A, 08/12/2026) — version 0.7.0
+
+Constat du propriétaire : « captcha protection: request disallowed (no captcha_token found) »
+sur toutes les connexions. Supabase exige Turnstile (navigateur seulement) pour l'envoi de code,
+le mot de passe, l'inscription et le mot de passe oublié. Avec l'accord écrit du propriétaire
+(08/12/2026), ces quatre gestes passent par le serveur : `/api/app/v1/auth/<code|connexion|
+inscription|oubli>` (dépôt du site, `src/lib/app-auth.server.ts`, limites par appareil et par
+numéro ou e-mail). La session revient à l'application, qui la pose avec `setSession`.
+
+- `lib/core/auth.dart` : `sendPhoneCode(signup, nom, prénoms)`, `signUpWithEmail`,
+  `resetPassword`, `signInWithGoogle` (navigateur du système, PKCE, retour
+  `com.corabeille.app://login-callback` — Android, iPhone, Mac ; à déclarer dans Supabase ›
+  Auth › URL Configuration › Redirect URLs).
+- `lib/screens/login_screen.dart` : « J'ai un compte » / « Nouveau compte », Google, téléphone
+  (nom et prénoms à la création), e-mail (mot de passe visible à la demande, mot de passe
+  oublié).

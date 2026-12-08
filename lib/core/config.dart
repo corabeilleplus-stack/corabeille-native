@@ -13,3 +13,7 @@ const String kSupabasePublishableKey = String.fromEnvironment(
 
 /// Fuseau de référence de CORABEILLE (dates affichées), comme le site.
 const String kTimeZone = 'Africa/Porto-Novo';
+
+/// Retour dans l'application après la connexion Google (à déclarer dans Supabase › Auth ›
+/// URL Configuration › Redirect URLs).
+const String kAuthRedirect = 'com.corabeille.app://login-callback';

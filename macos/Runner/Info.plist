@@ -2,6 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.corabeille.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.corabeille.app</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocationUsageDescription</key>
 	<string>CORABEILLE utilise votre position, à votre demande, pour calculer la livraison jusqu'à chez vous.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

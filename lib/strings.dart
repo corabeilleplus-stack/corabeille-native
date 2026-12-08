@@ -490,6 +490,39 @@ class S {
           'Photo, documents, schedule and statistics: arriving in the next app version.',
     },
     'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
+    // Connexion et création de compte (08/12/2026)
+    'changeNumber': {'fr': 'Changer de numéro', 'en': 'Change number'},
+    'passwordRule': {
+      'fr': '8 caractères au moins, avec lettres et chiffres.',
+      'en': 'At least 8 characters, with letters and numbers.',
+    },
+    'showPassword': {'fr': 'Afficher le mot de passe', 'en': 'Show password'},
+    'hidePassword': {'fr': 'Masquer le mot de passe', 'en': 'Hide password'},
+    'createAccount': {'fr': 'Créer un compte', 'en': 'Create an account'},
+    'signupIntro': {
+      'fr': 'Un seul compte pour le site et l\'application.',
+      'en': 'One account for the website and the app.',
+    },
+    'haveAccount': {'fr': "J'ai un compte", 'en': 'I have an account'},
+    'newAccount': {'fr': 'Nouveau compte', 'en': 'New account'},
+    'confirmEmailSent': {
+      'fr':
+          'Compte créé : ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous.',
+      'en':
+          'Account created: open the link received by email to confirm it, then sign in.',
+    },
+    'forgotPassword': {'fr': 'Mot de passe oublié ?', 'en': 'Forgot password?'},
+    'resetSent': {
+      'fr':
+          'Si un compte existe, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.',
+      'en':
+          'If an account exists, a link to choose a new password has just been sent.',
+    },
+    'continueGoogle': {
+      'fr': 'Continuer avec Google',
+      'en': 'Continue with Google',
+    },
+    'or': {'fr': 'ou', 'en': 'or'},
     // Bienvenue et guide (première ouverture ; « Revoir le guide » dans À propos).
     'w1Title': {
       'fr': 'Bienvenue chez CORABEILLE',
