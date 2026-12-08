@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Mise à jour dans l'application : ouvrir l'installateur d'Android (confirmation demandée). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Notifications et position en arrière-plan : demander à Android de ne pas endormir
+         CORABEILLE (Tecno, Infinix, Itel, Xiaomi coupent souvent les applications en veille). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Bulle abeille par-dessus les autres applications (accord du propriétaire, 08/12/2026). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

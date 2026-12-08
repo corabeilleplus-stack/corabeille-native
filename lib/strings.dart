@@ -310,6 +310,8 @@ class S {
     'ordersMemberOnly': {'fr': 'Ce compte est un compte de travail (équipe, livreur, producteur ou terrain) : il ne fait pas d\'achats. Les commandes des clients se gèrent dans votre espace (Espace équipe → Commandes).', 'en': 'This is a work account (team, courier, producer or field): it does not make purchases. Customer orders are handled in your space (Team space → Orders).'},
     'goToMySpace': {'fr': 'Aller à mon espace', 'en': 'Go to my space'},
     'd_permissionsDesktop': {'fr': 'Sur ordinateur, les accès (micro, caméra, position, notifications) se règlent dans les paramètres du système, qui vont s\'ouvrir.', 'en': 'On a computer, access (microphone, camera, location, notifications) is set in the system settings, which will open.'},
+    'notifBattery': {'fr': 'Ne pas endormir CORABEILLE', 'en': 'Do not put CORABEILLE to sleep'},
+    'notifBatteryHelp': {'fr': 'Votre téléphone peut retarder ou bloquer les notifications en veille. Touchez pour autoriser CORABEILLE à fonctionner en arrière-plan.', 'en': 'Your phone may delay or block notifications when idle. Tap to let CORABEILLE run in the background.'},
     'mySpace': {'fr': 'Mon espace', 'en': 'My space'},
     'spaceSoon': {
       'fr': 'Cet espace arrive dans une prochaine version de l\'application.',

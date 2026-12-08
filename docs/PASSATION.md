@@ -377,3 +377,8 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   message clair et « Aller à mon espace ».
 - Ordinateur : « Autorisations de l'appareil » ouvre les paramètres de confidentialité du système
   (Windows `ms-settings:privacy`, Mac Confidentialité, Linux centre de contrôle).
+
+## Lot 20 — veille du téléphone (09/12/2026) — 0.22.0
+
+- Notifications → « Ne pas endormir CORABEILLE » (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) : Tecno, Infinix, Itel, Xiaomi retardent ou bloquent les notifications et la position en veille.
+- Diagnostic serveur (0169) : dernier résultat d'envoi par téléphone dans `native_push_tokens.last_result`.

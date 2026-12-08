@@ -42,6 +42,7 @@ class NotificationsSettingsScreen extends StatefulWidget {
 class _NotificationsSettingsScreenState
     extends State<NotificationsSettingsScreen> with WidgetsBindingObserver {
   PermissionStatus? _perm;
+  bool? _batteryFree;
   bool _sound = true;
   Set<String> _muted = {};
   bool _loaded = false;
@@ -78,6 +79,12 @@ class _NotificationsSettingsScreenState
   Future<void> _refreshPermission() async {
     final p = await _status();
     if (mounted) setState(() => _perm = p);
+    if (pushSupported && widget.permission == null) {
+      try {
+        final b = await Permission.ignoreBatteryOptimizations.isGranted;
+        if (mounted) setState(() => _batteryFree = b);
+      } catch (_) {}
+    }
     if (p.isGranted) await PushService.current?.registerNow();
     if (mounted) setState(() {});
   }
@@ -218,6 +225,20 @@ class _NotificationsSettingsScreenState
                 style: t.bodySmall,
               ),
             ),
+            if (_batteryFree == false)
+              Card(
+                child: ListTile(
+                  key: const Key('notif-battery'),
+                  leading: const Icon(Icons.battery_alert, color: Colors.orange),
+                  title: Text(s.t('notifBattery')),
+                  subtitle: Text(s.t('notifBatteryHelp')),
+                  onTap: () async {
+                    await Permission.ignoreBatteryOptimizations.request();
+                    await _refreshPermission();
+                  },
+                ),
+              ),
+            const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('notif-test'),
               onPressed: _testing ? null : _test,
