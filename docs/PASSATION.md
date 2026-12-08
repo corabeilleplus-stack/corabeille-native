@@ -355,3 +355,13 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Boutique et Commandes acceptent une recherche venue de l'extérieur (`?q=`).
 - Non faisable hors Play Store : actions de l'Assistant Google (« Ok Google, … ») et mises à
   jour installées sans confirmation.
+
+## Lot 18 — notifications visibles, sonores et vibrantes (08/12/2026) — 0.20.0
+
+- Canaux v2 (`corabeille_alertes_v2` importance haute, `corabeille_urgent_v2` maximale,
+  `corabeille_discret_v2` basse) ; les anciens canaux (importance normale : pas de bandeau) sont
+  supprimés au démarrage — un canal Android garde à vie l'importance de sa création.
+- Serveur : priorité FCM « HIGH » pour toutes les alertes (remise immédiate en veille),
+  vibration, son et lumière par défaut, visibilité publique sur l'écran verrouillé.
+- L'allumage de l'écran dépend aussi du réglage du téléphone (« Activer l'écran pour les
+  notifications » / affichage permanent).

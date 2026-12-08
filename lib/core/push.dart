@@ -19,10 +19,13 @@ import '../api.dart';
 import 'auth.dart';
 import 'updates.dart';
 
-/// Canaux Android (mêmes noms que le serveur, src/lib/fcm.server.ts).
-const kChannelNormal = 'corabeille';
-const kChannelUrgent = 'corabeille_urgent';
-const kChannelQuiet = 'corabeille_discret';
+/// Canaux Android (mêmes noms que le serveur, src/lib/fcm.server.ts). v2 (08/12/2026) : un canal
+/// déjà créé garde son importance pour toujours ; les anciens (importance normale, sans
+/// bandeau) sont supprimés et remplacés par ceux-ci (bandeau, son, vibration, écran allumé).
+const kChannelNormal = 'corabeille_alertes_v2';
+const kChannelUrgent = 'corabeille_urgent_v2';
+const kChannelQuiet = 'corabeille_discret_v2';
+const kOldChannels = ['corabeille', 'corabeille_urgent', 'corabeille_discret'];
 
 /// Page de l'application pour une adresse du site reçue avec l'alerte (jamais une page web).
 String routeForServerUrl(String? url) {
@@ -197,14 +200,24 @@ class PushService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     final fr = WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
+    for (final old in kOldChannels) {
+      try {
+        await a?.deleteNotificationChannel(channelId: old);
+      } catch (_) {}
+    }
+    final vibrate = Int64List.fromList([0, 350, 200, 350]);
     await a?.createNotificationChannel(
       AndroidNotificationChannel(
         kChannelNormal,
-        fr ? 'Notifications CORABEILLE' : 'CORABEILLE notifications',
+        fr ? 'Alertes CORABEILLE' : 'CORABEILLE alerts',
         description: fr
-            ? 'Commandes, livraisons, formations et annonces'
-            : 'Orders, deliveries, trainings and announcements',
-        importance: Importance.defaultImportance,
+            ? 'Commandes, livraisons, formations et annonces : bandeau, son et vibration'
+            : 'Orders, deliveries, trainings and announcements: banner, sound and vibration',
+        importance: Importance.high,
+        enableVibration: true,
+        vibrationPattern: vibrate,
+        enableLights: true,
+        ledColor: const Color(0xFFC49A4A),
       ),
     );
     await a?.createNotificationChannel(
@@ -214,7 +227,11 @@ class PushService {
         description: fr
             ? 'Livreur à la porte, urgence abeilles, sécurité du compte'
             : 'Courier at the door, bee emergency, account security',
-        importance: Importance.high,
+        importance: Importance.max,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 500, 200, 500, 200, 500]),
+        enableLights: true,
+        ledColor: const Color(0xFFC49A4A),
       ),
     );
     await a?.createNotificationChannel(
@@ -226,6 +243,7 @@ class PushService {
             : 'When sound is turned off in your settings',
         importance: Importance.low,
         playSound: false,
+        enableVibration: false,
       ),
     );
   }
@@ -299,11 +317,17 @@ class PushService {
                 ? 'Alertes urgentes'
                 : channel == kChannelQuiet
                 ? 'Notifications sans son'
-                : 'Notifications CORABEILLE',
+                : 'Alertes CORABEILLE',
             icon: 'ic_stat_bee',
             color: const Color(0xFFC49A4A),
-            importance: urgent ? Importance.high : Importance.defaultImportance,
-            priority: urgent ? Priority.high : Priority.defaultPriority,
+            importance: channel == kChannelQuiet
+                ? Importance.low
+                : urgent
+                ? Importance.max
+                : Importance.high,
+            priority: channel == kChannelQuiet ? Priority.low : Priority.high,
+            visibility: NotificationVisibility.public,
+            category: urgent ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.message,
             styleInformation: BigTextStyleInformation(n.body ?? ''),
           ),
         ),
@@ -326,9 +350,11 @@ class PushService {
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           kChannelNormal,
-          'Notifications CORABEILLE',
+          'Alertes CORABEILLE',
           icon: 'ic_stat_bee',
           color: Color(0xFFC49A4A),
+          importance: Importance.high,
+          priority: Priority.high,
         ),
       ),
       payload: url,

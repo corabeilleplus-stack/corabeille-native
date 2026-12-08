@@ -85,8 +85,8 @@
                 android:resource="@xml/maj_paths" />
         </provider>
         <!-- Notifications Firebase reçues application fermée : abeille, or de la charte, canal
-             par défaut (l'application crée les canaux « corabeille », « corabeille_urgent »,
-             « corabeille_discret »). -->
+             par défaut (l'application crée les canaux « corabeille_alertes_v2 »,
+             « corabeille_urgent_v2 », « corabeille_discret_v2 »). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_bee" />
@@ -95,7 +95,7 @@
             android:resource="@color/notification_gold" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="corabeille" />
+            android:value="corabeille_alertes_v2" />
         <!-- Aucune mesure d'audience (pas de Google Analytics, décision du propriétaire). -->
         <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
