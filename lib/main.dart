@@ -13,6 +13,7 @@ import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/display.dart';
 import 'core/messages.dart';
+import 'core/profile.dart';
 import 'core/push.dart';
 import 'core/shortcuts.dart';
 import 'core/updates.dart';
@@ -28,7 +29,9 @@ import 'screens/detail_screen.dart';
 import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
+import 'screens/staff_space.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/work_spaces.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'ui/common.dart';
@@ -94,8 +97,30 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   PushService? _push;
 
   void _openRoute(String route) {
+    // Ouverture par un raccourci, un lien ou une notification : elle passe avant l'accueil du profil.
+    _openedFromOutside = true;
     const tabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
     tabs.contains(route) ? _router.go(route) : _router.push(route);
+  }
+
+  bool _openedFromOutside = false;
+
+  /// Accueil selon le profil (comme homeFor du site) : à l'ouverture de l'application et à chaque
+  /// connexion, la personne arrive dans son espace (équipe, livreur, producteur, terrain) ;
+  /// un membre reste sur le Fil. Jamais au milieu d'un achat, ni par-dessus une page ouverte
+  /// par un raccourci ou une notification.
+  Future<void> _landOnProfileHome({required bool atStart}) async {
+    try {
+      final me = await widget.api.me();
+      final home = homeRouteFor(me);
+      if (home == '/fil' || !mounted) return;
+      final at = _router.routerDelegate.currentConfiguration.uri.path;
+      if (at == home) return;
+      if (atStart ? _openedFromOutside : !kLandingFrom.contains(at)) return;
+      _router.push(home);
+    } catch (_) {
+      // Pas de réseau ou compte de l'équipe en attente de vérification : on reste sur place.
+    }
   }
 
   /// À la connexion, un livreur arrive directement dans son espace (comme sur le site).
@@ -106,15 +131,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     _wasSignedIn = now;
     if (!justIn) return;
     unawaited(_syncDisplay());
-    // Seulement après une connexion depuis « Moi » (pas au milieu d'une commande).
-    final at = _router.routerDelegate.currentConfiguration.uri.path;
-    if (at != '/moi') return;
-    try {
-      final me = await widget.api.me();
-      if (me.role == 'courier' && me.spaces.contains('livreur')) {
-        _router.push('/livreur');
-      }
-    } catch (_) {}
+    await _landOnProfileHome(atStart: false);
   }
 
   /// Réglages d'affichage : le plus récent entre l'appareil et le compte gagne ; ensuite chaque
@@ -150,7 +167,12 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     _wasSignedIn = widget.auth.signedIn;
     widget.auth.addListener(_onAuth);
     _display.onUserChange = (p) => unawaited(_pushDisplay(p));
-    if (_wasSignedIn) unawaited(_syncDisplay());
+    if (_wasSignedIn) {
+      unawaited(_syncDisplay());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_landOnProfileHome(atStart: true)),
+      );
+    }
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
     }
@@ -308,6 +330,9 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/affichage', builder: (_, _) => const DisplayScreen()),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
+    GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
+    GoRoute(path: '/producteur', builder: (_, _) => const ProducerSpace()),
+    GoRoute(path: '/terrain', builder: (_, _) => const FieldSpace()),
     GoRoute(path: '/urgence', builder: (_, _) => const BeeAlertScreen()),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),

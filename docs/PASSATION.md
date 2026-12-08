@@ -255,3 +255,24 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   `FIREBASE_SERVICE_ACCOUNT` à poser par le propriétaire.
 - Tests : `test/push_test.dart` (5 cas) ; APK construite localement avec une configuration
   factice (module Gradle appliqué).
+
+## Lot 12 — accueil selon le profil (session A, 08/12/2026) — version 0.14.0
+
+- Demande du propriétaire : « que le système reconnaisse le profil et ouvre directement son
+  interface adaptée, comme sur le site et l'application web ».
+- `lib/core/profile.dart` : `homeRouteFor` = même règle que `homeFor` du site
+  (équipe → `/equipe`, livreur → `/livreur`, producteur → `/producteur`, terrain → `/terrain`,
+  membre → Fil). À l'ouverture (déjà connecté) et à chaque connexion depuis le Fil ou « Moi »,
+  la personne arrive dans son espace ; jamais au milieu d'un achat ni par-dessus une page ouverte
+  par un raccourci ou une notification.
+- `lib/screens/staff_space.dart` : accueil de l'équipe, rôle par rôle, avec les vraies données du
+  serveur (pont) : « À faire » (`dashboardTodo`), « Mes tâches » (`myTasks`), chiffres des 7 jours
+  (`dashboardPulse`) ; blocage de sécurité de l'équipe (423) expliqué, avec la vérification sur le
+  site. Chaque ligne ouvre sa page du back-office sur corabeille.com en attendant les écrans natifs.
+- `lib/screens/work_spaces.dart` : accueils producteur (`producerHome`) et terrain (`fieldHome`).
+- Limite connue : les comptes d'administration « gestion » (clé d'accès + code à 6 chiffres, sans
+  e-mail ni mot de passe) ne peuvent pas encore se connecter dans l'application native ; prochaine
+  étape : connexion par la liaison de la gestion (`gestionLinkCreate` / `gestionLinkPoll`), validée
+  dans le navigateur du même téléphone.
+- Tests : `test/profile_test.dart` (6 cas) ; `courier_test` adapté (le livreur arrive directement
+  dans son espace).

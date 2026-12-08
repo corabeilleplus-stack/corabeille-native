@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/main.dart';
+import 'package:corabeille/screens/courier_space.dart';
 import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -91,10 +92,8 @@ void main() {
       final api = courierServer(calls)..useToken(auth.token);
       await tester.pumpWidget(CorabeilleApp(api: api, auth: auth));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Moi'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Livreur'));
-      await tester.pumpAndSettle();
+      // Livreur déjà connecté : l'application s'ouvre directement sur son espace.
+      expect(find.byType(CourierSpace), findsOneWidget);
       expect(
         find.textContaining('utilisez l\'application sur votre téléphone'),
         findsOneWidget,

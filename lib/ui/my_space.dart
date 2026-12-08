@@ -1,23 +1,22 @@
 // Espace personnalisé (propriétaire, 08/12/2026 : « qu'une personne connectée ait directement son
 // interface, ses pages et ses accès selon son profil, comme sur le site »). En haut du Fil : salut
 // par le prénom, raccourcis de la personne (commandes, panier, compte) et ses espaces selon ses
-// rôles (livreur dans l'application ; producteur, terrain et équipe sur corabeille.com en
-// attendant leurs écrans natifs). Un livreur arrive directement dans son espace à la connexion.
+// rôles, chacun avec son accueil dans l'application (équipe, livreur, producteur, terrain).
+// À l'ouverture et à la connexion, chacun arrive directement dans son espace (core/profile.dart).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../api.dart' show kServer;
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'common.dart';
 
-/// Pages du site pour les espaces pas encore natifs.
-const kWebSpaces = {
+/// Accueil de chaque espace dans l'application.
+const kNativeSpaces = {
+  'livreur': '/livreur',
   'producteur': '/producteur',
   'terrain': '/terrain',
-  'equipe': '/admin',
+  'equipe': '/equipe',
 };
 
 String firstName(String? full) {
@@ -128,16 +127,7 @@ class _MySpaceCardState extends State<MySpaceCard> {
 }
 
 Future<void> _openSpace(BuildContext context, String sp) async {
-  if (sp == 'livreur') {
-    context.push('/livreur');
-    return;
-  }
-  final path = kWebSpaces[sp];
-  if (path == null) return;
-  try {
-    await launchUrl(
-      Uri.parse('$kServer$path'),
-      mode: LaunchMode.externalApplication,
-    );
-  } catch (_) {}
+  // Chaque espace a son accueil dans l'application (équipe, livreur, producteur, terrain).
+  final route = kNativeSpaces[sp];
+  if (route != null) context.push(route);
 }
