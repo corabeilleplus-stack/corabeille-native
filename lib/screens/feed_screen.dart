@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/my_space.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -68,6 +69,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(s.t('tagline')),
                 ),
+                const MySpaceCard(),
                 if (sc.isEmpty) EmptyState(s.t('emptyFeed')),
                 _Section(s.t('products'), sc.products),
                 _Section(s.t('events'), sc.events),

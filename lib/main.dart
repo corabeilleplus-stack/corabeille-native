@@ -80,8 +80,27 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     tabs.contains(route) ? _router.go(route) : _router.push(route);
   }
 
+  /// À la connexion, un livreur arrive directement dans son espace (comme sur le site).
+  bool _wasSignedIn = false;
+  Future<void> _onAuth() async {
+    final now = widget.auth.signedIn;
+    final justIn = now && !_wasSignedIn;
+    _wasSignedIn = now;
+    if (!justIn) return;
+    // Seulement après une connexion depuis « Moi » (pas au milieu d'une commande).
+    final at = _router.routerDelegate.currentConfiguration.uri.path;
+    if (at != '/moi') return;
+    try {
+      final me = await widget.api.me();
+      if (me.role == 'courier' && me.spaces.contains('livreur')) {
+        _router.push('/livreur');
+      }
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
+    widget.auth.removeListener(_onAuth);
     _shortcuts?.dispose();
     super.dispose();
   }
@@ -89,6 +108,8 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   @override
   void initState() {
     super.initState();
+    _wasSignedIn = widget.auth.signedIn;
+    widget.auth.addListener(_onAuth);
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();
     }

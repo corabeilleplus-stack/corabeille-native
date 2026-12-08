@@ -6,9 +6,10 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/auth.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/main.dart';
+import 'package:corabeille/screens/courier_space.dart';
 import 'package:flutter/widgets.dart' show Key, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show BackButton, TextField;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -162,6 +163,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '123456');
     await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
     await tester.tap(find.byKey(const Key('login-phone-go')));
+    await tester.pumpAndSettle();
+    // Un livreur arrive directement dans son espace ; le retour mène à son compte.
+    expect(find.byType(CourierSpace), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
     expect(find.text('Livreur'), findsOneWidget);

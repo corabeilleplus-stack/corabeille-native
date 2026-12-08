@@ -490,6 +490,9 @@ class S {
           'Photo, documents, schedule and statistics: arriving in the next app version.',
     },
     'openSpace': {'fr': 'Ouvrir', 'en': 'Open'},
+    'myCart': {'fr': 'Mon panier', 'en': 'My cart'},
+    'myAccount': {'fr': 'Mon compte', 'en': 'My account'},
+    'helloName': {'fr': 'Bonjour {name} 👋', 'en': 'Hello {name} 👋'},
     // Autorisations (guide d'ouverture, 08/12/2026)
     'p_title': {
       'fr': 'Votre appareil, au service de CORABEILLE',

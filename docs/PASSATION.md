@@ -174,3 +174,16 @@ La 0.8.0 n'a pas été publiée : `permission_handler` exige `compileSdk = 37` (
 - `res/drawable/ic_stat_bee.xml` : abeille en silhouette pour les notifications (position en
   arrière-plan du livreur) et la tuile ; à reprendre pour les notifications FCM.
 - Compilation Linux : `libx11-dev libxi-dev` en plus.
+
+## Lot 8 — Google natif et espace personnalisé (session A, 08/12/2026) — version 0.10.0
+
+- Google sur Android : sélecteur de compte du téléphone (`google_sign_in` 7, module ajouté),
+  jeton d'identité avec nonce, `signInWithIdToken` (Supabase n'exige pas de captcha pour ce
+  geste). Plus d'adresse Supabase affichée ni de retour par le navigateur. Client Android créé
+  par le propriétaire chez Google (paquet `com.corabeille.app`, SHA-1 de la clé officielle) ;
+  client Web : `kGoogleWebClientId` (`lib/core/config.dart`, identifiant public). iPhone et Mac :
+  encore par le navigateur (client iOS à créer avec le compte Apple).
+- `lib/ui/my_space.dart` : en haut du Fil pour une personne connectée, « Bonjour <prénom> »,
+  Mes commandes, Mon panier, Mon compte et ses espaces (livreur dans l'application ;
+  producteur, terrain, équipe ouverts sur corabeille.com en attendant leurs écrans natifs). Un
+  livreur qui se connecte depuis « Moi » arrive directement dans son espace.

@@ -5,8 +5,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'dart:math' show Random;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -256,6 +259,7 @@ class SupabaseAuthService extends AuthService {
 
   @override
   Future<void> signInWithGoogle() async {
+    if (Platform.isAndroid) return _googleNativeSignIn(_client);
     final ok = await _client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: kAuthRedirect,
@@ -320,6 +324,47 @@ class SupabaseAuthService extends AuthService {
     super.dispose();
   }
 }
+
+/// Google sur Android : sélecteur de compte du téléphone (affiche « CORABEILLE », sans page web
+/// ni adresse Supabase), puis jeton d'identité vérifié par Supabase. Un nonce aléatoire lie le
+/// jeton à cette demande.
+/// (Google ne prend le nonce qu'à l'initialisation, faite une fois par lancement.)
+String? _googleNonce;
+
+Future<void> _googleNativeSignIn(SupabaseClient client) async {
+  final g = GoogleSignIn.instance;
+  if (_googleNonce == null) {
+    final raw = base64Url.encode(
+      List<int>.generate(32, (_) => _rng.nextInt(256)),
+    );
+    await g.initialize(
+      serverClientId: kGoogleWebClientId,
+      nonce: sha256.convert(utf8.encode(raw)).toString(),
+    );
+    _googleNonce = raw;
+  }
+  final raw = _googleNonce!;
+  GoogleSignInAccount account;
+  try {
+    account = await g.authenticate();
+  } on GoogleSignInException catch (e) {
+    if (e.code == GoogleSignInExceptionCode.canceled) {
+      throw const AuthFailure('Connexion Google annulée.');
+    }
+    throw const AuthFailure('Connexion Google impossible pour le moment.');
+  }
+  final idToken = account.authentication.idToken;
+  if (idToken == null) {
+    throw const AuthFailure('Connexion Google impossible pour le moment.');
+  }
+  await client.auth.signInWithIdToken(
+    provider: OAuthProvider.google,
+    idToken: idToken,
+    nonce: raw,
+  );
+}
+
+final _rng = Random.secure();
 
 /// Erreur renvoyée par le serveur, déjà rédigée en français lisible.
 class AuthFailure implements Exception {

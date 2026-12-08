@@ -17,3 +17,8 @@ const String kTimeZone = 'Africa/Porto-Novo';
 /// Retour dans l'application après la connexion Google (à déclarer dans Supabase › Auth ›
 /// URL Configuration › Redirect URLs).
 const String kAuthRedirect = 'com.corabeille.app://login-callback';
+
+/// Client OAuth « Application Web » de Google (celui de Supabase) : l'application native le
+/// donne à Google pour recevoir un jeton d'identité que Supabase accepte. Identifiant public.
+const String kGoogleWebClientId =
+    '1001745576281-1e4dljggh2v6kg451r01429gagl46kng.apps.googleusercontent.com';
