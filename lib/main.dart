@@ -179,6 +179,14 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     if (widget.notifications && pushSupported) {
       _push = PushService(api: widget.api, auth: widget.auth, open: _openRoute);
       unawaited(_push!.start());
+      // Nouvelle version publiée : notification du téléphone (une fois par version).
+      final s = S(deviceIsFrench() ? 'fr' : 'en');
+      widget.updates?.onNewVersion = (v) => unawaited(
+        _push!.showNotice(
+          s.t('updateNoticeTitle'),
+          s.t('updateNoticeBody', {'v': v}),
+        ),
+      );
     }
     // Messages du serveur en anglais pour un appareil réglé en anglais (même table que le site).
     final lang = WidgetsBinding.instance.platformDispatcher.locale.languageCode;

@@ -25,28 +25,45 @@ class UpdateBanner extends StatelessWidget {
               const Icon(Icons.system_update, color: Brand.black),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  s.t('updateAvailable', {'v': u.available!.version}),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Brand.black,
-                    fontWeight: FontWeight.w600,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _label(s, u),
+                      key: const Key('update-label'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: Brand.black,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (u.busy) ...[
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(
+                        value: u.progress,
+                        color: Brand.black,
+                        backgroundColor: Brand.wax,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (!u.busy)
+                TextButton(
+                  onPressed: u.dismiss,
+                  style: TextButton.styleFrom(foregroundColor: Brand.black),
+                  child: Text(s.t('later')),
+                ),
+              if (!u.busy)
+                FilledButton(
+                  key: const Key('update-now'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Brand.black,
+                    foregroundColor: Brand.wax,
                   ),
+                  onPressed: () => runUpdate(context, u),
+                  child: Text(s.t('updateNow')),
                 ),
-              ),
-              TextButton(
-                onPressed: u.dismiss,
-                style: TextButton.styleFrom(foregroundColor: Brand.black),
-                child: Text(s.t('later')),
-              ),
-              FilledButton(
-                key: const Key('update-now'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Brand.black,
-                  foregroundColor: Brand.wax,
-                ),
-                onPressed: () => runUpdate(context, u),
-                child: Text(s.t('updateNow')),
-              ),
             ],
           ),
         ),
@@ -55,10 +72,27 @@ class UpdateBanner extends StatelessWidget {
   }
 }
 
+String _label(S s, Updates u) => switch (u.phase) {
+  UpdatePhase.downloading => s.t('updateDownloading', {
+    'p': u.progress == null ? '…' : '${(u.progress! * 100).round()} %',
+  }),
+  UpdatePhase.verifying => s.t('updateVerifying'),
+  UpdatePhase.needPermission => s.t('updatePermission'),
+  UpdatePhase.ready => s.t('updateReady'),
+  UpdatePhase.failed => s.t('updateInstallFailed'),
+  UpdatePhase.idle => s.t('updateAvailable', {'v': u.available!.version}),
+};
+
 Future<void> runUpdate(BuildContext context, Updates u) async {
   final s = S.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final ok = await u.install();
+  if (u.platform == 'android') {
+    if (!ok) {
+      messenger?.showSnackBar(SnackBar(content: Text(s.t('updateInstallFailed'))));
+    }
+    return;
+  }
   messenger?.showSnackBar(
     SnackBar(content: Text(s.t(ok ? 'updateHint' : 'updateOpenFailed'))),
   );

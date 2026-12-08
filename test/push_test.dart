@@ -28,11 +28,11 @@ class FakeTransport implements PushTransport {
   @override
   Future<void> requestPermission() async => permissions++;
   @override
-  Future<void> register() async => scheduleMicrotask(() => _reg.add(nextToken));
+  Future<String?> token() async => nextToken;
   @override
-  Stream<String> get registered => _reg.stream;
+  Stream<String> get tokenRefresh => _reg.stream;
   @override
-  Future<void> unregister() async => unregistered++;
+  Future<void> deleteToken() async => unregistered++;
   @override
   Stream<RemoteMessage> get foreground => _fg.stream;
   @override

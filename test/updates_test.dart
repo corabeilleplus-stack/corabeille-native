@@ -1,8 +1,10 @@
 // Mises à jour et guide de bienvenue (propriétaire, 04/12/2026).
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:corabeille/api.dart';
+import 'package:crypto/crypto.dart';
 import 'package:corabeille/core/updates.dart';
 import 'package:corabeille/core/welcome.dart';
 import 'package:corabeille/main.dart';
@@ -44,6 +46,44 @@ Api serverWith({String latest = '0.7.0', bool up = true}) => Api(
   }),
 );
 
+class FakeInstaller implements ApkInstaller {
+  FakeInstaller(this.dir);
+  final String dir;
+  bool ok = false;
+  int settingOpened = 0;
+  String? installed;
+  @override
+  Future<String> folder() async => dir;
+  @override
+  Future<bool> allowed() async => ok;
+  @override
+  Future<void> openSetting() async => settingOpened++;
+  @override
+  Future<void> install(String path) async => installed = path;
+}
+
+Api apkServer(List<int> apk, String sum) => Api(
+  base: 'https://exemple.test',
+  client: MockClient((req) async {
+    if (req.url.path == '/api/application/android') {
+      return http.Response.bytes(apk, 200);
+    }
+    return http.Response(
+      jsonEncode({
+        'ready': true,
+        'release': {
+          'version': '0.7.0',
+          'files': [
+            {'platform': 'android', 'url': '/api/application/android', 'sha256': sum},
+          ],
+        },
+      }),
+      200,
+      headers: _json,
+    );
+  }),
+);
+
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized()
@@ -60,13 +100,13 @@ void main() {
   });
 
   test(
-    'nouvelle version : proposée, puis téléchargée par le lien officiel',
+    'ordinateur : nouvelle version proposée, puis téléchargée par le lien officiel',
     () async {
       Uri? opened;
       final u = Updates(
         serverWith(latest: '0.7.0'),
         current: '0.6.0',
-        platform: 'android',
+        platform: 'windows',
         opener: (uri) async {
           opened = uri;
           return true;
@@ -75,11 +115,55 @@ void main() {
       expect(await u.check(), isTrue);
       expect(u.showBanner, isTrue);
       expect(await u.install(), isTrue);
-      expect(opened.toString(), 'https://exemple.test/api/application/android');
+      expect(opened.toString(), 'https://exemple.test/api/application/windows');
       u.dismiss();
       expect(u.showBanner, isFalse);
     },
   );
+
+  test('Android : téléchargée dans l\'application, vérifiée, installateur ouvert', () async {
+    final apk = utf8.encode('fichier-apk-officiel');
+    final sum = sha256.convert(apk).toString();
+    final dir = Directory.systemTemp.createTempSync('maj');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final inst = FakeInstaller(dir.path);
+    final notified = <String>[];
+    final u = Updates(
+      apkServer(apk, sum),
+      current: '0.6.0',
+      platform: 'android',
+      installer: inst,
+    )..onNewVersion = notified.add;
+    expect(await u.check(), isTrue);
+    await u.check();
+    expect(notified, ['0.7.0']); // une seule notification par version
+    // Autorisation d'installer absente : le réglage d'Android s'ouvre d'abord.
+    expect(await u.install(), isTrue);
+    expect(u.phase, UpdatePhase.needPermission);
+    expect(inst.settingOpened, 1);
+    inst.ok = true;
+    expect(await u.install(), isTrue);
+    expect(u.phase, UpdatePhase.ready);
+    expect(inst.installed, '${dir.path}/CORABEILLE-0.7.0.apk');
+    expect(File(inst.installed!).readAsBytesSync(), apk);
+  });
+
+  test('Android : fichier différent de celui publié → jamais installé', () async {
+    final dir = Directory.systemTemp.createTempSync('maj');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final inst = FakeInstaller(dir.path)..ok = true;
+    final u = Updates(
+      apkServer(utf8.encode('fichier-modifie'), 'a' * 64),
+      current: '0.6.0',
+      platform: 'android',
+      installer: inst,
+    );
+    await u.check();
+    expect(await u.install(), isFalse);
+    expect(u.phase, UpdatePhase.failed);
+    expect(inst.installed, isNull);
+    expect(File('${dir.path}/CORABEILLE-0.7.0.apk').existsSync(), isFalse);
+  });
 
   test('déjà à jour, ou plateforme sans fichier : rien', () async {
     expect(

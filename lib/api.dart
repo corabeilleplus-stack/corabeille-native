@@ -1,6 +1,7 @@
 // Accès au serveur CORABEILLE. L'application native n'affiche aucune page web du site : elle
 // n'appelle que les API publiques du serveur (règle des trois versions, 27/11/2026).
 import 'dart:convert';
+import 'dart:io' show File;
 
 import 'package:http/http.dart' as http;
 
@@ -181,6 +182,28 @@ class Api {
     await _getAuth('/api/app/v1/commandes/${Uri.encodeComponent(id)}'),
   );
 
+  /// Téléchargement d'un fichier vers [path], avec l'avancement (octets reçus, total ou null).
+  Future<void> download(
+    Uri url,
+    String path, {
+    void Function(int got, int? total)? onProgress,
+  }) async {
+    final req = http.Request('GET', url)..headers['user-agent'] = kUserAgent;
+    final res = await _client.send(req).timeout(const Duration(seconds: 30));
+    if (res.statusCode != 200) throw ApiError(res.statusCode);
+    final sink = File(path).openWrite();
+    var got = 0;
+    try {
+      await for (final chunk in res.stream.timeout(const Duration(seconds: 60))) {
+        sink.add(chunk);
+        got += chunk.length;
+        onProgress?.call(got, res.contentLength);
+      }
+    } finally {
+      await sink.close();
+    }
+  }
+
   /// Pont : la même fonction serveur que l'écran du site, avec les mêmes règles.
   Future<dynamic> fn(
     String name, [
@@ -292,20 +315,28 @@ class Api {
 
 /// Dernière version publiée de l'application native (`/api/application`).
 class AppRelease {
-  AppRelease({required this.version, required this.files});
+  AppRelease({required this.version, required this.files, this.sha256 = const {}});
   final String version;
   final Map<String, String> files; // plateforme → adresse de téléchargement
+
+  /// Empreinte SHA-256 publiée de chaque fichier (vérifiée avant l'installation).
+  final Map<String, String> sha256;
 
   static AppRelease? fromJson(Map<String, dynamic> j) {
     final r = j['release'];
     if (r is! Map) return null;
     final files = <String, String>{};
+    final sums = <String, String>{};
     for (final f in (r['files'] as List? ?? const [])) {
       if (f is! Map) continue;
       final p = '${f['platform'] ?? ''}';
-      if (p.isNotEmpty && !files.containsKey(p)) files[p] = '${f['url'] ?? ''}';
+      if (p.isNotEmpty && !files.containsKey(p)) {
+        files[p] = '${f['url'] ?? ''}';
+        final h = '${f['sha256'] ?? ''}'.toLowerCase();
+        if (RegExp(r'^[0-9a-f]{64}$').hasMatch(h)) sums[p] = h;
+      }
     }
-    return AppRelease(version: '${r['version'] ?? ''}', files: files);
+    return AppRelease(version: '${r['version'] ?? ''}', files: files, sha256: sums);
   }
 }
 

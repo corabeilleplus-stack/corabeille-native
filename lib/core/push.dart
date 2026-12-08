@@ -59,12 +59,14 @@ abstract class PushTransport {
   Future<bool> init();
   Future<void> requestPermission();
 
-  /// Demande un jeton ; il arrive par [registered] (et à chaque renouvellement).
-  Future<void> register();
-  Stream<String> get registered;
+  /// Jeton d'envoi de ce téléphone (jeton FCM, celui que le serveur utilise), ou null.
+  Future<String?> token();
+
+  /// Nouveau jeton quand Firebase le renouvelle.
+  Stream<String> get tokenRefresh;
 
   /// Détruit le jeton chez Firebase (déconnexion).
-  Future<void> unregister();
+  Future<void> deleteToken();
 
   /// Alertes reçues pendant que l'application est ouverte (titre, texte, données).
   Stream<RemoteMessage> get foreground;
@@ -93,12 +95,19 @@ class FirebasePushTransport implements PushTransport {
     await _m.requestPermission();
   }
 
+  // getToken / onTokenRefresh / deleteToken : marqués « dépréciés » par firebase_messaging 17
+  // au profit de register() / onRegistered, qui rendent un identifiant d'INSTALLATION (FID) et
+  // non le jeton d'envoi : l'API HTTP v1 du serveur a besoin du jeton FCM (corrigé le 08/12/2026,
+  // aucun téléphone ne s'inscrivait).
   @override
-  Future<void> register() => _m.register();
+  // ignore: deprecated_member_use
+  Future<String?> token() => _m.getToken();
   @override
-  Stream<String> get registered => _m.onRegistered;
+  // ignore: deprecated_member_use
+  Stream<String> get tokenRefresh => _m.onTokenRefresh;
   @override
-  Future<void> unregister() => _m.unregister();
+  // ignore: deprecated_member_use
+  Future<void> deleteToken() => _m.deleteToken();
   @override
   Stream<RemoteMessage> get foreground => FirebaseMessaging.onMessage;
   @override
@@ -144,21 +153,23 @@ class PushService {
   bool _ready = false;
   bool _signedIn = false;
   String? _registered;
-  String? _known;
 
   /// Dernier jeton envoyé au serveur (pour les essais).
   String? get registered => _registered;
 
+  final _localReady = Completer<void>();
+
   Future<void> start() async {
+    // Notifications locales d'abord : elles servent aussi sans Firebase (nouvelle version).
+    if (showLocal) {
+      try {
+        await _initLocal();
+        _localReady.complete();
+      } catch (_) {}
+    }
     if (!await transport.init()) return;
     _ready = true;
-    if (showLocal) await _initLocal();
-    _subs.add(
-      transport.registered.listen((t) {
-        _known = t;
-        unawaited(_register(t));
-      }),
-    );
+    _subs.add(transport.tokenRefresh.listen((t) => unawaited(_register(t))));
     _subs.add(transport.foreground.listen(_onForeground));
     _subs.add(transport.opened.listen(_onOpened));
     final first = await transport.initial();
@@ -222,9 +233,8 @@ class PushService {
   Future<void> _enable() async {
     try {
       await transport.requestPermission();
-      final t = _known;
+      final t = await transport.token();
       if (t != null) await _register(t);
-      await transport.register();
     } catch (e) {
       debugPrint('[notifications] jeton indisponible : $e');
     }
@@ -235,10 +245,9 @@ class PushService {
   Future<void> _disable() async {
     final t = _registered;
     _registered = null;
-    _known = null;
     if (t == null) return;
     try {
-      await transport.unregister();
+      await transport.deleteToken();
     } catch (_) {}
   }
 
@@ -297,6 +306,27 @@ class PushService {
   }
 
   void _onOpened(RemoteMessage m) => open(routeForServerUrl(m.data['url']));
+
+  /// Notification de l'application elle-même (ex. nouvelle version disponible).
+  Future<void> showNotice(String title, String body, {String url = '/fil'}) async {
+    if (!showLocal) return;
+    await _localReady.future.timeout(const Duration(seconds: 10), onTimeout: () {});
+    if (!_localReady.isCompleted) return;
+    await _local.show(
+      id: title.hashCode & 0x7fffffff,
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          kChannelNormal,
+          'Notifications CORABEILLE',
+          icon: 'ic_stat_bee',
+          color: Color(0xFFC49A4A),
+        ),
+      ),
+      payload: url,
+    );
+  }
 
   void dispose() {
     auth.removeListener(_onAuth);

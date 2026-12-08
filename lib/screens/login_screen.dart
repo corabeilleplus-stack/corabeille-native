@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'team_login.dart';
+import '../ui/resend_code.dart';
 import '../core/auth.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -118,6 +119,19 @@ class _LoginViewState extends State<LoginView> {
               labelText: s.t('code'),
               helperText: s.t('codeSent'),
             ),
+          ),
+          ResendCode(
+            onResend: () async {
+              await _run(
+                () => auth.sendPhoneCode(
+                  phone,
+                  signup: _signup,
+                  lastName: _lastName.text,
+                  firstNames: _firstNames.text,
+                ),
+              );
+              return _error == null;
+            },
           ),
           Align(
             alignment: Alignment.centerLeft,

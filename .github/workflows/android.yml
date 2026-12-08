@@ -211,6 +211,9 @@ jobs:
     needs: version
     runs-on: macos-latest
     timeout-minutes: 40
+    # Facultatif (08/12/2026) : GitHub ne fournit pas toujours de machine Mac ; Android, Windows et
+    # Linux sont publiés même sans la version Mac.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -242,7 +245,10 @@ jobs:
 
   publish:
     needs: [version, android, windows, linux, macos]
-    if: github.ref == 'refs/heads/main' && needs.android.outputs.official == 'true'
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      needs.android.result == 'success' && needs.android.outputs.official == 'true' &&
+      needs.windows.result == 'success' && needs.linux.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -251,7 +257,11 @@ jobs:
       - name: Rassembler et calculer les empreintes
         run: |
           mkdir -p dist
-          find all/android all/windows all/linux all/macos -type f -exec cp {} dist/ \;
+          for d in android windows linux macos; do
+            [ -d "all/$d" ] && find "all/$d" -type f -exec cp {} dist/ \;
+          done
+          [ -d all/macos ] || echo "::warning::Version Mac absente de cette publication."
+          ls dist/*.apk > /dev/null
           rm -f dist/*-TEST.*
           (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Version déjà publiée ?

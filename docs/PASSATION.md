@@ -291,3 +291,22 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - L'application se présente au serveur (`CORABEILLE-App/<version> (<système>)`) : la gestion
   affiche « Téléphone Android · application CORABEILLE ».
 - Tests : `test/team_login_test.dart` (3 cas).
+
+## Lot 14 — publication, notifications, renvoi du code, mise à jour intégrée (08/12/2026) — 0.16.0
+
+- **Publication bloquée depuis 0.13.0** : GitHub ne fournissait plus de machine Mac (« job not
+  acquired ») et la publication attendait le Mac. La tâche Mac est désormais facultative
+  (`continue-on-error`) ; Android, Windows et Linux sont publiés sans elle.
+- **Aucun téléphone inscrit aux notifications** (0 jeton en base) : `register()` / `onRegistered`
+  de firebase_messaging 17 rendent un identifiant d'installation (FID), pas le jeton d'envoi FCM.
+  Retour à `getToken` / `onTokenRefresh` / `deleteToken` (marqués dépréciés, mais seuls valables
+  pour l'API HTTP v1).
+- **« Renvoyer le code »** (`lib/ui/resend_code.dart`) : 60 s d'attente puis renvoi, à la
+  connexion par téléphone et à l'ajout du numéro (compte à compléter) ; rappel que le code
+  arrive par WhatsApp.
+- **Mise à jour dans l'application (Android)** : téléchargement dans l'application avec
+  avancement, empreinte SHA-256 comparée à celle publiée (fichier refusé sinon), puis
+  installateur d'Android (canal `corabeille/maj` dans `MainActivity.kt`, FileProvider
+  `${applicationId}.maj` limité au dossier `cache/maj`, permission `REQUEST_INSTALL_PACKAGES`).
+  Android demande toujours « Installer » : une installation silencieuse n'est possible que par le
+  Play Store. Notification du téléphone à chaque nouvelle version (une fois par version).

@@ -3,6 +3,7 @@
 // accountName, accountSendCode + accountPhoneConfirm, accountPlace.
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/resend_code.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -96,7 +97,7 @@ class _CompleteAccountState extends State<CompleteAccount> {
           decoration: InputDecoration(labelText: s.t('phone')),
           onChanged: (_) => setState(() {}),
         ),
-        if (_codeSent)
+        if (_codeSent) ...[
           TextField(
             controller: _code,
             keyboardType: TextInputType.number,
@@ -107,6 +108,26 @@ class _CompleteAccountState extends State<CompleteAccount> {
               helperText: s.t('codeSent'),
             ),
           ),
+          ResendCode(
+            onResend: () async {
+              await _run(
+                () => api.fn('accountSendCode', {
+                  'purpose': 'phone_new',
+                  'target': phone,
+                }),
+                done: false,
+              );
+              return _error == null;
+            },
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _busy ? null : () => setState(() => _codeSent = false),
+              child: Text(s.t('changeNumber')),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy || phone.length < 9
