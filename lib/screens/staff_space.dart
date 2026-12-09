@@ -8,6 +8,7 @@ import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
 import 'staff_finance.dart' show kFinanceRoles;
 import 'staff_formations.dart' show kFormationRoles;
+import 'staff_entry.dart' show kEntryRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -193,7 +194,8 @@ class _StaffBody extends StatelessWidget {
             kPreparationRoles.contains(data.me.role) ||
             kStockRoles.contains(data.me.role) ||
             kFinanceRoles.contains(data.me.role) ||
-            kFormationRoles.contains(data.me.role)) ...[
+            kFormationRoles.contains(data.me.role) ||
+            kEntryRoles.contains(data.me.role)) ...[
           Text(s.t('workAreas'), style: t.titleMedium),
           const SizedBox(height: 8),
           Card(
@@ -242,6 +244,15 @@ class _StaffBody extends StatelessWidget {
                     subtitle: Text(s.t('frm_hint')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/equipe/formations'),
+                  ),
+                if (kEntryRoles.contains(data.me.role))
+                  ListTile(
+                    key: const Key('work-entry'),
+                    leading: const Icon(Icons.confirmation_number, color: Brand.gold),
+                    title: Text(s.t('ent_title')),
+                    subtitle: Text(s.t('ent_hint')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/equipe/entrees'),
                   ),
               ],
             ),

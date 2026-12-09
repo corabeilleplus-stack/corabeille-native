@@ -95,6 +95,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
         );
       case ScanKind.staffOnly:
         await _sheet(title: s.t('scanStaffOnly'), body: t.value);
+      case ScanKind.ticket:
+        await _sheet(title: s.t('scanTicket'), body: t.value);
       case ScanKind.text:
         if (t.value.isEmpty) return;
         await _sheet(title: s.t('scanTextTitle'), body: t.value);

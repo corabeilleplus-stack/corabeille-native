@@ -52,6 +52,9 @@ void main() {
     expect(understandScan('https://exemple.org/x').kind, ScanKind.external);
     expect(understandScan('javascript:alert(1)').kind, ScanKind.text);
     expect(understandScan('CORABEILLE-PASS-AB12').kind, ScanKind.text);
+    // Billet d'événement : contrôle des entrées pour l'équipe, explication pour les autres.
+    expect(understandScan('CB-TK-0A1B2C3D4E', role: 'marketing_manager').value, '/equipe/entrees');
+    expect(understandScan('CB-TK-0A1B2C3D4E', role: 'member').kind, ScanKind.ticket);
   });
 
   test('QR lu avec l\'appareil photo du téléphone : le lien ouvre la bonne page', () {

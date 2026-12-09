@@ -500,3 +500,10 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   inscriptions par état), formationStaffBoard (encaissé, sessions et places, inscriptions filtrées :
   toutes / reste à payer / réglées ; appel du participant), formationRecordPayment (sur place ou
   virement, au plus le reste à payer). Fiche et sessions : sur le site.
+
+## Lot 34 — 0.37.0 (09/12/2026) : contrôle des entrées
+- `/equipe/entrees`, `/equipe/entrees/:id` (`lib/screens/staff_entry.dart`), équipe des événements
+  (admin, academic_manager, commercial_manager, marketing_manager) : entryEvents (nouvelle fonction
+  serveur), entryBoard (valides, entrés, à l'intérieur), entryScan en continu (entrée / sortie,
+  badge), résultat vert ou rouge avec la raison du serveur, saisie à la main. Le scanner général
+  envoie un billet CB-TK-… vers le contrôle des entrées (équipe) ou l'explique (autres).

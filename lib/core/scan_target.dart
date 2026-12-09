@@ -45,7 +45,7 @@ String formatSerial(String raw) {
   return '${s.substring(0, 2)}-${s.substring(2, 7)}-${s.substring(7, 12)}-${s.substring(12)}';
 }
 
-enum ScanKind { route, site, external, staffOnly, text }
+enum ScanKind { route, site, external, staffOnly, ticket, text }
 
 class ScanTarget {
   const ScanTarget(this.kind, this.value);
@@ -58,6 +58,7 @@ class ScanTarget {
 }
 
 const kOrderScanRoles = {'admin', 'shop_manager'};
+const kEntryScanRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
 bool _corabeille(Uri u) =>
     (u.scheme == 'https' || u.scheme == 'http') &&
@@ -69,6 +70,12 @@ ScanTarget understandScan(String raw, {String? role}) {
   if (text.isEmpty) return const ScanTarget(ScanKind.text, '');
   if (isValidSerial(text) && text.length <= 20) {
     return ScanTarget(ScanKind.route, '/verifier/${normalizeSerial(text)}');
+  }
+  // Billet ou badge d'événement : contrôle des entrées pour l'équipe des événements.
+  if (RegExp(r'CB-TK-[0-9A-F]{10}').hasMatch(text.toUpperCase())) {
+    return kEntryScanRoles.contains(role)
+        ? const ScanTarget(ScanKind.route, '/equipe/entrees')
+        : ScanTarget(ScanKind.ticket, text);
   }
   final uri = Uri.tryParse(text);
   if (uri != null && _corabeille(uri)) {
