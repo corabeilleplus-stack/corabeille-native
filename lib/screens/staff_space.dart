@@ -355,9 +355,7 @@ class _StaffBody extends StatelessWidget {
                               ),
                             }),
                           ),
-                    onTap: () => openOnSite(
-                      '${x['url'] ?? '/admin/mes-taches'}',
-                    ),
+                    onTap: () => context.push('/equipe/taches'),
                   ),
               ],
             ),

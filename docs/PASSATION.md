@@ -596,3 +596,17 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Restent sur le site (administration) : copie des photos de profil (opération technique),
   clients d'étiquetage (clés secrètes), groupe de taxe des formulaires payants (lecture directe
   de la base côté site).
+
+## Lot 43 — 0.46.0 (09/12/2026) : espace producteur natif, « Mes tâches »
+- `producer_space.dart` (`/producteur`, remplace l'accueil de work_spaces.dart, plus de bouton
+  vers le site) : onglets Accueil, Produits (producerSetAvailable, producerWithdrawProduct
+  confirmé, part du producteur = prix − commission), Retraits (producerMarkReady,
+  producerConfirmCollection avec le code à 6 chiffres du livreur, puis producerPickupHandover :
+  code à donner), Argent (relevés, ventes), Messages (producerThread / producerMessagePost,
+  annonces). Relecture toutes les 30 s et au retour.
+- `my_tasks.dart` (`/equipe/taches`) : myTasks (serveur : + description, notes),
+  updateAssignedTask ; commande confiée → commandes de l'application. La tuile de l'espace
+  équipe n'ouvre plus le site.
+- Comptable : Finances (déjà natif) + Mes tâches → plus aucun renvoi vers le site.
+- Reste pour le producteur : dossier d'inscription, zone, proposition et modification de
+  produit (envois de fichiers), réglages du gestionnaire. Technicien terrain : missions natives.

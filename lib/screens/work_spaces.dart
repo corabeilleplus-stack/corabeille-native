@@ -88,7 +88,9 @@ class _SpaceHomeState extends State<_SpaceHome> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  name.isEmpty ? s.t('hello') : s.t('helloName', {'name': name}),
+                  name.isEmpty
+                      ? s.t('hello')
+                      : s.t('helloName', {'name': name}),
                   style: t.headlineSmall,
                 ),
                 const SizedBox(height: 4),
@@ -142,59 +144,6 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// Producteur partenaire (comme /producteur du site).
-class ProducerSpace extends StatelessWidget {
-  const ProducerSpace({super.key});
-  @override
-  Widget build(BuildContext context) => _SpaceHome(
-    titleKey: 'space_producteur',
-    fnName: 'producerHome',
-    sitePath: '/producteur',
-    build: (context, d) {
-      final s = S.of(context);
-      final products = _list(d['products']);
-      final pickups = _list(d['pickups']);
-      final statements = _list(d['statements']);
-      final enabled = _map(d['settings'])['enabled'] == true;
-      return [
-        if (!enabled)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(s.t('producerClosed')),
-            ),
-          ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _Figure(
-              s.t('producerProducts'),
-              products.where((p) => p['status'] == 'approved').length,
-              key: const Key('fig-products'),
-            ),
-            _Figure(
-              s.t('producerPending'),
-              products.where((p) => p['status'] == 'proposed' || p['status'] == 'changes_requested').length,
-              key: const Key('fig-pending'),
-            ),
-            _Figure(
-              s.t('producerPickups'),
-              pickups.where((p) => p['status'] == 'to_prepare').length,
-              key: const Key('fig-pickups'),
-            ),
-            _Figure(
-              s.t('producerStatements'),
-              statements.where((x) => x['status'] == 'issued').length,
-              key: const Key('fig-statements'),
-            ),
-          ],
-        ),
-      ];
-    },
-  );
-}
-
 /// Technicien terrain (comme /terrain du site).
 class FieldSpace extends StatelessWidget {
   const FieldSpace({super.key});
@@ -209,10 +158,14 @@ class FieldSpace extends StatelessWidget {
       if (d['is_agent'] != true) {
         return [Text(s.t('fieldNotAgent'), key: const Key('field-not-agent'))];
       }
-      final missions = _list(
-        d['missions'],
-      ).where((m) => m['status'] == 'planned' || m['status'] == 'in_progress').toList();
-      final alerts = _list(d['alerts']).where((a) => a['resolved_at'] == null).length;
+      final missions = _list(d['missions'])
+          .where(
+            (m) => m['status'] == 'planned' || m['status'] == 'in_progress',
+          )
+          .toList();
+      final alerts = _list(
+        d['alerts'],
+      ).where((a) => a['resolved_at'] == null).length;
       return [
         FieldTrackingCard(key: const Key('field-tracking'), home: d),
         const SizedBox(height: 16),
@@ -220,7 +173,11 @@ class FieldSpace extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _Figure(s.t('fieldMissions'), missions.length, key: const Key('fig-missions')),
+            _Figure(
+              s.t('fieldMissions'),
+              missions.length,
+              key: const Key('fig-missions'),
+            ),
             _Figure(s.t('fieldAlerts'), alerts, key: const Key('fig-alerts')),
           ],
         ),
@@ -233,7 +190,9 @@ class FieldSpace extends StatelessWidget {
                   ListTile(
                     key: Key('mission-${m['id']}'),
                     leading: Icon(
-                      m['status'] == 'in_progress' ? Icons.play_circle : Icons.event,
+                      m['status'] == 'in_progress'
+                          ? Icons.play_circle
+                          : Icons.event,
                     ),
                     title: Text('${m['title'] ?? ''}'),
                     subtitle: m['site_label'] == null
@@ -331,7 +290,9 @@ class _FieldTrackingCardState extends State<FieldTrackingCard> {
         key: const Key('field-track-switch'),
         secondary: Icon(running ? Icons.my_location : Icons.location_searching),
         title: Text(running ? s.t('fieldTrackOn') : s.t('fieldTrackPaused')),
-        subtitle: Text(_mission ? s.t('fieldTrackMission') : s.t('fieldTrackHours')),
+        subtitle: Text(
+          _mission ? s.t('fieldTrackMission') : s.t('fieldTrackHours'),
+        ),
         value: running,
         onChanged: !_phone
             ? null

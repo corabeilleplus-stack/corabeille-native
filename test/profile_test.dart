@@ -6,6 +6,7 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/profile.dart';
 import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/staff_space.dart';
+import 'package:corabeille/screens/producer_space.dart';
 import 'package:corabeille/screens/work_spaces.dart';
 import 'package:flutter/widgets.dart' show Key;
 import 'package:material_ui/material_ui.dart' show BackButton;
@@ -166,7 +167,7 @@ void main() {
     expect(find.text('Producteur partenaire'), findsOneWidget);
     expect(find.text('Produits en vente'), findsOneWidget);
     expect(find.text('Colis à préparer'), findsOneWidget);
-    expect(find.byKey(const Key('open-full-space')), findsOneWidget);
+    expect(find.byKey(const Key('open-full-space')), findsNothing);
   });
 
   testWidgets('technicien terrain : missions à faire seulement', (tester) async {
