@@ -382,3 +382,8 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 
 - Notifications → « Ne pas endormir CORABEILLE » (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) : Tecno, Infinix, Itel, Xiaomi retardent ou bloquent les notifications et la position en veille.
 - Diagnostic serveur (0169) : dernier résultat d'envoi par téléphone dans `native_push_tokens.last_result`.
+
+## Lot 21 — notification « Mettre à jour » (09/12/2026) — 0.23.0
+
+- Serveur (`src/lib/native-release-announce.server.ts`, tâche planifiée toutes les 5 min) : à chaque version publiée, une notification par téléphone plus ancien (verrou `native_release_announced:<version>`). Depuis 0.23.0 : message « données seules », affiché par l'application avec le bouton « Mettre à jour », même application fermée (`pushBackgroundHandler`).
+- Bouton ou notification touchés : `/maj` → vérification puis téléchargement et installateur Android aussitôt.

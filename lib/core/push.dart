@@ -39,6 +39,7 @@ String routeForServerUrl(String? url) {
     path = full.path;
   }
   path = path.split('?').first.split('#').first;
+  if (path == '/maj') return '/maj';
   if (path.startsWith('/livreur')) return '/livreur';
   if (path.startsWith('/urgence') || path.contains('abeilles')) {
     return '/urgence';
@@ -55,6 +56,71 @@ String routeForServerUrl(String? url) {
     return '/moi';
   }
   return '/fil';
+}
+
+/// Bouton « Mettre à jour » des notifications de nouvelle version.
+const kUpdateAction = 'maj';
+
+/// Notification « Nouvelle version » avec le bouton « Mettre à jour » (message « données
+/// seules » du serveur, src/lib/native-release-announce.server.ts). Utilisable application
+/// fermée (moteur d'arrière-plan) comme ouverte.
+Future<void> showUpdateNotification(
+  Map<String, dynamic> data, {
+  FlutterLocalNotificationsPlugin? plugin,
+}) async {
+  final local = plugin ?? FlutterLocalNotificationsPlugin();
+  if (plugin == null) {
+    await local.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_bee'),
+      ),
+    );
+  }
+  final fr = WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
+  await local
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+      ?.createNotificationChannel(
+        AndroidNotificationChannel(
+          kChannelNormal,
+          fr ? 'Alertes CORABEILLE' : 'CORABEILLE alerts',
+          importance: Importance.high,
+          enableVibration: true,
+        ),
+      );
+  final version = '${data['version'] ?? ''}';
+  await local.show(
+    id: 9000 + (version.hashCode & 0xfff),
+    title: '${data['title'] ?? (fr ? 'Nouvelle version de CORABEILLE' : 'New CORABEILLE version')}',
+    body: '${data['body'] ?? version}',
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        kChannelNormal,
+        fr ? 'Alertes CORABEILLE' : 'CORABEILLE alerts',
+        icon: 'ic_stat_bee',
+        color: const Color(0xFFC49A4A),
+        importance: Importance.high,
+        priority: Priority.high,
+        visibility: NotificationVisibility.public,
+        actions: [
+          AndroidNotificationAction(
+            kUpdateAction,
+            fr ? 'Mettre à jour' : 'Update',
+            showsUserInterface: true,
+            cancelNotification: true,
+          ),
+        ],
+      ),
+    ),
+    payload: '/maj',
+  );
+}
+
+/// Messages reçus application fermée ou en arrière-plan (moteur séparé).
+@pragma('vm:entry-point')
+Future<void> pushBackgroundHandler(RemoteMessage m) async {
+  if (m.data['kind'] != 'app_update') return;
+  WidgetsFlutterBinding.ensureInitialized();
+  await showUpdateNotification(m.data);
 }
 
 /// Pont vers Firebase, remplaçable dans les essais.
@@ -193,8 +259,16 @@ class PushService {
     const android = AndroidInitializationSettings('ic_stat_bee');
     await _local.initialize(
       settings: const InitializationSettings(android: android),
-      onDidReceiveNotificationResponse: (r) => open(routeForServerUrl(r.payload)),
+      onDidReceiveNotificationResponse: (r) => open(
+        r.actionId == kUpdateAction ? '/maj' : routeForServerUrl(r.payload),
+      ),
     );
+    // Application lancée par une notification (ou son bouton) alors qu'elle était fermée.
+    final launch = await _local.getNotificationAppLaunchDetails();
+    final resp = launch?.notificationResponse;
+    if (launch?.didNotificationLaunchApp == true && resp != null) {
+      open(resp.actionId == kUpdateAction ? '/maj' : routeForServerUrl(resp.payload));
+    }
     final a = _local
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -300,6 +374,10 @@ class PushService {
   }
 
   void _onForeground(RemoteMessage m) {
+    if (m.data['kind'] == 'app_update') {
+      if (showLocal) unawaited(showUpdateNotification(m.data, plugin: _local));
+      return;
+    }
     final n = m.notification;
     if (n == null || !showLocal) return;
     final urgent = m.data['urgent'] == '1';

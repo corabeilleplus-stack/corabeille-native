@@ -78,6 +78,8 @@ void main() {
     expect(routeForServerUrl('https://autre-site.example/membre'), '/fil');
     expect(routeForServerUrl('/?vue=fil'), '/fil');
     expect(routeForServerUrl(null), '/fil');
+    // Notification « Nouvelle version » : mise à jour lancée aussitôt.
+    expect(routeForServerUrl('/maj'), '/maj');
   });
 
   test('connecté : jeton envoyé au serveur ; renouvelé : renvoyé', () async {

@@ -4,6 +4,7 @@
 // profil : onglets Fil, Boutique, Directs, Panier, Moi (comme appTabsFor du site).
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart' show FirebaseMessaging;
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,10 @@ Future<void> main() async {
   final auth = await SupabaseAuthService.open();
   final api = Api(token: auth.token);
   final updates = Updates(api)..start();
+  if (pushSupported) {
+    // Notifications « Nouvelle version » avec bouton, même application fermée.
+    FirebaseMessaging.onBackgroundMessage(pushBackgroundHandler);
+  }
   runApp(
     CorabeilleApp(
       api: api,
@@ -115,6 +120,17 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   void _openRoute(String route) {
     // Ouverture par un raccourci, un lien ou une notification : elle passe avant l'accueil du profil.
     _openedFromOutside = true;
+    if (route == '/maj') {
+      // Bouton « Mettre à jour » d'une notification : vérification puis téléchargement aussitôt.
+      final u = widget.updates;
+      if (u != null) {
+        unawaited(() async {
+          await u.check().catchError((_) => false);
+          if (u.available != null) await u.install();
+        }());
+      }
+      return;
+    }
     if (route == '/voix') {
       // Commande vocale demandée de l'extérieur : écoute dès que l'écran est prêt.
       WidgetsBinding.instance.addPostFrameCallback((_) {
