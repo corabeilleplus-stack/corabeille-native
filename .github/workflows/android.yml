@@ -22,6 +22,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Compiler aussi la version Mac (10 fois plus de minutes GitHub)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,12 +46,24 @@ jobs:
     outputs:
       name: ${{ steps.v.outputs.name }}
       number: ${{ steps.v.outputs.number }}
+      new: ${{ steps.v.outputs.new }}
     steps:
       - uses: actions/checkout@v4
+      # 09/12/2026 : minutes GitHub épuisées. Les versions ordinateur ne sont compilées que pour
+      # une NOUVELLE version (pubspec.yaml) ; le Mac (10 fois plus de minutes) seulement à la
+      # demande (« Run workflow », case Mac). Android est compilé et testé à chaque envoi.
       - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "name=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+          name="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
 
   android:
     needs: version
@@ -149,6 +166,7 @@ jobs:
 
   windows:
     needs: version
+    if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 60 # premier passage : téléchargement du module Firebase pour Windows
     steps:
@@ -182,6 +200,7 @@ jobs:
 
   linux:
     needs: version
+    if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -211,6 +230,7 @@ jobs:
 
   macos:
     needs: version
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
     runs-on: macos-latest
     timeout-minutes: 40
     # Facultatif (08/12/2026) : GitHub ne fournit pas toujours de machine Mac ; Android, Windows et
@@ -248,7 +268,7 @@ jobs:
   publish:
     needs: [version, android, windows, linux, macos]
     if: >-
-      always() && github.ref == 'refs/heads/main' &&
+      always() && github.ref == 'refs/heads/main' && needs.version.outputs.new == 'true' &&
       needs.android.result == 'success' && needs.android.outputs.official == 'true' &&
       needs.windows.result == 'success' && needs.linux.result == 'success'
     runs-on: ubuntu-latest
