@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-import 'staff_space.dart' show openOnSite;
+import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kFinanceRoles = {'admin', 'accountant'};
 
@@ -215,10 +215,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ),
         ],
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => openOnSite('/admin/finances'),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(s.t('fin_moreOnSite')),
+        AdminOnly(
+          child: OutlinedButton.icon(
+            onPressed: () => openOnSite('/admin/finances'),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(s.t('fin_moreOnSite')),
+          ),
         ),
       ],
     );

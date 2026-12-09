@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-import 'staff_space.dart' show openOnSite;
+import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kStockRoles = {'admin', 'shop_manager'};
 
@@ -288,10 +288,12 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
         Row(
           children: [
             Expanded(child: Text(s.t('stk_lots'), style: t.titleMedium)),
-            TextButton.icon(
-              onPressed: () => openOnSite('/admin/tracabilite'),
-              icon: const Icon(Icons.add),
-              label: Text(s.t('stk_newLot')),
+            AdminOnly(
+              child: TextButton.icon(
+                onPressed: () => openOnSite('/admin/tracabilite'),
+                icon: const Icon(Icons.add),
+                label: Text(s.t('stk_newLot')),
+              ),
             ),
           ],
         ),

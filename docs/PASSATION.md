@@ -610,3 +610,21 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Comptable : Finances (déjà natif) + Mes tâches → plus aucun renvoi vers le site.
 - Reste pour le producteur : dossier d'inscription, zone, proposition et modification de
   produit (envois de fichiers), réglages du gestionnaire. Technicien terrain : missions natives.
+
+## Lot 44 — 0.47.0 (09/12/2026) : espace technicien terrain natif ; liens du site pour l'administration seule
+- `field_space.dart` (`/terrain`) : bouton URGENCE (fieldRaiseAlert : type, précisions, position
+  si disponible), appel de l'équipe, appel vidéo, note d'information et accord (fieldConsent,
+  version 2026-11-08, mêmes six paragraphes que le site), partage de position
+  (FieldTrackingCard), missions (fieldMissionAct start / end avec compte rendu, itinéraire),
+  alertes récentes, messages (fieldSendMessage). Chaque action porte un client_id (UUID v4).
+  Photos de mission : prochaine version.
+- `work_spaces.dart` ne garde que FieldTrackingCard (plus d'accueil générique ni de bouton
+  « espace complet »).
+- `AdminOnly` (staff_space.dart) : les liens restants vers le site (back-office, formations,
+  finances, studio OBS, nouveau lot, préparation hors cas prévus, « À faire » sans écran natif)
+  ne s'affichent qu'à l'administration (rôle lu sur le serveur).
+- Liens laissés à tous, volontairement : vérification de sécurité de l'équipe (première
+  connexion, obligatoire), inscription à un direct réservé aux inscrits (membre), QR code d'une
+  page publique du site, appel vidéo sur ordinateur.
+- Règle de formatage : ne jamais lancer `dart format` sur un fichier existant (style du dépôt
+  différent) ; seulement sur les fichiers créés dans le lot.

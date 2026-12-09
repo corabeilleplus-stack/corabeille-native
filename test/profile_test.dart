@@ -7,7 +7,7 @@ import 'package:corabeille/core/profile.dart';
 import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/staff_space.dart';
 import 'package:corabeille/screens/producer_space.dart';
-import 'package:corabeille/screens/work_spaces.dart';
+import 'package:corabeille/screens/field_space.dart';
 import 'package:flutter/widgets.dart' show Key;
 import 'package:material_ui/material_ui.dart' show BackButton;
 import 'package:flutter_test/flutter_test.dart';
@@ -174,7 +174,10 @@ void main() {
     await openSignedIn(tester, server('field_technician'));
     expect(find.byType(FieldSpace), findsOneWidget);
     expect(find.text('Visite rucher Allada'), findsOneWidget);
-    expect(find.text('Ancienne'), findsNothing);
+    expect(find.byKey(const Key('mission-m1')), findsOneWidget);
+    // Mission terminée : seulement dans « Missions récentes », sans bouton.
+    expect(find.byKey(const Key('mission-m2')), findsNothing);
+    expect(find.byKey(const Key('open-full-space')), findsNothing);
   });
 
   testWidgets('membre : reste sur le Fil', (tester) async {

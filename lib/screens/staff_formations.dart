@@ -13,7 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-import 'staff_space.dart' show openOnSite;
+import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kFormationRoles = {'admin', 'academic_manager'};
 
@@ -259,10 +259,12 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
             ),
           ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => openOnSite('/admin/formations'),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(s.t('frm_editOnSite')),
+        AdminOnly(
+          child: OutlinedButton.icon(
+            onPressed: () => openOnSite('/admin/formations'),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(s.t('frm_editOnSite')),
+          ),
         ),
       ],
     );

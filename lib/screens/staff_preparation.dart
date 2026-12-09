@@ -14,7 +14,7 @@ import '../core/scan_target.dart' show formatSerial;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-import 'staff_space.dart' show openOnSite;
+import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -419,10 +419,12 @@ class _PreparationScreenState extends State<PreparationScreen> {
       case 'ask_shop':
         return Text(s.t('prep_ask_shop'));
       default:
-        return OutlinedButton.icon(
-          onPressed: () => openOnSite('/admin/preparation'),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(s.t('openOnSite')),
+        return AdminOnly(
+          child: OutlinedButton.icon(
+            onPressed: () => openOnSite('/admin/preparation'),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(s.t('openOnSite')),
+          ),
         );
     }
   }
