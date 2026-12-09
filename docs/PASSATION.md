@@ -493,3 +493,10 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   (mode du moteur, arrêt d'urgence, soldes par journal), financeJournal (écritures, lignes débit /
   crédit, recherche), propositions : financeDecide (jamais sa propre proposition ; refus avec
   motif), financeCancel (retirer la sienne). Réglages, contre-passations, export : sur le site.
+
+## Lot 33 — 0.36.0 (09/12/2026) : formations côté équipe
+- `/equipe/formations`, `/equipe/formations/:id` (`lib/screens/staff_formations.dart`), administration
+  et responsable académique : formationStaffList (nouvelle fonction serveur : publiées ou non,
+  inscriptions par état), formationStaffBoard (encaissé, sessions et places, inscriptions filtrées :
+  toutes / reste à payer / réglées ; appel du participant), formationRecordPayment (sur place ou
+  virement, au plus le reste à payer). Fiche et sessions : sur le site.

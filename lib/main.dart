@@ -37,6 +37,7 @@ import 'screens/account_screen.dart';
 import 'screens/staff_preparation.dart';
 import 'screens/staff_stock.dart';
 import 'screens/staff_finance.dart';
+import 'screens/staff_formations.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -450,6 +451,18 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/urgence',
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
+    GoRoute(path: '/equipe/formations', builder: (_, _) => const FormationsStaffScreen()),
+    GoRoute(
+      path: '/equipe/formations/:id',
+      redirect: (_, st) {
+        final id = st.pathParameters['id'] ?? '';
+        return id.isNotEmpty && id.length <= 100 ? null : '/equipe/formations';
+      },
+      builder: (_, st) => FormationBoardScreen(
+        formationId: st.pathParameters['id']!,
+        title: st.extra is String ? st.extra! as String : null,
+      ),
     ),
     GoRoute(path: '/equipe/finances', builder: (_, _) => const FinanceScreen()),
     GoRoute(path: '/equipe/stock', builder: (_, _) => const StockListScreen()),
