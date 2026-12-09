@@ -543,3 +543,19 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   seulement avec l'accord pour ce canal, puis ouverture de l'application). Marketing : lecture
   seule, sans téléphone ni notes (le serveur ne les envoie pas). Effacement APDP : sur le site.
 - Test : `test/crm_test.dart`.
+
+## Lot 39 — 0.42.0 (09/12/2026) : réglages de l'équipe (première vague)
+- `/equipe/reglages`, `/equipe/reglages/:key` (`lib/screens/staff_settings.dart`) : mêmes 15
+  catégories et mêmes rôles que settingsCatalog.js du site (Activité / Plateforme, recherche).
+- Natives : terrain (fieldBoard / fieldSaveSettings), commandes (orderDelaysGet / Save,
+  orderChatSettings, deliveryProofSettings), finances (→ /equipe/finances), modules
+  (moduleStates, moduleSetEnabled, moduleSwitchBoard), ia (aiSettingsGet / Save), services
+  (platformHealth), historique (settingsHistory).
+- Identité (`lib/core/identity.dart`, confirmIdentity) : empreinte, visage ou code du téléphone
+  avant chaque enregistrement (sinon confirmation explicite) ; refus = rien n'est envoyé. Le
+  serveur vérifie session, sécurité de l'équipe et rôle, et inscrit l'auteur.
+- Temps réel : relecture toutes les 20 s et au retour dans l'application, sauf pendant une saisie.
+- Sensibles (comptes, sécurité) : site, administration seule, après confirmation d'identité.
+  Pas encore natives (entreprise, ventes, livraison, producteurs, directs, communication) :
+  administration → site ; autres rôles → « prochaine version », aucun lien.
+- Test : `test/settings_test.dart` (FakeAuth.bioAvailable ajouté).

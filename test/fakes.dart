@@ -72,7 +72,8 @@ class FakeAuth extends AuthService {
   }
 
   @override
-  Future<bool> biometricAvailable() async => false;
+  Future<bool> biometricAvailable() async => bioAvailable;
+  bool bioAvailable = false;
   @override
   Future<bool> biometricEnabled() async => bioOn;
   bool bioOn = false;

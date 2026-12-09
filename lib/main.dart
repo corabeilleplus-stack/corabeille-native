@@ -42,6 +42,7 @@ import 'screens/staff_entry.dart';
 import 'screens/staff_studio.dart';
 import 'screens/staff_field.dart';
 import 'screens/staff_crm.dart';
+import 'screens/staff_settings.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -455,6 +456,11 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/urgence',
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
+    GoRoute(path: '/equipe/reglages', builder: (_, _) => const SettingsCenterScreen()),
+    GoRoute(
+      path: '/equipe/reglages/:key',
+      builder: (_, st) => SettingsSectionScreen(sectionKey: st.pathParameters['key']!),
     ),
     GoRoute(path: '/equipe/clients', builder: (_, _) => const CrmScreen()),
     GoRoute(
