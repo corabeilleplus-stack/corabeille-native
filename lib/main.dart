@@ -32,6 +32,7 @@ import 'screens/courier_space.dart';
 import 'screens/detail_screen.dart';
 import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
+import 'screens/lives_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/notifications_settings_screen.dart';
 import 'screens/call_screen.dart';
@@ -436,6 +437,12 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/urgence',
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
+    GoRoute(
+      path: '/direct/:id',
+      redirect: (_, st) =>
+          RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/directs',
+      builder: (_, st) => LiveWatchScreen(id: st.pathParameters['id']!),
     ),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),

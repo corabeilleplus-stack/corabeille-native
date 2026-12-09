@@ -413,3 +413,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   le site » appelle le webhook `/api/webhooks/application-native` (notification immédiate).
 - Dépôt rendu public le 09/12 pour débloquer GitHub Actions (facturation) ; à remettre en privé
   à la demande du propriétaire (le site lit les versions avec son jeton : rien ne casse).
+
+## Lot 24 — 0.27.0 (09/12/2026) : directs, rediffusions et image flottante
+- Onglet « Directs » : nouvel onglet « Vidéos » (directsProgram) ; `/direct/:id` (LiveWatchScreen) :
+  lecture HLS (video_player, module approuvé) du flux remis par directWatch (`player.hls`, même
+  jeton signé et mêmes droits ls_can_watch que le site), commentaires (liveFeed toutes les 6 s,
+  liveCommentPost pour un membre connecté), accès réservé expliqué (connexion / inscription).
+- Image flottante Android 8+ : canal `corabeille/pip` (MainActivity.kt, `lib/core/pip.dart`) ;
+  bouton dans le lecteur, et entrée automatique en quittant l'application pendant la lecture.

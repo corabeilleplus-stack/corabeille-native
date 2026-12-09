@@ -197,32 +197,3 @@ class ShopScreen extends StatelessWidget {
 }
 
 /// Onglet « Directs » : évènements à venir et formations.
-class LivesScreen extends StatelessWidget {
-  const LivesScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(s.t('lives')),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: s.t('events')),
-              Tab(text: s.t('trainings')),
-              Tab(text: s.t('articles')),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [
-            CatalogueList(type: ContentType.evenements),
-            CatalogueList(type: ContentType.formations),
-            CatalogueList(type: ContentType.articles),
-          ],
-        ),
-      ),
-    );
-  }
-}

@@ -1,6 +1,9 @@
 package com.corabeille.app
 
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
+import android.util.Rational
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -42,8 +45,64 @@ class MainActivity : FlutterFragmentActivity() {
     }
     private val voiceRequest = 4711
 
+    // Image flottante (09/12/2026, module video_player approuvé) : canal « corabeille/pip ».
+    // L'application dit quand une vidéo est en lecture (auto) ; en quittant l'application, la
+    // vidéo continue dans une petite fenêtre au-dessus des autres applications.
+    private var pipChannel: MethodChannel? = null
+    private var pipAuto = false
+    private var pipRatio = Rational(16, 9)
+
+    private fun pipParams(): PictureInPictureParams? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val b = PictureInPictureParams.Builder().setAspectRatio(pipRatio)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(pipAuto).setSeamlessResizeEnabled(true)
+        return b.build()
+    }
+
+    private fun pipSupported(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun enterPip(): Boolean {
+        if (!pipSupported()) return false
+        return try { enterPictureInPictureMode(pipParams()!!) } catch (_: Exception) { false }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android 12+ entre tout seul (setAutoEnterEnabled) ; avant, on le demande ici.
+        if (pipAuto && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        pipChannel?.invokeMethod("change", inPip)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/pip")
+            .also { ch ->
+                ch.setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "possible" -> result.success(pipSupported())
+                        "entrer" -> result.success(enterPip())
+                        "auto" -> {
+                            pipAuto = call.argument<Boolean>("actif") == true
+                            val w = call.argument<Int>("largeur") ?: 16
+                            val h = call.argument<Int>("hauteur") ?: 9
+                            // Android refuse un rapport hors de 1:2,39 à 2,39:1.
+                            if (w > 0 && h > 0) {
+                                val r = w.toDouble() / h
+                                pipRatio = if (r in 0.42..2.39) Rational(w, h) else Rational(16, 9)
+                            }
+                            if (pipSupported()) pipParams()?.let { setPictureInPictureParams(it) }
+                            result.success(true)
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/partage")
             .also { ch ->
                 ch.setMethodCallHandler { call, result ->
