@@ -56,6 +56,26 @@ class S {
     'feed': {'fr': 'Fil', 'en': 'Feed'},
     'shop': {'fr': 'Boutique', 'en': 'Shop'},
     'lives': {'fr': 'Directs', 'en': 'Lives'},
+    'fieldTrackTitle': {'fr': 'CORABEILLE Terrain', 'en': 'CORABEILLE Field'},
+    'fieldTrackText': {
+      'fr': 'Position partagée avec l\'équipe (cadre accepté)',
+      'en': 'Location shared with the team (accepted terms)',
+    },
+    'fieldTrackConsent': {
+      'fr': 'Partage de position : lisez et acceptez le cadre de suivi sur le site.',
+      'en': 'Location sharing: read and accept the tracking terms on the website.',
+    },
+    'fieldTrackOff': {
+      'fr': 'Hors mission et hors heures de travail : votre position n\'est pas partagée.',
+      'en': 'No mission and outside working hours: your location is not shared.',
+    },
+    'fieldTrackOn': {'fr': 'Position partagée avec l\'équipe', 'en': 'Location shared with the team'},
+    'fieldTrackPaused': {'fr': 'Partage de position en pause', 'en': 'Location sharing paused'},
+    'fieldTrackMission': {
+      'fr': 'Mission en cours ; sans réseau, le trajet est gardé puis envoyé.',
+      'en': 'Mission in progress; without network, the route is kept and sent later.',
+    },
+    'fieldTrackHours': {'fr': 'Heures de travail', 'en': 'Working hours'},
     'liveVideos': {'fr': 'Vidéos', 'en': 'Videos'},
     'liveNow': {'fr': 'En direct', 'en': 'Live'},
     'liveReplay': {'fr': 'Rediffusion', 'en': 'Replay'},

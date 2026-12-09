@@ -421,3 +421,12 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   liveCommentPost pour un membre connecté), accès réservé expliqué (connexion / inscription).
 - Image flottante Android 8+ : canal `corabeille/pip` (MainActivity.kt, `lib/core/pip.dart`) ;
   bouton dans le lecteur, et entrée automatique en quittant l'application pendant la lecture.
+
+## Lot 25 — 0.28.0 (09/12/2026) : position en ligne et hors ligne
+- `lib/core/tracking.dart` : `TrailQueue` (points sans réseau gardés dans un fichier, 500 au
+  plus, 24 h, espacés de 8 s / 20 s) envoyés par `trackTrail` (serveur, migration 0170) dès que
+  le réseau revient ; un refus du serveur les efface. Livreur : en course seulement.
+- `FieldTracker` + `FieldTrackingCard` (espace terrain) : partage de position seulement avec le
+  cadre accepté, pendant une mission ou les heures de travail (fieldPing, le serveur vérifie),
+  application fermée comprise (notification permanente) ; s'arrête si le serveur répond « hors
+  cadre ».
