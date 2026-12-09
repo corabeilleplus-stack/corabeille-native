@@ -13,6 +13,8 @@ import 'package:quick_actions/quick_actions.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'scan_target.dart';
+
 /// Pages ouvrables par un raccourci (rien d'autre : un lien ne peut pas déclencher d'action).
 const kShortcutPages = {
   'urgence': '/urgence',
@@ -24,12 +26,21 @@ const kShortcutPages = {
   'fil': '/fil',
   // Commande vocale (appui long sur l'icône, bulle sur tout le téléphone) : écoute aussitôt.
   'voix': '/voix',
+  // Scanner (widget, appui long, bulle) : caméra ouverte aussitôt.
+  'scanner': '/scanner',
 };
 // com.corabeille.app://open/retour (bouton de la page de gestion après la connexion de l'équipe)
 // ramène seulement l'application au premier plan : aucune page n'est ouverte.
 
 /// Page interne pour un lien com.corabeille.app://open/(page), ou null.
 String? routeForLink(Uri uri) {
+  // Lien https://corabeille.com/… ouvert par l'application (QR lu avec l'appareil photo du
+  // téléphone, lien touché ailleurs) : même lecture que le scanner de l'application.
+  if ((uri.scheme == 'https' || uri.scheme == 'http') &&
+      (uri.host == 'corabeille.com' || uri.host == 'www.corabeille.com')) {
+    final t = understandScan(uri.toString());
+    return t.kind == ScanKind.route ? t.value : null;
+  }
   if (uri.scheme != 'com.corabeille.app' || uri.host != 'open') return null;
   final page = uri.pathSegments.isEmpty ? '' : uri.pathSegments.first;
   return kShortcutPages[page];
@@ -88,6 +99,10 @@ class AppShortcuts {
             type: 'urgence',
             localizedTitle: _l('Urgence abeilles', 'Bee emergency'),
             icon: 'ic_stat_bee',
+          ),
+          ShortcutItem(
+            type: 'scanner',
+            localizedTitle: _l('Scanner un code', 'Scan a code'),
           ),
           ShortcutItem(
             type: 'boutique',

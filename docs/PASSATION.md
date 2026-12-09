@@ -430,3 +430,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   cadre accepté, pendant une mission ou les heures de travail (fieldPing, le serveur vérifie),
   application fermée comprise (notification permanente) ; s'arrête si le serveur répond « hors
   cadre ».
+
+## Lot 26 — 0.29.0 (09/12/2026) : scanner partout
+- `/scanner` (mobile_scanner, déjà approuvé) : QR, DataMatrix, Code 128, lampe, saisie à la main ;
+  `lib/core/scan_target.dart` comprend le code (rien n'est autorisé ici, le serveur décide) :
+  article CB-… ou lien /v/… → `/verifier/:code` (verifyUnit, même contrôle que /v du site) ;
+  étiquette de colis (/admin/commandes?q=) → commande de l'espace équipe (admin, shop_manager) ;
+  lien d'un direct → lecteur ; autre lien CORABEILLE → page de l'application ou le site ; autre
+  site → demandé avant d'ouvrir ; texte → affiché, copiable.
+- Ouvert depuis : widget (bouton « Scanner »), appui long sur l'icône, bulle, commande vocale
+  (« scanner », « vérifier un produit »).
+- Appareil photo du téléphone : liens d'application Android vérifiés (https://corabeille.com/v/…
+  et /directs/…, `autoVerify`, `public/.well-known/assetlinks.json` du site avec l'empreinte
+  publique du certificat de signature). Si la clé de signature change, mettre à jour ce fichier.

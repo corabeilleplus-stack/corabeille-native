@@ -99,6 +99,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
             ),
             item(Icons.open_in_new, _fr ? 'Ouvrir CORABEILLE' : 'Open CORABEILLE', () => _go('fil')),
             item(Icons.mic, _fr ? 'Commande vocale' : 'Voice command', () => _go('voix')),
+            item(Icons.qr_code_scanner, _fr ? 'Scanner un code' : 'Scan a code', () => _go('scanner')),
             item(
               Icons.emergency,
               _fr ? 'Urgence abeilles' : 'Bee emergency',

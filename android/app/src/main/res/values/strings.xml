@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_bee">Urgence abeilles</string>
+    <string name="w_scan">Scanner</string>
     <string name="w_shop">Boutique</string>
     <string name="w_cart">Panier</string>
     <string name="w_me">Moi</string>

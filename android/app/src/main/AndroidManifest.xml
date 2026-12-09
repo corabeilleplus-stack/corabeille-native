@@ -67,6 +67,19 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="com.corabeille.app" android:host="login-callback"/>
             </intent-filter>
+            <!-- QR CORABEILLE lu avec l'appareil photo du téléphone (09/12/2026) : les liens
+                 https://corabeille.com/v/… (étiquettes des articles) et /directs/… ouvrent
+                 l'application (vérifiés par https://corabeille.com/.well-known/assetlinks.json). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="corabeille.com"/>
+                <data android:host="www.corabeille.com"/>
+                <data android:pathPrefix="/v/"/>
+                <data android:pathPrefix="/directs/"/>
+            </intent-filter>
             <!-- Raccourcis, tuile et widget : com.corabeille.app://open/<page>. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

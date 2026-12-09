@@ -54,6 +54,7 @@ class BeeWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_boutique, openPending(context, "boutique", 11))
                 setOnClickPendingIntent(R.id.widget_panier, openPending(context, "panier", 12))
                 setOnClickPendingIntent(R.id.widget_moi, openPending(context, "moi", 13))
+                setOnClickPendingIntent(R.id.widget_scan, openPending(context, "scanner", 14))
             }
             manager.updateAppWidget(id, views)
         }

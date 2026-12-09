@@ -135,6 +135,17 @@ const kVoicePlaces = [
     'events',
     'trainings',
   ]),
+  VoicePlace('scan', '/scanner', [
+    'scanner',
+    'scanne',
+    'scan',
+    'qr code',
+    'code qr',
+    'verifier un produit',
+    'verifier un pot',
+    'scan a code',
+    'verify a product',
+  ]),
   VoicePlace('bees', '/urgence', [
     'urgence abeilles',
     'urgence abeille',
