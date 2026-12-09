@@ -487,3 +487,9 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   fiche produit : stock, seuil, ajustement (produit sans code : quantité + motif, adjustStock),
   lots (listLots), mouvements et ventes (productStockHistory) ; lot : état des pots codés (getLot),
   rappel avec raison (recallLot). Nouveau lot : sur le site (formulaire long, à venir).
+
+## Lot 32 — 0.35.0 (09/12/2026) : finances
+- `/equipe/finances` (`lib/screens/staff_finance.dart`), administration et comptable : financeBoard
+  (mode du moteur, arrêt d'urgence, soldes par journal), financeJournal (écritures, lignes débit /
+  crédit, recherche), propositions : financeDecide (jamais sa propre proposition ; refus avec
+  motif), financeCancel (retirer la sienne). Réglages, contre-passations, export : sur le site.

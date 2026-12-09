@@ -6,6 +6,7 @@
 import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
+import 'staff_finance.dart' show kFinanceRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -189,7 +190,8 @@ class _StaffBody extends StatelessWidget {
         // Écrans de travail déjà dans l'application, selon le rôle (comme le menu du site).
         if (kOrderRoles.contains(data.me.role) ||
             kPreparationRoles.contains(data.me.role) ||
-            kStockRoles.contains(data.me.role)) ...[
+            kStockRoles.contains(data.me.role) ||
+            kFinanceRoles.contains(data.me.role)) ...[
           Text(s.t('workAreas'), style: t.titleMedium),
           const SizedBox(height: 8),
           Card(
@@ -220,6 +222,15 @@ class _StaffBody extends StatelessWidget {
                     subtitle: Text(s.t('stk_hint')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/equipe/stock'),
+                  ),
+                if (kFinanceRoles.contains(data.me.role))
+                  ListTile(
+                    key: const Key('work-finance'),
+                    leading: const Icon(Icons.account_balance, color: Brand.gold),
+                    title: Text(s.t('fin_title')),
+                    subtitle: Text(s.t('fin_hint')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/equipe/finances'),
                   ),
               ],
             ),

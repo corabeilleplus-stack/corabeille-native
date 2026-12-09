@@ -36,6 +36,7 @@ import 'screens/lives_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/staff_preparation.dart';
 import 'screens/staff_stock.dart';
+import 'screens/staff_finance.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -450,6 +451,7 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
     ),
+    GoRoute(path: '/equipe/finances', builder: (_, _) => const FinanceScreen()),
     GoRoute(path: '/equipe/stock', builder: (_, _) => const StockListScreen()),
     GoRoute(
       path: '/equipe/stock/:id',
