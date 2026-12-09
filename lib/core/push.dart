@@ -7,6 +7,7 @@
 // Windows et Linux, Firebase n'envoie pas de notifications.
 // Sans configuration Firebase (compilation d'essai), rien ne se passe et rien ne casse.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:firebase_core/firebase_core.dart';
@@ -51,7 +52,8 @@ String routeForServerUrl(String? url) {
     return '/compte';
   }
   if (path.startsWith('/admin/commandes')) {
-    final q = full?.queryParameters['q'] ?? Uri.tryParse(url)?.queryParameters['q'];
+    final q =
+        full?.queryParameters['q'] ?? Uri.tryParse(url)?.queryParameters['q'];
     return q == null || q.isEmpty
         ? '/equipe/commandes'
         : Uri(path: '/equipe/commandes', queryParameters: {'q': q}).toString();
@@ -77,6 +79,29 @@ String routeForServerUrl(String? url) {
   return '/fil';
 }
 
+/// Contenu caché d'une notification affichée par l'application : lien et identifiant de la
+/// notification enregistrée (pour la marquer lue quand on la touche). Les anciennes
+/// notifications ne portaient que le lien : elles restent comprises.
+String notificationPayload(String? url, String? nid) =>
+    nid == null || nid.isEmpty
+    ? (url ?? '')
+    : jsonEncode({'url': url ?? '', 'nid': nid});
+
+({String? url, String? nid}) readNotificationPayload(String? p) {
+  if (p != null && p.startsWith('{')) {
+    try {
+      final m = jsonDecode(p);
+      if (m is Map) {
+        final nid = '${m['nid'] ?? ''}';
+        return (url: '${m['url'] ?? ''}', nid: _isUuid(nid) ? nid : null);
+      }
+    } catch (_) {}
+  }
+  return (url: p, nid: null);
+}
+
+bool _isUuid(String v) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(v);
+
 /// Bouton « Mettre à jour » des notifications de nouvelle version.
 const kUpdateAction = 'maj';
 
@@ -95,9 +120,12 @@ Future<void> showUpdateNotification(
       ),
     );
   }
-  final fr = WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
+  final fr =
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
   await local
-      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
       ?.createNotificationChannel(
         AndroidNotificationChannel(
           kChannelNormal,
@@ -109,7 +137,8 @@ Future<void> showUpdateNotification(
   final version = '${data['version'] ?? ''}';
   await local.show(
     id: 9000 + (version.hashCode & 0xfff),
-    title: '${data['title'] ?? (fr ? 'Nouvelle version de CORABEILLE' : 'New CORABEILLE version')}',
+    title:
+        '${data['title'] ?? (fr ? 'Nouvelle version de CORABEILLE' : 'New CORABEILLE version')}',
     body: '${data['body'] ?? version}',
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
@@ -283,21 +312,20 @@ class PushService {
     const android = AndroidInitializationSettings('ic_stat_bee');
     await _local.initialize(
       settings: const InitializationSettings(android: android),
-      onDidReceiveNotificationResponse: (r) => open(
-        r.actionId == kUpdateAction ? '/maj' : routeForServerUrl(r.payload),
-      ),
+      onDidReceiveNotificationResponse: _onLocalTap,
     );
     // Application lancée par une notification (ou son bouton) alors qu'elle était fermée.
     final launch = await _local.getNotificationAppLaunchDetails();
     final resp = launch?.notificationResponse;
     if (launch?.didNotificationLaunchApp == true && resp != null) {
-      open(resp.actionId == kUpdateAction ? '/maj' : routeForServerUrl(resp.payload));
+      _onLocalTap(resp);
     }
     final a = _local
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    final fr = WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
+    final fr =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
     for (final old in kOldChannels) {
       try {
         await a?.deleteNotificationChannel(channelId: old);
@@ -414,7 +442,8 @@ class PushService {
     final n = m.notification;
     if (n == null || !showLocal) return;
     final urgent = m.data['urgent'] == '1';
-    final channel = m.notification?.android?.channelId ??
+    final channel =
+        m.notification?.android?.channelId ??
         (urgent ? kChannelUrgent : kChannelNormal);
     unawaited(
       _local.show(
@@ -438,21 +467,55 @@ class PushService {
                 : Importance.high,
             priority: channel == kChannelQuiet ? Priority.low : Priority.high,
             visibility: NotificationVisibility.public,
-            category: urgent ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.message,
+            category: urgent
+                ? AndroidNotificationCategory.alarm
+                : AndroidNotificationCategory.message,
             styleInformation: BigTextStyleInformation(n.body ?? ''),
           ),
         ),
-        payload: m.data['url'],
+        payload: notificationPayload(m.data['url'], m.data['nid']),
       ),
     );
   }
 
-  void _onOpened(RemoteMessage m) => open(routeForServerUrl(m.data['url']));
+  /// Notification touchée dans la barre du téléphone : elle est marquée lue puis sa page s'ouvre.
+  void _onOpened(RemoteMessage m) {
+    final nid = '${m.data['nid'] ?? ''}';
+    if (_isUuid(nid)) unawaited(markOpened(nid));
+    open(routeForServerUrl(m.data['url']));
+  }
+
+  void _onLocalTap(NotificationResponse r) {
+    if (r.actionId == kUpdateAction) {
+      open('/maj');
+      return;
+    }
+    final p = readNotificationPayload(r.payload);
+    if (p.nid != null) unawaited(markOpened(p.nid!));
+    open(routeForServerUrl(p.url));
+  }
+
+  /// Marque lue sur le serveur la notification ouverte depuis le téléphone.
+  Future<void> markOpened(String nid) async {
+    try {
+      await api.fn('markNotificationsRead', {
+        'ids': [nid],
+      });
+    } catch (_) {}
+    unawaited(NotificationCount.instance.refresh());
+  }
 
   /// Notification de l'application elle-même (ex. nouvelle version disponible).
-  Future<void> showNotice(String title, String body, {String url = '/fil'}) async {
+  Future<void> showNotice(
+    String title,
+    String body, {
+    String url = '/fil',
+  }) async {
     if (!showLocal) return;
-    await _localReady.future.timeout(const Duration(seconds: 10), onTimeout: () {});
+    await _localReady.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {},
+    );
     if (!_localReady.isCompleted) return;
     await _local.show(
       id: title.hashCode & 0x7fffffff,

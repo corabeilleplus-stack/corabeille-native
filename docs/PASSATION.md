@@ -522,3 +522,13 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   avec note ; carte), Équipe (position fraîche ou ancienne, appel, carte, messages
   fieldThread / fieldSendMessage), Missions (fieldSaveMission : nouvelle, annulation).
 - Test : `test/field_staff_test.dart`.
+
+## Lot 37 — 0.40.0 (09/12/2026) : notifications qui s'ouvrent, « Lu », suppression
+- Liste (`notifications_screen.dart`) : toucher marque lue et ouvre directement la page
+  (application, sinon site ; sans lien : texte complet) ; bouton (i) ou appui long = détails ;
+  lue = « Lu » et reste dans l'historique ; passagères (`app_update`, `app`, `push_test`)
+  retirées une fois lues ; glisser une lue ou « Supprimer les lues » (confirmé) →
+  deleteNotifications (serveur : seulement les siennes, seulement lues).
+- Barre du téléphone (`push.dart`) : `data.nid` du serveur ; la notification touchée est marquée
+  lue (markNotificationsRead) puis sa page s'ouvre ; contenu caché JSON {url, nid}
+  (`notificationPayload` / `readNotificationPayload`, anciens liens seuls compris).
