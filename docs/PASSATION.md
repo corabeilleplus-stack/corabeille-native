@@ -532,3 +532,14 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Barre du téléphone (`push.dart`) : `data.nid` du serveur ; la notification touchée est marquée
   lue (markNotificationsRead) puis sa page s'ouvre ; contenu caché JSON {url, nid}
   (`notificationPayload` / `readNotificationPayload`, anciens liens seuls compris).
+
+## Lot 38 — 0.41.0 (09/12/2026) : relation client
+- `/equipe/clients`, `/equipe/clients/:id` (`lib/screens/staff_crm.dart`), tuile pour admin,
+  commercial_manager, marketing_manager (CONTACT_READERS du site). contactsSearch (recherche,
+  vues Tous / Prospects / À relancer, étapes avec nombres, pages de 25), contactSave (nouvelle
+  fiche ; doublon d'e-mail → ouvrir la fiche existante ; étape, statut prospect, prochaine
+  action, accord de relance APDP daté par le serveur), contactGet, contactHistory (commandes →
+  /equipe/commandes?q, formations, messages, journal), contactLogContact (WhatsApp / e-mail
+  seulement avec l'accord pour ce canal, puis ouverture de l'application). Marketing : lecture
+  seule, sans téléphone ni notes (le serveur ne les envoie pas). Effacement APDP : sur le site.
+- Test : `test/crm_test.dart`.
