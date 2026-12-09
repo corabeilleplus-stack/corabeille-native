@@ -1,5 +1,6 @@
 // Fil d'accueil (onglet « Fil », comme l'application web installée) : produits, évènements à
 // venir, formations et articles publiés, et les contacts officiels.
+import 'notifications_screen.dart' show NotificationBell;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -44,6 +45,7 @@ class _FeedScreenState extends State<FeedScreen> {
           ],
         ),
         actions: [
+          const NotificationBell(),
           IconButton(
             tooltip: S.of(context).t('d_title'),
             icon: const Icon(Icons.accessibility_new),

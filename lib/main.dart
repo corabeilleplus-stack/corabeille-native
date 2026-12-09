@@ -34,6 +34,8 @@ import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/lives_screen.dart';
 import 'screens/account_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
 import 'screens/verify_screen.dart';
 import 'core/scan_target.dart' show isValidSerial, normalizeSerial;
@@ -245,6 +247,10 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     if (widget.notifications && phoneBubbleSupported) {
       _phoneBubble = PhoneBubble(_display)..start();
     }
+    if (widget.notifications) {
+      // Nombre de notifications non lues (cloche, onglet Moi).
+      NotificationCount.instance.attach(widget.api, widget.auth);
+    }
     if (widget.notifications && pushSupported) {
       _push = PushService(api: widget.api, auth: widget.auth, open: _openRoute);
       unawaited(_push!.start());
@@ -442,6 +448,7 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
     ),
+    GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(path: '/compte', builder: (_, _) => const AccountScreen()),
     GoRoute(path: '/scanner', builder: (_, _) => const ScannerScreen()),
     GoRoute(
@@ -487,10 +494,17 @@ class AppShell extends StatelessWidget {
     final s = S.of(context);
     final scope = AppScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([scope.cart, scope.auth]),
+      listenable: Listenable.merge([scope.cart, scope.auth, NotificationCount.instance]),
       builder: (context, _) {
         Widget cartIcon(IconData i) {
           final n = scope.cart.count;
+          return n == 0
+              ? Icon(i)
+              : Badge(label: Text(n > 99 ? '99+' : '$n'), child: Icon(i));
+        }
+
+        Widget meIcon(IconData i) {
+          final n = scope.auth.signedIn ? NotificationCount.instance.unread : 0;
           return n == 0
               ? Icon(i)
               : Badge(label: Text(n > 99 ? '99+' : '$n'), child: Icon(i));
@@ -518,8 +532,8 @@ class AppShell extends StatelessWidget {
             s.t('cart'),
           ),
           (
-            const Icon(Icons.person_outline),
-            const Icon(Icons.person),
+            meIcon(Icons.person_outline),
+            meIcon(Icons.person),
             scope.auth.signedIn ? s.t('me') : s.t('login'),
           ),
         ];

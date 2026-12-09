@@ -17,6 +17,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../api.dart';
 import 'auth.dart';
+import 'notif_count.dart';
 import 'calls.dart';
 import 'updates.dart';
 
@@ -43,6 +44,21 @@ String routeForServerUrl(String? url) {
   if (path == '/maj') return '/maj';
   final call = RegExp(r'^/appel/([0-9a-f-]{36})$').firstMatch(path);
   if (call != null) return '/appel/${call.group(1)}';
+  if (path.startsWith('/notifications')) return '/notifications';
+  if (path.startsWith('/membre/profil') ||
+      path.startsWith('/admin/mon-profil') ||
+      path.startsWith('/parametres/compte')) {
+    return '/compte';
+  }
+  if (path.startsWith('/admin/commandes')) {
+    final q = full?.queryParameters['q'] ?? Uri.tryParse(url)?.queryParameters['q'];
+    return q == null || q.isEmpty
+        ? '/equipe/commandes'
+        : Uri(path: '/equipe/commandes', queryParameters: {'q': q}).toString();
+  }
+  if (path.startsWith('/admin')) return '/equipe';
+  if (path.startsWith('/terrain')) return '/terrain';
+  if (path.startsWith('/producteur')) return '/producteur';
   if (path.startsWith('/livreur')) return '/livreur';
   if (path.startsWith('/urgence') || path.contains('abeilles')) {
     return '/urgence';
@@ -382,6 +398,7 @@ class PushService {
   }
 
   void _onForeground(RemoteMessage m) {
+    unawaited(NotificationCount.instance.refresh());
     if (m.data['kind'] == 'incoming_call') {
       unawaited(showIncomingCall(m.data));
       return;

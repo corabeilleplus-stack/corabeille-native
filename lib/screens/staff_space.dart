@@ -3,6 +3,7 @@
 // (dashboardPulse, 7 jours). Mêmes fonctions du serveur que le site (pont) ; le serveur limite
 // chaque chiffre et chaque liste au domaine du rôle. Les écrans de travail détaillés (commandes,
 // stock, finances…) arrivent rôle par rôle ; en attendant, chaque ligne ouvre sa page sur le site.
+import 'notifications_screen.dart' show NotificationBell;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -108,6 +109,7 @@ class _StaffSpaceState extends State<StaffSpace> {
       appBar: AppBar(
         title: Text(s.t('space_equipe')),
         actions: [
+          const NotificationBell(),
           const VoiceButton(),
           IconButton(
             tooltip: s.t('myAccount'),

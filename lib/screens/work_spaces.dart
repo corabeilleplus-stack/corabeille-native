@@ -2,6 +2,7 @@
 // vrais chiffres (mêmes fonctions du serveur que /producteur et /terrain du site, par le pont).
 // Les écrans de travail détaillés arrivent profil par profil ; en attendant, « Ouvrir mon espace
 // complet » mène à la page du site dans le navigateur.
+import 'notifications_screen.dart' show NotificationBell;
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -63,7 +64,10 @@ class _SpaceHomeState extends State<_SpaceHome> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t(widget.titleKey)), actions: widget.actions),
+      appBar: AppBar(
+        title: Text(s.t(widget.titleKey)),
+        actions: [const NotificationBell(), ...widget.actions],
+      ),
       body: FutureBuilder<(Me, Map<String, dynamic>)>(
         future: _load,
         builder: (context, snap) {

@@ -3,6 +3,7 @@
 // téléphone (en ligne, accepter, retrait, remise). Sur tablette, ordinateur ou TV : consultation,
 // et il peut seulement terminer une course déjà commencée (le client n'est jamais bloqué).
 // Tout passe par les mêmes fonctions du serveur que le site (pont) ; le serveur décide toujours.
+import 'notifications_screen.dart' show NotificationBell;
 import 'dart:async';
 import 'dart:math';
 
@@ -123,6 +124,7 @@ class _CourierSpaceState extends State<CourierSpace> {
       appBar: AppBar(
         title: Text(s.t('space_livreur')),
         actions: [
+          const NotificationBell(),
           const TeamCallButton(callContext: 'courier'),
           IconButton(
             tooltip: 'SOS',

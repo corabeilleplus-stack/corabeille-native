@@ -451,3 +451,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   — mot de passe actuel ou code —, accountPrivate, accountHistory), plus « Télécharger mes
   données » (memberDataExport, fichier partagé) et « Supprimer mon compte » (memberDeletionState /
   memberDeletionRequest, si l'administration l'a ouvert). La pièce d'identité se dépose sur le site.
+
+## Lot 28 — 0.31.0 (09/12/2026) : notifications dans l'application
+- `/notifications` (`lib/screens/notifications_screen.dart`) : même historique que la page du site
+  (notificationsPage, filtre « non lues », « Tout marquer comme lu », plus anciennes) ; toucher une
+  notification l'ouvre toujours (titre, texte complet, date), la marque lue, boutons « Voir »
+  (page de l'application, `appRouteForNotification`) ou « Ouvrir sur le site ».
+- Nombre de non lues : `NotificationCount` (myNotifications à l'ouverture, au retour, toutes les
+  minutes, à chaque notification reçue) ; cloche avec pastille dans le Fil, l'espace équipe, livreur,
+  producteur, terrain ; pastille sur l'onglet Moi.
+- `routeForServerUrl` : /notifications, profils (/membre/profil, /admin/mon-profil → /compte),
+  /admin/commandes?q= → commandes de l'équipe, /admin → espace équipe, /terrain, /producteur.
+- Site (même jour) : la page Notifications déplie chaque notification ; « Voir » et les alertes
+  poussées mènent à la page du profil de la personne (`notificationUrl(n, user)`, `urlForPerson`).
