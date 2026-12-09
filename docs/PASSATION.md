@@ -507,3 +507,10 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   serveur), entryBoard (valides, entrés, à l'intérieur), entryScan en continu (entrée / sortie,
   badge), résultat vert ou rouge avec la raison du serveur, saisie à la main. Le scanner général
   envoie un billet CB-TK-… vers le contrôle des entrées (équipe) ou l'explique (autres).
+
+## Lot 35 — 0.38.0 (09/12/2026) : studio des directs
+- `/equipe/studio`, `/equipe/studio/:id` (`lib/screens/staff_studio.dart`), équipe des directs
+  (ls_can_manage) : studioBoard (en direct, à venir, terminés), studioSave (nouveau direct en
+  brouillon ou programmé), studioSync toutes les 10 s, studioCameraLink (page caméra du site dans
+  le navigateur, lien signé court), regarder dans l'application, partager, studioEnd (confirmé),
+  studioComments + studioCommentModerate (masquer, épingler). Clés OBS / Larix : sur le site.
