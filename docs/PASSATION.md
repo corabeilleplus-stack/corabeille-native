@@ -585,3 +585,14 @@ S'ajoute au lot 9 de la session B (sans le doubler).
     lecture, gestion sur le site pour l'administration seule.
 - Les 15 catégories du site sont natives ; seules Comptes et Sécurité (sensibles) ouvrent le
   site, administration seule, après confirmation d'identité.
+
+## Lot 42 — 0.45.0 (09/12/2026) : sous-rubriques de Ventes et d'Entreprise
+- `settings_extras.dart` (liens sous Ventes / Entreprise, base `_Base`) : acomptes
+  (depositSettings / Save), annulation par le client (memberCancelSettings / Save), alertes
+  favoris (favoriteAlertsSettings / Save), abonnements (subscriptionSettingsGet / Save : rythmes,
+  remise, rappel, délai, produits), fidélité (loyaltySettingsGet / Save : niveaux vérifiés,
+  échange), suppression de compte (accountDeletionAdmin, Save, Cancel ; administration), taux de
+  TVA (taxSettings / Save) et AIB (aibSettings / Save) pour l'administration.
+- Restent sur le site (administration) : copie des photos de profil (opération technique),
+  clients d'étiquetage (clés secrètes), groupe de taxe des formulaires payants (lecture directe
+  de la base côté site).

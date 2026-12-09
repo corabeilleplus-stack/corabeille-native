@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import 'settings_extras.dart';
 import 'staff_settings.dart';
 import 'staff_space.dart' show openOnSite;
 
@@ -437,6 +438,12 @@ class _ManagementSettingsViewState extends State<ManagementSettingsView>
           child: Text(s.t('save')),
         ),
       const Divider(height: 32),
+      SettingsExtrasLinks(
+        section: widget.section,
+        admin: admin,
+        poll: widget.poll,
+      ),
+      const SizedBox(height: 8),
       Text(s.t(_sales ? 'set_v_more' : 'set_e_more'), style: t.bodySmall),
       if (admin)
         TextButton.icon(
