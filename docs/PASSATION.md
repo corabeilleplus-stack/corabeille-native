@@ -464,3 +464,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   /admin/commandes?q= → commandes de l'équipe, /admin → espace équipe, /terrain, /producteur.
 - Site (même jour) : la page Notifications déplie chaque notification ; « Voir » et les alertes
   poussées mènent à la page du profil de la personne (`notificationUrl(n, user)`, `urlForPerson`).
+
+## Lot 29 — 0.32.0 (09/12/2026) : icônes des raccourcis
+- Appui long sur l'icône : chaque raccourci a son icône (pastille Or Miel, glyphe noir ; urgence
+  rouge avec l'abeille blanche). Avant : robot Android par défaut, abeille blanche sur fond blanc.
+- Source unique `tool/icones_raccourcis.py` → `res/drawable/ic_sc_*.xml` (Android, vectoriel),
+  `ios/Runner/Assets.xcassets/ic_sc_*.imageset` (iPhone, PNG 1x/2x/3x), aperçu
+  `tool/apercu_raccourcis.png`. `res/raw/keep.xml` empêche la réduction des ressources de les
+  retirer (appelées par leur nom). Vérifié dans l'APK publié (aapt2).

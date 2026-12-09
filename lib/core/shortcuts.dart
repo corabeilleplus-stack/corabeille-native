@@ -1,6 +1,7 @@
 // Raccourcis hors de l'application (propriétaire, 08/12/2026 : « dans les raccourcis, les barres
 // ou le volet ») :
-// - appui long sur l'icône (Android, iPhone) : Urgence abeilles, Boutique, Panier, Mes commandes ;
+// - appui long sur l'icône (Android, iPhone) : Urgence abeilles, Scanner, Boutique, Commande
+//   vocale, Panier, Mes commandes, chacun avec son icône (tool/icones_raccourcis.py) ;
 // - tuile du volet des réglages rapides et widget d'écran d'accueil (Android, code Kotlin) ;
 // - icône près de l'horloge sur ordinateur (Windows, Mac, Linux) avec le même menu.
 // Tous ouvrent une page par le lien interne com.corabeille.app://open/(page).
@@ -98,24 +99,32 @@ class AppShortcuts {
           ShortcutItem(
             type: 'urgence',
             localizedTitle: _l('Urgence abeilles', 'Bee emergency'),
-            icon: 'ic_stat_bee',
+            icon: 'ic_sc_urgence',
           ),
           ShortcutItem(
             type: 'scanner',
             localizedTitle: _l('Scanner un code', 'Scan a code'),
+            icon: 'ic_sc_scanner',
           ),
           ShortcutItem(
             type: 'boutique',
             localizedTitle: _l('Boutique', 'Shop'),
+            icon: 'ic_sc_boutique',
           ),
           ShortcutItem(
             type: 'voix',
             localizedTitle: _l('Commande vocale', 'Voice command'),
+            icon: 'ic_sc_voix',
           ),
-          ShortcutItem(type: 'panier', localizedTitle: _l('Panier', 'Cart')),
+          ShortcutItem(
+            type: 'panier',
+            localizedTitle: _l('Panier', 'Cart'),
+            icon: 'ic_sc_panier',
+          ),
           ShortcutItem(
             type: 'commandes',
             localizedTitle: _l('Mes commandes', 'My orders'),
+            icon: 'ic_sc_commandes',
           ),
         ]);
       } catch (_) {}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Produit par tool/icones_raccourcis.py : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#D4AF37" android:pathData="M24,0a24,24 0 1,0 0.01,0z" />
+    <group android:translateX="11.0" android:translateY="11.0" android:scaleX="1.0833" android:scaleY="1.0833">
+        <path android:fillColor="#1A1A1A" android:pathData="M3,13h2v-2H3v2zM3,17h2v-2H3v2zM3,9h2V7H3v2zM7,13h14v-2H7v2zM7,17h14v-2H7v2zM7,7v2h14V7H7z" />
+    </group>
+</vector>
