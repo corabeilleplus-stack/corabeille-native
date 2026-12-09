@@ -480,3 +480,10 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   refus expliqué par le serveur, unallocateUnit, preparationShip (« Marquer expédiée » /
   « Prête au retrait ») ; livraison par livreur : état affiché. Accès depuis l'espace équipe
   (« Espaces de travail », et « Commandes à préparer »).
+
+## Lot 31 — 0.34.0 (09/12/2026) : produits et stock
+- `/equipe/stock`, `/equipe/stock/:id`, `/equipe/lot/:id` (`lib/screens/staff_stock.dart`), boutique et
+  administration : staffStockOverview (nouvelle fonction serveur), filtre « stock bas », recherche ;
+  fiche produit : stock, seuil, ajustement (produit sans code : quantité + motif, adjustStock),
+  lots (listLots), mouvements et ventes (productStockHistory) ; lot : état des pots codés (getLot),
+  rappel avec raison (recallLot). Nouveau lot : sur le site (formulaire long, à venir).

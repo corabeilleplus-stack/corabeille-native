@@ -35,6 +35,7 @@ import 'screens/feed_screen.dart';
 import 'screens/lives_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/staff_preparation.dart';
+import 'screens/staff_stock.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -448,6 +449,22 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/urgence',
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
+    GoRoute(path: '/equipe/stock', builder: (_, _) => const StockListScreen()),
+    GoRoute(
+      path: '/equipe/stock/:id',
+      redirect: (_, st) =>
+          RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/stock',
+      builder: (_, st) => StockDetailScreen(
+        productId: st.pathParameters['id']!,
+        product: st.extra is Map ? Map<String, dynamic>.from(st.extra! as Map) : null,
+      ),
+    ),
+    GoRoute(
+      path: '/equipe/lot/:id',
+      redirect: (_, st) =>
+          RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/stock',
+      builder: (_, st) => LotScreen(lotId: st.pathParameters['id']!),
     ),
     GoRoute(path: '/equipe/preparation', builder: (_, _) => const PreparationListScreen()),
     GoRoute(

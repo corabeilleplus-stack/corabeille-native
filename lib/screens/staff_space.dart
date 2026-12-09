@@ -5,6 +5,7 @@
 // stock, finances…) arrivent rôle par rôle ; en attendant, chaque ligne ouvre sa page sur le site.
 import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
+import 'staff_stock.dart' show kStockRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -186,7 +187,9 @@ class _StaffBody extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         // Écrans de travail déjà dans l'application, selon le rôle (comme le menu du site).
-        if (kOrderRoles.contains(data.me.role) || kPreparationRoles.contains(data.me.role)) ...[
+        if (kOrderRoles.contains(data.me.role) ||
+            kPreparationRoles.contains(data.me.role) ||
+            kStockRoles.contains(data.me.role)) ...[
           Text(s.t('workAreas'), style: t.titleMedium),
           const SizedBox(height: 8),
           Card(
@@ -208,6 +211,15 @@ class _StaffBody extends StatelessWidget {
                     subtitle: Text(s.t('prep_hint')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/equipe/preparation'),
+                  ),
+                if (kStockRoles.contains(data.me.role))
+                  ListTile(
+                    key: const Key('work-stock'),
+                    leading: const Icon(Icons.inventory, color: Brand.gold),
+                    title: Text(s.t('stk_title')),
+                    subtitle: Text(s.t('stk_hint')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/equipe/stock'),
                   ),
               ],
             ),
