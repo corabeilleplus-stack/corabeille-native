@@ -514,3 +514,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   brouillon ou programmé), studioSync toutes les 10 s, studioCameraLink (page caméra du site dans
   le navigateur, lien signé court), regarder dans l'application, partager, studioEnd (confirmé),
   studioComments + studioCommentModerate (masquer, épingler). Clés OBS / Larix : sur le site.
+
+## Lot 36 — 0.39.0 (09/12/2026) : terrain côté responsable
+- `/equipe/terrain` (`lib/screens/staff_field.dart`), tuile pour admin et operations_manager ;
+  l'accès réel est field_is_staff (admin ou rôles de field_settings.alert_roles), contrôlé par
+  le serveur. fieldBoard toutes les 30 s ; onglets Alertes (vu : l'agent est prévenu ; résolue
+  avec note ; carte), Équipe (position fraîche ou ancienne, appel, carte, messages
+  fieldThread / fieldSendMessage), Missions (fieldSaveMission : nouvelle, annulation).
+- Test : `test/field_staff_test.dart`.
