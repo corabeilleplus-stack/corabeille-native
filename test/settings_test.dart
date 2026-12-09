@@ -104,6 +104,40 @@ Future<List<(String, Map<String, dynamic>)>> _show(
               {'id': 'z1', 'name': 'Cotonou', 'fee_xof': 1000, 'active': true},
             ],
           });
+        case 'producersBoard':
+          return _ok({
+            'settings': {
+              'producers_enabled': true,
+              'producer_commission': {'ruche': 15},
+              'producer_statement_days': 7,
+              'producer_contract_version': 'v1',
+            },
+          });
+        case 'directBoard':
+          return _ok({'settings': {'producer_proof_days': 30, 'producer_analysis_categories': ['ruche']}});
+        case 'contactsAutoFeed':
+          return _ok({'ready': true, 'enabled': false, 'can_switch': role == 'admin'});
+        case 'payMessagesRead':
+          return _ok({
+            'ready': true,
+            'items': [
+              {'key': 'deposit_completed', 'title': 'Paiement reçu', 'body': 'Merci', 'app': true, 'sms': false, 'email': true},
+            ],
+          });
+        case 'referralSettings':
+          return _ok({'ready': true, 'referral_enabled': true, 'referral_claim_days': 14, 'referral_rewards': {}});
+        case 'translationSettings':
+          return _ok({'ready': true, 'enabled': true, 'cap': 100000, 'used': 10, 'cached': 3, 'provider_ready': true, 'can_switch': true});
+        case 'liveSettingsGet':
+          return _ok({
+            'configured': true,
+            'can_announce': false,
+            'settings': {'default_visibility': 'public', 'replay_default': true, 'obs_profile': 'standard', 'retention_days': null, 'auto_announce': false, 'announce_channel_ids': []},
+            'destinations': [
+              {'id': 'd1', 'network': 'youtube', 'label': 'YouTube CORABEILLE', 'key_status': 'missing', 'is_active': true},
+            ],
+            'channels': [],
+          });
         case 'courierPolicyGet':
           return _ok({
             'ready': true,
@@ -256,9 +290,54 @@ void main() {
     expect(body.containsKey('reservation_minutes'), isFalse);
   });
 
-  testWidgets('rubrique pas encore native : pas de lien du site hors administration', (tester) async {
-    await _show(tester, const SettingsSectionScreen(sectionKey: 'directs'), role: 'academic_manager');
-    expect(find.byKey(const Key('set-site')), findsNothing);
-    expect(find.textContaining('prochaine version'), findsOneWidget);
+  testWidgets('producteurs : commission bornée, vente directe enregistrée', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'producteurs', poll: false));
+    await tester.enterText(find.byKey(const Key('set-x-com_ruche')), '80');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producersSaveSettings'), isEmpty);
+    await tester.enterText(find.byKey(const Key('set-x-com_ruche')), '20');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    final p = calls.where((c) => c.$1 == 'producersSaveSettings').single.$2;
+    expect(p['producer_commission'], {'ruche': 20});
+    expect(p['producer_contract_version'], 'v1');
+    expect(calls.where((c) => c.$1 == 'directSettingsSave').single.$2['producer_proof_days'], 30);
+  });
+
+  testWidgets('communication : message de paiement modifié après confirmation', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'communication', poll: false));
+    await tester.tap(find.byKey(const Key('set-c-msg-deposit_completed')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('set-c-body')), 'Merci, votre dépôt est reçu.');
+    await tester.tap(find.byKey(const Key('set-c-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'payMessageSave').single.$2, {
+      'key': 'deposit_completed',
+      'title': 'Paiement reçu',
+      'body': 'Merci, votre dépôt est reçu.',
+      'app': true,
+      'sms': false,
+      'email': true,
+    });
+  });
+
+  testWidgets('directs : réglages enregistrés ; relais sans lien du site hors administration', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'directs', poll: false), role: 'academic_manager');
+    expect(find.text('YouTube CORABEILLE'), findsOneWidget);
+    expect(find.byKey(const Key('set-l-site')), findsNothing);
+    await tester.enterText(find.byKey(const Key('set-x-retention')), '90');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'liveSettingsSave').single.$2['retention_days'], 90);
   });
 }

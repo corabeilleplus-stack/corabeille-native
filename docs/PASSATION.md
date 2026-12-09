@@ -572,3 +572,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Helpers publics dans `staff_settings.dart` : LiveReload, saveWithIdentity, readOnlyNote,
   jsonMap, jsonList. Restent « prochaine version » : producteurs, directs, communication.
 - Outil : ne formater que les fichiers touchés (`dart format <fichiers>`), jamais tout `lib`.
+
+## Lot 41 — 0.44.0 (09/12/2026) : réglages, troisième vague (producteurs, communication, directs)
+- `settings_more.dart` (base `_SettingsState` : relecture en direct, `commit` = identité puis
+  appels dans l'ordre, arrêt au premier refus) :
+  - Producteurs : producersBoard / producersSaveSettings (module, commission 0–60 % par
+    catégorie, relevés, invendus, contrat), directBoard / directSettingsSave (vente directe).
+  - Communication : contactsAutoFeed(Save), payMessagesRead / payMessageSave (6 messages),
+    referralSettings(Save) (événements, type de récompense par profil), translationSettings /
+    translationSave.
+  - Directs : liveSettingsGet / liveSettingsSave ; relais et clés de diffusion (secrets) en
+    lecture, gestion sur le site pour l'administration seule.
+- Les 15 catégories du site sont natives ; seules Comptes et Sécurité (sensibles) ouvrent le
+  site, administration seule, après confirmation d'identité.

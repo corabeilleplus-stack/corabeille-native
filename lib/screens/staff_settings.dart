@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import 'settings_delivery.dart';
 import 'settings_management.dart';
+import 'settings_more.dart';
 import 'staff_space.dart' show openOnSite;
 
 Map<String, dynamic> jsonMap(dynamic v) =>
@@ -70,7 +71,7 @@ const kSettingsCategories = [
     'producteurs',
     Icons.agriculture,
     _admin,
-    SettingsKind.later,
+    SettingsKind.native,
   ),
   SettingsCategory('terrain', Icons.groups, {
     'admin',
@@ -81,8 +82,13 @@ const kSettingsCategories = [
     'academic_manager',
     'commercial_manager',
     'marketing_manager',
-  }, SettingsKind.later),
-  SettingsCategory('communication', Icons.campaign, _admin, SettingsKind.later),
+  }, SettingsKind.native),
+  SettingsCategory(
+    'communication',
+    Icons.campaign,
+    _admin,
+    SettingsKind.native,
+  ),
   SettingsCategory(
     'modules',
     Icons.extension,
@@ -297,6 +303,9 @@ class SettingsSectionScreen extends StatelessWidget {
       'livraison' => DeliverySettings(poll: poll),
       'ventes' => ManagementSettingsView(section: 'ventes', poll: poll),
       'entreprise' => ManagementSettingsView(section: 'entreprise', poll: poll),
+      'producteurs' => ProducerSettings(poll: poll),
+      'communication' => CommunicationSettings(poll: poll),
+      'directs' => LiveSettings(poll: poll),
       'commandes' => _OrderSettings(poll: poll),
       'finances' => const _FinanceLink(),
       'modules' => _ModuleSettings(poll: poll),
