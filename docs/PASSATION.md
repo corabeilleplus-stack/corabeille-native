@@ -472,3 +472,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   `ios/Runner/Assets.xcassets/ic_sc_*.imageset` (iPhone, PNG 1x/2x/3x), aperçu
   `tool/apercu_raccourcis.png`. `res/raw/keep.xml` empêche la réduction des ressources de les
   retirer (appelées par leur nom). Vérifié dans l'APK publié (aapt2).
+
+## Lot 30 — 0.33.0 (09/12/2026) : préparation des commandes
+- `/equipe/preparation` et `/equipe/preparation/:id` (`lib/screens/staff_preparation.dart`), rôles
+  admin, shop_manager, operations_manager : listPreparableOrders, orderAllocation (lot conseillé,
+  pots déjà rattachés), allocateUnit par la caméra (en continu) ou à la main (code ou lien /v/…),
+  refus expliqué par le serveur, unallocateUnit, preparationShip (« Marquer expédiée » /
+  « Prête au retrait ») ; livraison par livreur : état affiché. Accès depuis l'espace équipe
+  (« Espaces de travail », et « Commandes à préparer »).

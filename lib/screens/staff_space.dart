@@ -4,6 +4,7 @@
 // chaque chiffre et chaque liste au domaine du rôle. Les écrans de travail détaillés (commandes,
 // stock, finances…) arrivent rôle par rôle ; en attendant, chaque ligne ouvre sa page sur le site.
 import 'notifications_screen.dart' show NotificationBell;
+import 'staff_preparation.dart' show kPreparationRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -185,19 +186,29 @@ class _StaffBody extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         // Écrans de travail déjà dans l'application, selon le rôle (comme le menu du site).
-        if (kOrderRoles.contains(data.me.role)) ...[
+        if (kOrderRoles.contains(data.me.role) || kPreparationRoles.contains(data.me.role)) ...[
           Text(s.t('workAreas'), style: t.titleMedium),
           const SizedBox(height: 8),
           Card(
             child: Column(
               children: [
-                ListTile(
-                  key: const Key('work-orders'),
-                  leading: const Icon(Icons.receipt_long, color: Brand.gold),
-                  title: Text(s.t('staffOrders')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/equipe/commandes'),
-                ),
+                if (kOrderRoles.contains(data.me.role))
+                  ListTile(
+                    key: const Key('work-orders'),
+                    leading: const Icon(Icons.receipt_long, color: Brand.gold),
+                    title: Text(s.t('staffOrders')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/equipe/commandes'),
+                  ),
+                if (kPreparationRoles.contains(data.me.role))
+                  ListTile(
+                    key: const Key('work-preparation'),
+                    leading: const Icon(Icons.inventory_2_outlined, color: Brand.gold),
+                    title: Text(s.t('prep_title')),
+                    subtitle: Text(s.t('prep_hint')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/equipe/preparation'),
+                  ),
               ],
             ),
           ),
@@ -217,7 +228,9 @@ class _StaffBody extends StatelessWidget {
                     title: Text(s.t('todo_${x['key']}')),
                     trailing: _Count(_int(x['count']) ?? 0),
                     onTap: () => x['key'] == 'orders_to_prepare' &&
-                            kOrderRoles.contains(data.me.role)
+                            kPreparationRoles.contains(data.me.role)
+                        ? context.push('/equipe/preparation')
+                        : x['key'] == 'orders_to_prepare' && kOrderRoles.contains(data.me.role)
                         ? context.push('/equipe/commandes')
                         : openOnSite('${x['path'] ?? '/admin'}'),
                   ),

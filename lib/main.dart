@@ -34,6 +34,7 @@ import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/lives_screen.dart';
 import 'screens/account_screen.dart';
+import 'screens/staff_preparation.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -447,6 +448,13 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/urgence',
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
+    ),
+    GoRoute(path: '/equipe/preparation', builder: (_, _) => const PreparationListScreen()),
+    GoRoute(
+      path: '/equipe/preparation/:id',
+      redirect: (_, st) =>
+          RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/preparation',
+      builder: (_, st) => PreparationScreen(orderId: st.pathParameters['id']!),
     ),
     GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(path: '/compte', builder: (_, _) => const AccountScreen()),
