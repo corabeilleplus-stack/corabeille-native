@@ -124,6 +124,8 @@ Future<void> pushBackgroundHandler(RemoteMessage m) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (m.data['kind'] == 'incoming_call') {
     await showIncomingCall(m.data);
+  } else if (m.data['kind'] == 'call_cancel') {
+    await cancelIncomingCall(m.data);
   } else if (m.data['kind'] == 'app_update') {
     await showUpdateNotification(m.data);
   }
@@ -382,6 +384,10 @@ class PushService {
   void _onForeground(RemoteMessage m) {
     if (m.data['kind'] == 'incoming_call') {
       unawaited(showIncomingCall(m.data));
+      return;
+    }
+    if (m.data['kind'] == 'call_cancel') {
+      unawaited(cancelIncomingCall(m.data));
       return;
     }
     if (m.data['kind'] == 'app_update') {

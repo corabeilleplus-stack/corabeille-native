@@ -324,3 +324,9 @@ jobs:
           name: CORABEILLE ${{ needs.version.outputs.name }}
           make_latest: "true"
           files: dist/*
+      # Webhook (09/12/2026) : le site envoie aussitôt la notification « Mettre à jour » au lieu
+      # d'attendre sa tâche planifiée (5 min). Le site ne lit pas ce message : il relit GitHub.
+      - name: Prévenir le site
+        if: steps.pub.outputs.new == 'true'
+        continue-on-error: true
+        run: curl -fsS -m 30 -X POST https://corabeille.com/api/webhooks/application-native

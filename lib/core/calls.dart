@@ -67,6 +67,40 @@ Future<void> showIncomingCall(Map<String, dynamic> data) async {
   );
 }
 
+/// L'appel ne sonne plus (serveur, message « call_cancel », 0.26.0) : quelqu'un a répondu
+/// ailleurs, l'appelant a raccroché ou personne n'a répondu. Si l'appelant a raccroché avant la
+/// réponse, « Appel manqué » est affiché.
+Future<void> cancelIncomingCall(Map<String, dynamic> data) async {
+  final id = '${data['call_id'] ?? ''}';
+  if (!_uuid.hasMatch(id) || !callsSupported) return;
+  try {
+    final active = await FlutterCallkitIncoming.activeCalls();
+    final ringing = active.any((c) => c.id == id && !c.isAccepted);
+    await FlutterCallkitIncoming.endCall(id);
+    if (ringing && data['missed'] == '1') {
+      final fr = WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'en';
+      await FlutterCallkitIncoming.showMissCallNotification(
+        CallKitParams(
+          id: id,
+          nameCaller: 'CORABEILLE',
+          appName: 'CORABEILLE',
+          type: 1,
+          missedCallNotification: NotificationParams(
+            showNotification: true,
+            isShowCallback: false,
+            subtitle: fr ? 'Appel vidéo manqué' : 'Missed video call',
+          ),
+          android: AndroidParams(
+            missedCallNotificationChannelName: fr ? 'Appels manqués' : 'Missed calls',
+          ),
+        ),
+      );
+    }
+  } catch (e) {
+    debugPrint('[appels] arrêt de la sonnerie : $e');
+  }
+}
+
 /// Réponses aux appels : Répondre → écran d'appel ; Refuser → le serveur est prévenu.
 class CallEvents {
   CallEvents(this.api, this.open);

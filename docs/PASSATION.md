@@ -404,3 +404,12 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   vidéo de l'autre en grand, la sienne en petit, micro, caméra, changer de caméra, raccrocher →
   videoCallClose(ended)). Ordinateur : l'appel s'ouvre sur le site.
 - Livreur et technicien terrain : bouton « Appel vidéo avec l'équipe » (videoCallStart).
+
+## Lot 23 — 0.26.0 (09/12/2026)
+- Arrêt de la sonnerie à distance (`cancelIncomingCall`, message `call_cancel`) : répondu sur un
+  autre téléphone, appelant qui raccroche (« Appel manqué »), sans réponse après 2 minutes.
+- CI : Windows et Linux seulement pour une nouvelle version, Mac à la demande (« Run workflow »,
+  case Mac ; le .dmg s'ajoute à la version déjà publiée) ; après publication, l'étape « Prévenir
+  le site » appelle le webhook `/api/webhooks/application-native` (notification immédiate).
+- Dépôt rendu public le 09/12 pour débloquer GitHub Actions (facturation) ; à remettre en privé
+  à la demande du propriétaire (le site lit les versions avec son jeton : rien ne casse).
