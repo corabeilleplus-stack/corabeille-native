@@ -71,7 +71,7 @@ void main() {
     expect(routeForServerUrl('/livreur/courses'), '/livreur');
     expect(routeForServerUrl('/membre/commandes/42'), '/commandes');
     expect(routeForServerUrl('/membre'), '/moi');
-    expect(routeForServerUrl('/notifications'), '/moi');
+    expect(routeForServerUrl('/notifications'), '/notifications');
     expect(routeForServerUrl('/urgence-abeilles/suivi?c=1'), '/urgence');
     expect(routeForServerUrl('/boutique?q=miel'), '/boutique');
     expect(routeForServerUrl('https://corabeille.com/directs/1'), '/directs');
