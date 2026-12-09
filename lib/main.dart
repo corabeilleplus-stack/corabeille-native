@@ -15,6 +15,7 @@ import 'core/cart.dart';
 import 'core/display.dart';
 import 'core/messages.dart';
 import 'core/profile.dart';
+import 'core/calls.dart';
 import 'core/phone_bubble.dart';
 import 'core/push.dart';
 import 'core/share_in.dart';
@@ -33,6 +34,7 @@ import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/me_screen.dart';
 import 'screens/notifications_settings_screen.dart';
+import 'screens/call_screen.dart';
 import 'screens/staff_orders.dart';
 import 'screens/staff_space.dart';
 import 'screens/welcome_screen.dart';
@@ -116,6 +118,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   PushService? _push;
   PhoneBubble? _phoneBubble;
   ShareIn? _shareIn;
+  CallEvents? _calls;
 
   void _openRoute(String route) {
     // Ouverture par un raccourci, un lien ou une notification : elle passe avant l'accueil du profil.
@@ -199,6 +202,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     _shortcuts?.dispose();
     _push?.dispose();
     _phoneBubble?.dispose();
+    _calls?.dispose();
     super.dispose();
   }
 
@@ -228,6 +232,10 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
         });
       });
       unawaited(_shareIn!.start());
+    }
+    if (widget.notifications && callsSupported) {
+      _calls = CallEvents(widget.api, _openRoute);
+      unawaited(_calls!.start());
     }
     if (widget.notifications && phoneBubbleSupported) {
       _phoneBubble = PhoneBubble(_display)..start();
@@ -414,6 +422,10 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
     GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
+    GoRoute(
+      path: '/appel/:id',
+      builder: (_, st) => CallScreen(id: st.pathParameters['id']!),
+    ),
     GoRoute(
       path: '/equipe/commandes',
       builder: (_, st) => StaffOrdersScreen(query: st.uri.queryParameters['q']),

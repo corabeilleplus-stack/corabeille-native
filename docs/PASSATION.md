@@ -391,3 +391,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 ## 0.24.0 (09/12/2026)
 
 - Version d'essai de la notification « Mettre à jour » sur un téléphone en 0.23.0 (demande du propriétaire : vérifier sur tous les appareils que la notification arrive avec son bouton).
+
+## Lot 22 — appels qui sonnent, appels vidéo dans l'application (09/12/2026) — 0.25.0
+
+- Modules approuvés (09/12/2026) : `flutter_callkit_incoming`, `daily_flutter` ;
+  `permission_handler` ramené à ^12 (exigé par daily_flutter).
+- Serveur : `kind: video_call` → message « données seules » `incoming_call` pour les applications
+  ≥ 0.25.0 (`CALL_SINCE`), notification ordinaire avant.
+- `lib/core/calls.dart` : écran d'appel plein écran (sonnerie, vibration, écran verrouillé),
+  Répondre → `/appel/<id>`, Refuser → `videoCallClose(declined)`, appel accepté application
+  fermée repris au démarrage. `lib/screens/call_screen.dart` : appel Daily (videoCallJoin,
+  vidéo de l'autre en grand, la sienne en petit, micro, caméra, changer de caméra, raccrocher →
+  videoCallClose(ended)). Ordinateur : l'appel s'ouvre sur le site.
+- Livreur et technicien terrain : bouton « Appel vidéo avec l'équipe » (videoCallStart).

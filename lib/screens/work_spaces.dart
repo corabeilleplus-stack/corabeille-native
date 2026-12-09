@@ -10,6 +10,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart' show firstName;
+import 'call_screen.dart';
 import 'staff_space.dart' show openOnSite;
 
 Map<String, dynamic> _map(dynamic v) =>
@@ -25,7 +26,9 @@ class _SpaceHome extends StatefulWidget {
     required this.fnName,
     required this.sitePath,
     required this.build,
+    this.actions = const [],
   });
+  final List<Widget> actions;
   final String titleKey;
   final String fnName;
   final String sitePath;
@@ -56,7 +59,7 @@ class _SpaceHomeState extends State<_SpaceHome> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t(widget.titleKey))),
+      appBar: AppBar(title: Text(s.t(widget.titleKey)), actions: widget.actions),
       body: FutureBuilder<(Me, Map<String, dynamic>)>(
         future: _load,
         builder: (context, snap) {
@@ -191,6 +194,7 @@ class FieldSpace extends StatelessWidget {
   Widget build(BuildContext context) => _SpaceHome(
     titleKey: 'space_terrain',
     fnName: 'fieldHome',
+    actions: const [TeamCallButton(callContext: 'field')],
     sitePath: '/terrain',
     build: (context, d) {
       final s = S.of(context);

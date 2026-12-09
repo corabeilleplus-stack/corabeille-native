@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'call_screen.dart';
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
@@ -122,6 +123,7 @@ class _CourierSpaceState extends State<CourierSpace> {
       appBar: AppBar(
         title: Text(s.t('space_livreur')),
         actions: [
+          const TeamCallButton(callContext: 'courier'),
           IconButton(
             tooltip: 'SOS',
             icon: const Icon(Icons.sos, color: Colors.red),

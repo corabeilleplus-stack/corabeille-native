@@ -17,6 +17,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../api.dart';
 import 'auth.dart';
+import 'calls.dart';
 import 'updates.dart';
 
 /// Canaux Android (mêmes noms que le serveur, src/lib/fcm.server.ts). v2 (08/12/2026) : un canal
@@ -40,6 +41,8 @@ String routeForServerUrl(String? url) {
   }
   path = path.split('?').first.split('#').first;
   if (path == '/maj') return '/maj';
+  final call = RegExp(r'^/appel/([0-9a-f-]{36})$').firstMatch(path);
+  if (call != null) return '/appel/${call.group(1)}';
   if (path.startsWith('/livreur')) return '/livreur';
   if (path.startsWith('/urgence') || path.contains('abeilles')) {
     return '/urgence';
@@ -118,9 +121,12 @@ Future<void> showUpdateNotification(
 /// Messages reçus application fermée ou en arrière-plan (moteur séparé).
 @pragma('vm:entry-point')
 Future<void> pushBackgroundHandler(RemoteMessage m) async {
-  if (m.data['kind'] != 'app_update') return;
   WidgetsFlutterBinding.ensureInitialized();
-  await showUpdateNotification(m.data);
+  if (m.data['kind'] == 'incoming_call') {
+    await showIncomingCall(m.data);
+  } else if (m.data['kind'] == 'app_update') {
+    await showUpdateNotification(m.data);
+  }
 }
 
 /// Pont vers Firebase, remplaçable dans les essais.
@@ -374,6 +380,10 @@ class PushService {
   }
 
   void _onForeground(RemoteMessage m) {
+    if (m.data['kind'] == 'incoming_call') {
+      unawaited(showIncomingCall(m.data));
+      return;
+    }
     if (m.data['kind'] == 'app_update') {
       if (showLocal) unawaited(showUpdateNotification(m.data, plugin: _local));
       return;

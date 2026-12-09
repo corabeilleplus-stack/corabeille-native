@@ -80,6 +80,12 @@ void main() {
     expect(routeForServerUrl(null), '/fil');
     // Notification « Nouvelle version » : mise à jour lancée aussitôt.
     expect(routeForServerUrl('/maj'), '/maj');
+    // Appel vidéo : écran d'appel de l'application.
+    expect(
+      routeForServerUrl('/appel/6f1f5313-b957-4d83-a6c2-31750db2afb8'),
+      '/appel/6f1f5313-b957-4d83-a6c2-31750db2afb8',
+    );
+    expect(routeForServerUrl('/appel/pas-un-id'), '/fil');
   });
 
   test('connecté : jeton envoyé au serveur ; renouvelé : renvoyé', () async {
