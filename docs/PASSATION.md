@@ -387,3 +387,7 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 
 - Serveur (`src/lib/native-release-announce.server.ts`, tâche planifiée toutes les 5 min) : à chaque version publiée, une notification par téléphone plus ancien (verrou `native_release_announced:<version>`). Depuis 0.23.0 : message « données seules », affiché par l'application avec le bouton « Mettre à jour », même application fermée (`pushBackgroundHandler`).
 - Bouton ou notification touchés : `/maj` → vérification puis téléchargement et installateur Android aussitôt.
+
+## 0.24.0 (09/12/2026)
+
+- Version d'essai de la notification « Mettre à jour » sur un téléphone en 0.23.0 (demande du propriétaire : vérifier sur tous les appareils que la notification arrive avec son bouton).
