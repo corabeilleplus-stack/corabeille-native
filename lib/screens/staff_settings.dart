@@ -15,12 +15,14 @@ import '../core/identity.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'settings_delivery.dart';
+import 'settings_management.dart';
 import 'staff_space.dart' show openOnSite;
 
-Map<String, dynamic> _map(dynamic v) =>
+Map<String, dynamic> jsonMap(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
+List<Map<String, dynamic>> jsonList(dynamic v) => [
+  for (final x in (v as List? ?? const [])) jsonMap(x),
 ];
 
 enum SettingsKind { native, sensitive, later }
@@ -44,11 +46,11 @@ const _admin = {'admin'};
 
 /// Même liste que settingsCatalog.js du site.
 const kSettingsCategories = [
-  SettingsCategory('entreprise', Icons.business, _admin, SettingsKind.later),
+  SettingsCategory('entreprise', Icons.business, _admin, SettingsKind.native),
   SettingsCategory('ventes', Icons.point_of_sale, {
     'admin',
     'shop_manager',
-  }, SettingsKind.later),
+  }, SettingsKind.native),
   SettingsCategory('commandes', Icons.receipt_long, {
     'admin',
     'shop_manager',
@@ -57,7 +59,7 @@ const kSettingsCategories = [
     'admin',
     'shop_manager',
     'operations_manager',
-  }, SettingsKind.later),
+  }, SettingsKind.native),
   SettingsCategory(
     'finances',
     Icons.account_balance,
@@ -292,6 +294,9 @@ class SettingsSectionScreen extends StatelessWidget {
     }
     final Widget body = switch (sectionKey) {
       'terrain' => _FieldSettings(poll: poll),
+      'livraison' => DeliverySettings(poll: poll),
+      'ventes' => ManagementSettingsView(section: 'ventes', poll: poll),
+      'entreprise' => ManagementSettingsView(section: 'entreprise', poll: poll),
       'commandes' => _OrderSettings(poll: poll),
       'finances' => const _FinanceLink(),
       'modules' => _ModuleSettings(poll: poll),
@@ -376,7 +381,7 @@ class _OnSiteState extends State<_OnSite> {
 }
 
 /// Relecture régulière (20 s) et au retour dans l'application, sauf pendant une saisie.
-mixin _Live<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
+mixin LiveReload<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
   Timer? _liveTimer;
   bool get dirty;
   bool get pollEnabled;
@@ -404,7 +409,7 @@ mixin _Live<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
 }
 
 /// Enregistre après confirmation d'identité ; rend vrai si le serveur a accepté.
-Future<bool> _saveWithIdentity(
+Future<bool> saveWithIdentity(
   BuildContext context,
   String fn,
   Map<String, dynamic> body,
@@ -428,7 +433,7 @@ Future<bool> _saveWithIdentity(
   }
 }
 
-Widget _readOnlyNote(BuildContext context) => Padding(
+Widget readOnlyNote(BuildContext context) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Text(
     S.of(context).t('set_readOnly'),
@@ -455,7 +460,7 @@ class _FieldSettings extends StatefulWidget {
 }
 
 class _FieldSettingsState extends State<_FieldSettings>
-    with WidgetsBindingObserver, _Live {
+    with WidgetsBindingObserver, LiveReload {
   Map<String, dynamic>? _server;
   bool _canEdit = false;
   Object? _error;
@@ -489,8 +494,8 @@ class _FieldSettingsState extends State<_FieldSettings>
   @override
   Future<void> reload() async {
     try {
-      final b = _map(await AppScope.of(context).api.fn('fieldBoard'));
-      final st = _map(b['settings']);
+      final b = jsonMap(await AppScope.of(context).api.fn('fieldBoard'));
+      final st = jsonMap(b['settings']);
       if (!mounted || _dirty) return;
       setState(() {
         _server = st;
@@ -546,7 +551,7 @@ class _FieldSettingsState extends State<_FieldSettings>
       return;
     }
     setState(() => _saving = true);
-    final ok = await _saveWithIdentity(context, 'fieldSaveSettings', {
+    final ok = await saveWithIdentity(context, 'fieldSaveSettings', {
       'work_hours_enabled': _hours,
       'work_days': _days,
       'work_start': _start,
@@ -578,7 +583,7 @@ class _FieldSettingsState extends State<_FieldSettings>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (!e) _readOnlyNote(context),
+        if (!e) readOnlyNote(context),
         SwitchListTile(
           key: const Key('set-f-hours'),
           contentPadding: EdgeInsets.zero,
@@ -678,7 +683,7 @@ class _OrderSettings extends StatefulWidget {
 }
 
 class _OrderSettingsState extends State<_OrderSettings>
-    with WidgetsBindingObserver, _Live {
+    with WidgetsBindingObserver, LiveReload {
   Map<String, dynamic>? _delays;
   Map<String, dynamic>? _chat;
   Map<String, dynamic>? _proof;
@@ -714,21 +719,21 @@ class _OrderSettingsState extends State<_OrderSettings>
   Future<void> reload() async {
     final api = AppScope.of(context).api;
     try {
-      final d = _map(await api.fn('orderDelaysGet'));
+      final d = jsonMap(await api.fn('orderDelaysGet'));
       Map<String, dynamic>? chat;
       Map<String, dynamic>? proof;
       try {
-        chat = _map(await api.fn('orderChatSettings', {}));
+        chat = jsonMap(await api.fn('orderChatSettings', {}));
       } catch (_) {}
       try {
-        proof = _map(await api.fn('deliveryProofSettings', {}));
+        proof = jsonMap(await api.fn('deliveryProofSettings', {}));
       } catch (_) {}
       if (!mounted || _dirty) return;
       setState(() {
         _delays = d;
         _chat = chat;
         _proof = proof;
-        final v = _map(d['delays']);
+        final v = jsonMap(d['delays']);
         for (final k in kDelayStages) {
           _c[k]!.text = v[k] == null ? '' : '${v[k]}';
         }
@@ -771,7 +776,7 @@ class _OrderSettingsState extends State<_OrderSettings>
       }
     }
     setState(() => _saving = true);
-    var ok = await _saveWithIdentity(context, 'orderDelaysSave', body);
+    var ok = await saveWithIdentity(context, 'orderDelaysSave', body);
     if (ok && mounted && _chat?['can_edit'] == true) {
       ok = await _quiet('orderChatSettings', {'retention_days': _int('chat')});
     }
@@ -824,7 +829,7 @@ class _OrderSettingsState extends State<_OrderSettings>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (!e) _readOnlyNote(context),
+        if (!e) readOnlyNote(context),
         Text(
           s.t('set_o_delays'),
           style: Theme.of(context).textTheme.titleSmall,
@@ -896,7 +901,7 @@ class _ModuleSettings extends StatefulWidget {
 }
 
 class _ModuleSettingsState extends State<_ModuleSettings>
-    with WidgetsBindingObserver, _Live {
+    with WidgetsBindingObserver, LiveReload {
   List<Map<String, dynamic>>? _mods;
   List<Map<String, dynamic>> _log = const [];
   Object? _error;
@@ -923,10 +928,10 @@ class _ModuleSettingsState extends State<_ModuleSettings>
   Future<void> reload() async {
     final api = AppScope.of(context).api;
     try {
-      final m = _list(await api.fn('moduleStates'));
+      final m = jsonList(await api.fn('moduleStates'));
       var log = const <Map<String, dynamic>>[];
       try {
-        log = _list(_map(await api.fn('moduleSwitchBoard'))['log']);
+        log = jsonList(jsonMap(await api.fn('moduleSwitchBoard'))['log']);
       } catch (_) {}
       if (mounted) {
         setState(() {
@@ -942,7 +947,7 @@ class _ModuleSettingsState extends State<_ModuleSettings>
 
   Future<void> _set(String key, bool on) async {
     setState(() => _busy = key);
-    final ok = await _saveWithIdentity(context, 'moduleSetEnabled', {
+    final ok = await saveWithIdentity(context, 'moduleSetEnabled', {
       'key': key,
       'enabled': on,
     });
@@ -1016,7 +1021,7 @@ class _AiSettings extends StatefulWidget {
 }
 
 class _AiSettingsState extends State<_AiSettings>
-    with WidgetsBindingObserver, _Live {
+    with WidgetsBindingObserver, LiveReload {
   Map<String, dynamic>? _data;
   Object? _error;
   Map<String, bool> _providers = {};
@@ -1051,16 +1056,16 @@ class _AiSettingsState extends State<_AiSettings>
   @override
   Future<void> reload() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('aiSettingsGet'));
+      final d = jsonMap(await AppScope.of(context).api.fn('aiSettingsGet'));
       if (!mounted || _dirty) return;
-      final prov = _map(d['providers']);
-      final tasks = _map(d['tasks']);
+      final prov = jsonMap(d['providers']);
+      final tasks = jsonMap(d['tasks']);
       setState(() {
         _data = d;
         _providers = {for (final p in kAiProviders) p: prov[p] == true};
         _chains = {};
         for (final t in kAiTasks) {
-          final v = _map(tasks[t]);
+          final v = jsonMap(tasks[t]);
           final chain = [
             for (final p in (v['chain'] as List? ?? const [])) '$p',
           ];
@@ -1070,7 +1075,7 @@ class _AiSettingsState extends State<_AiSettings>
                   for (final p in const ['gemini', 'anthropic', 'cloudflare'])
                     if (_providers[p] == true) p,
                 ];
-          final models = _map(v['models']);
+          final models = jsonMap(v['models']);
           for (final p in kAiProviders) {
             _model(t, p).text = '${models[p] ?? ''}';
           }
@@ -1094,7 +1099,7 @@ class _AiSettingsState extends State<_AiSettings>
       tasks[t] = {'chain': chain, if (models.isNotEmpty) 'models': models};
     }
     setState(() => _saving = true);
-    final ok = await _saveWithIdentity(context, 'aiSettingsSave', {
+    final ok = await saveWithIdentity(context, 'aiSettingsSave', {
       'providers': _providers,
       'tasks': tasks,
     });
@@ -1114,8 +1119,8 @@ class _AiSettingsState extends State<_AiSettings>
     }
     final d = _data;
     if (d == null) return const Center(child: CircularProgressIndicator());
-    final configured = _map(d['configured']);
-    final defaults = _map(d['defaults']);
+    final configured = jsonMap(d['configured']);
+    final defaults = jsonMap(d['defaults']);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -1192,7 +1197,7 @@ class _AiSettingsState extends State<_AiSettings>
                         decoration: InputDecoration(
                           labelText: s.t('set_ai_model'),
                           hintText:
-                              '${_map(defaults[t])[_chains[t]![i]] ?? ''}',
+                              '${jsonMap(defaults[t])[_chains[t]![i]] ?? ''}',
                         ),
                         onChanged: (_) => setState(() => _dirty = true),
                       ),
@@ -1222,7 +1227,7 @@ class _ServiceHealth extends StatefulWidget {
 }
 
 class _ServiceHealthState extends State<_ServiceHealth>
-    with WidgetsBindingObserver, _Live {
+    with WidgetsBindingObserver, LiveReload {
   Map<String, dynamic>? _d;
   Object? _error;
 
@@ -1246,7 +1251,7 @@ class _ServiceHealthState extends State<_ServiceHealth>
   @override
   Future<void> reload() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('platformHealth'));
+      final d = jsonMap(await AppScope.of(context).api.fn('platformHealth'));
       if (mounted) {
         setState(() {
           _d = d;
@@ -1280,7 +1285,7 @@ class _ServiceHealthState extends State<_ServiceHealth>
             }),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          for (final x in _list(d['services']))
+          for (final x in jsonList(d['services']))
             ListTile(
               key: Key('set-svc-${x['key']}'),
               leading: Icon(
@@ -1317,7 +1322,8 @@ class _History extends StatefulWidget {
   State<_History> createState() => _HistoryState();
 }
 
-class _HistoryState extends State<_History> with WidgetsBindingObserver, _Live {
+class _HistoryState extends State<_History>
+    with WidgetsBindingObserver, LiveReload {
   List<Map<String, dynamic>>? _rows;
   Object? _error;
 
@@ -1341,7 +1347,9 @@ class _HistoryState extends State<_History> with WidgetsBindingObserver, _Live {
   @override
   Future<void> reload() async {
     try {
-      final r = _list(await AppScope.of(context).api.fn('settingsHistory', {}));
+      final r = jsonList(
+        await AppScope.of(context).api.fn('settingsHistory', {}),
+      );
       if (mounted) {
         setState(() {
           _rows = r;
@@ -1383,7 +1391,7 @@ class _HistoryState extends State<_History> with WidgetsBindingObserver, _Live {
                       '${dateTime(context, DateTime.tryParse('${r['at'] ?? ''}'))} · ${r['by'] ?? '—'}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    for (final c in _list(r['changes']))
+                    for (final c in jsonList(r['changes']))
                       Text(
                         '${c['field'] ?? c['key'] ?? ''} : ${c['before'] ?? '—'} → ${c['after'] ?? '—'}',
                         style: Theme.of(context).textTheme.bodySmall,

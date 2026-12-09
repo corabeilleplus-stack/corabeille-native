@@ -559,3 +559,16 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   Pas encore natives (entreprise, ventes, livraison, producteurs, directs, communication) :
   administration → site ; autres rôles → « prochaine version », aucun lien.
 - Test : `test/settings_test.dart` (FakeAuth.bioAvailable ajouté).
+
+## Lot 40 — 0.43.0 (09/12/2026) : réglages, deuxième vague (livraison, ventes, entreprise)
+- Livraison (`settings_delivery.dart`) : fleetBoard (répartition, tarifs par engin, point de
+  départ avec « ma position », règles), fleetSaveSettings, fleetSaveRate, courierPolicyGet /
+  courierPolicySave, courierRhythmPolicySave. Bornes du serveur vérifiées avant l'envoi.
+- Ventes et Entreprise (`settings_management.dart`) : getManagementSettings /
+  saveManagementSettings (seules les clés de la rubrique), saveDeliveryZone. Boutique : lecture.
+  Sous-rubriques encore sur le site (administration) : acomptes par produit, annulation, alertes
+  favoris, abonnements, fidélité, suppression de compte, photos de profil, étiquetage, taux de
+  taxe, AIB détaillé, groupes de taxe des formulaires payants.
+- Helpers publics dans `staff_settings.dart` : LiveReload, saveWithIdentity, readOnlyNote,
+  jsonMap, jsonList. Restent « prochaine version » : producteurs, directs, communication.
+- Outil : ne formater que les fichiers touchés (`dart format <fichiers>`), jamais tout `lib`.

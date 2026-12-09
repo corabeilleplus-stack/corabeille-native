@@ -62,6 +62,54 @@ Future<List<(String, Map<String, dynamic>)>> _show(
           ]);
         case 'moduleSwitchBoard':
           return _ok({'ready': true, 'log': []});
+        case 'fleetBoard':
+          return _ok({
+            'can_edit_rules': role == 'admin',
+            'settings': {
+              'enabled': false,
+              'origin_label': 'Miellerie',
+              'origin_lat': 6.37,
+              'origin_lng': 2.39,
+              'road_factor': 1.3,
+              'offer_radius_km': 8,
+              'max_active_jobs': 2,
+              'position_fresh_minutes': 10,
+              'round_to_xof': 50,
+              'code_max_attempts': 5,
+            },
+            'rates': [
+              {'vehicle': 'moto', 'base_xof': 500, 'per_km_xof': 150, 'per_kg_xof': 0, 'min_xof': 700, 'max_kg': 30, 'courier_share_percent': 80, 'active': true},
+            ],
+          });
+        case 'getManagementSettings':
+          return _ok({
+            'scope': role == 'admin' ? 'admin' : 'shop',
+            'can_edit': role == 'admin',
+            'can_edit_zones': role == 'admin',
+            'settings': {
+              'reservation_minutes': 30,
+              'default_deposit_percent': null,
+              'escrow_refund_days': 7,
+              'delivery_own_team': true,
+              'delivery_carrier': false,
+              'delivery_pickup': false,
+              'delivery_fee_mode': 'zone',
+              'delivery_fee_paid_at': 'delivery',
+              'guest_checkout_enabled': false,
+              'guest_max_pending': 2,
+              'fiscal_regime': 'undefined',
+              'company_name': 'CORABEILLE',
+            },
+            'zones': [
+              {'id': 'z1', 'name': 'Cotonou', 'fee_xof': 1000, 'active': true},
+            ],
+          });
+        case 'courierPolicyGet':
+          return _ok({
+            'ready': true,
+            'can_edit': role == 'admin',
+            'policy': {'require_photo': false, 'shifts_enabled': false, 'day_start': '06:00:00', 'day_end': '22:00:00'},
+          });
       }
       return _ok({'ok': true});
     }),
@@ -136,8 +184,80 @@ void main() {
     expect(find.byKey(const Key('set-site')), findsOneWidget);
   });
 
+  testWidgets('livraison : réglages, règles des livreurs, après confirmation', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'livraison', poll: false));
+    expect(find.textContaining('Moto'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('set-d-offer_radius_km')), '12');
+    await tester.enterText(find.byKey(const Key('set-d-max_jobs_day')), '15');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'fleetSaveSettings').single.$2['offer_radius_km'], 12);
+    expect(calls.where((c) => c.$1 == 'courierPolicySave').single.$2['max_jobs_day'], 15);
+    expect(calls.where((c) => c.$1 == 'courierRhythmPolicySave').single.$2,
+        {'shifts_enabled': false, 'day_start': '06:00', 'day_end': '22:00', 'min_rest_hours': null});
+  });
+
+  testWidgets('livraison : lecture seule pour la boutique', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'livraison', poll: false), role: 'shop_manager');
+    expect(find.byKey(const Key('set-save')), findsNothing);
+    expect(calls.where((c) => c.$1 == 'fleetSaveSettings'), isEmpty);
+  });
+
+  testWidgets('ventes : seules les clés de la rubrique, après confirmation ; nouvelle zone', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'ventes', poll: false));
+    expect(find.text('Cotonou'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('set-m-reservation_minutes')), '45');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    final body = calls.where((c) => c.$1 == 'saveManagementSettings').single.$2;
+    expect(body['reservation_minutes'], 45);
+    expect(body['escrow_refund_days'], 7);
+    expect(body.containsKey('company_name'), isFalse);
+    expect(body.containsKey('fiscal_regime'), isFalse);
+    await tester.tap(find.byKey(const Key('set-z-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('set-z-name')), 'Abomey-Calavi');
+    await tester.enterText(find.byKey(const Key('set-z-fee')), '1500');
+    await tester.tap(find.byKey(const Key('set-z-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'saveDeliveryZone').single.$2, {'name': 'Abomey-Calavi', 'fee_xof': 1500});
+  });
+
+  testWidgets('ventes : boutique en lecture, sans lien du site', (tester) async {
+    await _show(tester, const SettingsSectionScreen(sectionKey: 'ventes', poll: false), role: 'shop_manager');
+    expect(find.byKey(const Key('set-save')), findsNothing);
+    expect(find.byKey(const Key('set-z-new')), findsNothing);
+    expect(find.byKey(const Key('set-m-site')), findsNothing);
+  });
+
+  testWidgets('entreprise : IFU vérifié avant tout envoi', (tester) async {
+    final calls = await _show(tester, const SettingsSectionScreen(sectionKey: 'entreprise', poll: false));
+    await tester.enterText(find.byKey(const Key('set-m-company_ifu')), '123');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'saveManagementSettings'), isEmpty);
+    await tester.enterText(find.byKey(const Key('set-m-company_ifu')), '1234567890123');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('set-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    final body = calls.where((c) => c.$1 == 'saveManagementSettings').single.$2;
+    expect(body['company_ifu'], '1234567890123');
+    expect(body.containsKey('reservation_minutes'), isFalse);
+  });
+
   testWidgets('rubrique pas encore native : pas de lien du site hors administration', (tester) async {
-    await _show(tester, const SettingsSectionScreen(sectionKey: 'livraison'), role: 'shop_manager');
+    await _show(tester, const SettingsSectionScreen(sectionKey: 'directs'), role: 'academic_manager');
     expect(find.byKey(const Key('set-site')), findsNothing);
     expect(find.textContaining('prochaine version'), findsOneWidget);
   });

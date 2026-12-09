@@ -43,7 +43,7 @@ enum UpdatePhase { idle, downloading, verifying, needPermission, ready, failed }
 
 const String kAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '0.42.0',
+  defaultValue: '0.43.0',
 );
 
 /// Plateforme de téléchargement de l'appareil (mêmes noms que /api/application).
