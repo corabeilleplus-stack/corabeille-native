@@ -443,3 +443,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Appareil photo du téléphone : liens d'application Android vérifiés (https://corabeille.com/v/…
   et /directs/…, `autoVerify`, `public/.well-known/assetlinks.json` du site avec l'empreinte
   publique du certificat de signature). Si la clé de signature change, mettre à jour ce fichier.
+
+## Lot 27 — 0.30.0 (09/12/2026) : Mon compte
+- `/compte` (`lib/screens/account_screen.dart`), depuis Moi → Sécurité : mêmes fonctions et règles
+  que le centre de compte du site (accountGet, accountSendCode/VerifyCode, accountName, accountPhoneConfirm
+  — code sur l'ancien puis le nouveau numéro —, accountEmailConfirm, accountPlace, accountPassword
+  — mot de passe actuel ou code —, accountPrivate, accountHistory), plus « Télécharger mes
+  données » (memberDataExport, fichier partagé) et « Supprimer mon compte » (memberDeletionState /
+  memberDeletionRequest, si l'administration l'a ouvert). La pièce d'identité se dépose sur le site.

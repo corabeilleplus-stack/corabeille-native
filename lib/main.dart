@@ -33,6 +33,7 @@ import 'screens/detail_screen.dart';
 import 'screens/display_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/lives_screen.dart';
+import 'screens/account_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'screens/verify_screen.dart';
 import 'core/scan_target.dart' show isValidSerial, normalizeSerial;
@@ -441,6 +442,7 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
     ),
+    GoRoute(path: '/compte', builder: (_, _) => const AccountScreen()),
     GoRoute(path: '/scanner', builder: (_, _) => const ScannerScreen()),
     GoRoute(
       path: '/verifier/:code',

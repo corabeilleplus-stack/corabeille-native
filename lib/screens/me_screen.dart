@@ -154,6 +154,14 @@ class _AccountState extends State<_Account> {
             ],
             const SizedBox(height: 16),
             Text(s.t('security'), style: t.titleMedium),
+            ListTile(
+              key: const Key('open-account'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: Text(s.t('acc_title')),
+              subtitle: Text(s.t('acc_menuHint')),
+              onTap: () => context.push('/compte'),
+            ),
             if (_bioAvailable == true)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
