@@ -825,10 +825,19 @@ sa propre détection.
   Onglets sur TV : Fil, Directs, Moi (`main.dart`, essai dans `widget_test.dart`).
 
 **Ambiguïtés relevées (à trancher, rien n'est changé côté serveur).**
-1. Lot 56 prévoit la caméra native par WebRTC (WHIP). Or la règle 0031 du site exclut l'envoi
-   WebRTC : Cloudflare ne l'enregistre pas et ne le relaie pas vers les réseaux. La caméra native
-   doit donc envoyer en RTMPS ou SRT (enregistrement et relais gardés) — module à approuver.
+1. Lot 56 prévoyait la caméra native par WebRTC (WHIP). Or la règle 0031 du site exclut l'envoi
+   WebRTC : Cloudflare ne l'enregistre pas et ne le relaie pas vers les réseaux. **Corrigé** :
+   `lib/core/live_publisher.dart` envoie en RTMPS (enregistrement et relais gardés), avec deux
+   moteurs approuvés par le propriétaire (10/12/2026) : HaishinKit 0.19.1 (Android, iPhone, Mac)
+   puis api.video 1.2.0 (Android, iPhone) si le premier ne démarre pas ; écran
+   `lib/screens/live_camera_screen.dart` (aperçu, lancer/arrêter, caméra avant/arrière, micro),
+   clé lue par `studioIngest` et jamais affichée, page caméra du site en secours. Android :
+   `android/build.gradle.kts` compile les modules anciens contre Android 37
+   (native_device_orientation, apporté par api.video). Compilation GitHub Android passée sur la
+   branche `dev-b/direct-camera`. **À essayer sur un vrai téléphone avant de publier une version.**
+   iPhone/Mac : HaishinKit demande Swift Package Manager (non essayé, pas de Mac ici).
 2. « Téléphone jumelé » pour scanner depuis un ordinateur : affiché comme moyen, mais l'envoi du
    code du téléphone vers l'ordinateur n'existe pas encore (demande un circuit serveur).
-3. Partage d'écran pendant un direct (téléphone, tablette) : demande le même module que (1).
+3. Partage d'écran pendant un direct (téléphone, tablette) : aucun des deux moteurs ne
+   l'offre en Dart aujourd'hui ; à prévoir (module natif ou version suivante de HaishinKit).
 4. Publiée en 0.60.0 (accord du propriétaire, 10/12/2026).
