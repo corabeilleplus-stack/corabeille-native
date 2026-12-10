@@ -20,6 +20,7 @@ import '../ui/common.dart';
 import 'call_screen.dart' show TeamCallButton;
 import 'notifications_screen.dart' show NotificationBell;
 import 'work_spaces.dart' show FieldTrackingCard;
+import 'guide_screen.dart' show HelpButton;
 
 const kFieldNoticeVersion = '2026-11-08';
 const kFieldAlertKinds = [
@@ -188,6 +189,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
       appBar: AppBar(
         title: Text(s.t('space_terrain')),
         actions: const [
+          HelpButton(),
           NotificationBell(),
           TeamCallButton(callContext: 'field'),
         ],

@@ -19,6 +19,7 @@ import '../core/tracking.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'guide_screen.dart' show HelpButton;
 
 Map<String, dynamic> _map(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
@@ -124,6 +125,7 @@ class _CourierSpaceState extends State<CourierSpace> {
       appBar: AppBar(
         title: Text(s.t('space_livreur')),
         actions: [
+          const HelpButton(),
           const NotificationBell(),
           const TeamCallButton(callContext: 'courier'),
           IconButton(

@@ -4,7 +4,9 @@ import 'dart:ui';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/profile.dart';
+import 'package:corabeille/core/guide_store.dart';
 import 'package:corabeille/main.dart';
+import 'package:corabeille/screens/guide_screen.dart';
 import 'package:corabeille/screens/staff_space.dart';
 import 'package:corabeille/screens/producer_space.dart';
 import 'package:corabeille/screens/field_space.dart';
@@ -194,5 +196,16 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Mes commandes'), findsNothing);
+  });
+
+  testWidgets('guide du profil : une fois après la connexion, adapté au profil', (tester) async {
+    final before = guideStore;
+    final mem = MemoryGuideStore();
+    guideStore = mem;
+    addTearDown(() => guideStore = before);
+    await openSignedIn(tester, server('producer'));
+    expect(find.byType(GuideScreen), findsOneWidget);
+    expect(find.text('Guide : Producteur partenaire'), findsOneWidget);
+    expect(mem.done, isNotEmpty);
   });
 }

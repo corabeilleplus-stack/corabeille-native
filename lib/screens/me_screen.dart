@@ -195,6 +195,21 @@ class _AccountState extends State<_Account> {
               onTap: () => context.push('/affichage'),
             ),
             ListTile(
+              key: const Key('me-guide'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_stories),
+              title: Text(s.t('g_menu')),
+              subtitle: Text(s.t('g_menuHint')),
+              onTap: () => context.push('/guide'),
+            ),
+            ListTile(
+              key: const Key('me-assistant'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.support_agent),
+              title: Text(s.t('g_askBee')),
+              onTap: () => context.push('/assistant'),
+            ),
+            ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline),
               title: Text(s.t('about')),

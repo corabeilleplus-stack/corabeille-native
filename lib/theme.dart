@@ -230,6 +230,7 @@ ThemeData buildTheme(
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        textStyle: TextStyle(fontFamily: bodyFamily, fontSize: 15, fontWeight: FontWeight.w600),
         backgroundColor: Brand.gold,
         foregroundColor: Brand.black,
         minimumSize: Size(44, target),

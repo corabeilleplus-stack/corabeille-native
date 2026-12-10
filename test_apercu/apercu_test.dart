@@ -6,7 +6,12 @@ import 'dart:io';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/screens/assistant_screen.dart';
 import 'package:corabeille/screens/field_space.dart';
+import 'package:corabeille/screens/guide_screen.dart';
+import 'package:corabeille/screens/welcome_screen.dart';
+import 'package:corabeille/ui/hive_art.dart';
+import 'package:go_router/go_router.dart';
 import 'package:corabeille/screens/producer_space.dart';
 import 'package:corabeille/screens/staff_settings.dart';
 import 'package:corabeille/theme.dart';
@@ -51,6 +56,7 @@ final _data = <String, Object?>{
       {'id': 2, 'mine': true, 'body': 'Bien reçu, j\'y vais à 10 h.', 'created_at': '2026-12-10T08:05:00Z'},
     ],
   },
+  'appGuideStatus': {'available': true, 'role': 'member', 'screens': [{'route': '/commandes', 'label': 'Mes commandes'}]},
   'producerHome': {
     'settings': {'enabled': true, 'commission': {'ruche': 20}, 'statement_days': 7},
     'profile': {'status': 'approved', 'display_name': 'Rucher de Zè'},
@@ -97,6 +103,13 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
     ),
   ));
   await tester.pumpAndSettle();
+  // Images (logo) décodées avant la capture.
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
 }
 
@@ -113,4 +126,52 @@ void main() {
     await _shot(t, const ProducerSpace(poll: false), 'producteur-tablette', size: const Size(1280, 800));
   });
   testWidgets('réglages téléphone', (t) => _shot(t, const SettingsCenterScreen(), 'reglages-telephone'));
+
+  testWidgets('ouverture animée', (t) => _shot(t, IntroAnimation(onDone: () {}), 'ouverture'));
+  testWidgets('bienvenue téléphone', (t) async {
+    await _shot(t, WelcomeScreen(onDone: () {}, askPermissions: false), 'bienvenue-telephone');
+  });
+  testWidgets('bienvenue vue 2 tablette', (t) async {
+    t.view.physicalSize = const Size(1280, 800) * 2;
+    await _shot(t, WelcomeScreen(onDone: () {}, askPermissions: false), 'bienvenue-tablette', size: const Size(1280, 800));
+  });
+  testWidgets('guide membre', (t) async {
+    final r = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => const GuideScreen())]);
+    await _shotRouter(t, r, 'guide-membre', role: 'member');
+  });
+  testWidgets('assistante', (t) async {
+    final r = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => const AssistantScreen())]);
+    await _shotRouter(t, r, 'assistante', role: 'member');
+  });
+}
+
+Future<void> _shotRouter(WidgetTester tester, GoRouter router, String name, {String role = 'member'}) async {
+  tester.view.physicalSize = const Size(412, 915) * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final api = Api(
+    base: 'https://exemple.test',
+    client: MockClient((req) async {
+      if (req.url.path == '/api/app/v1/moi') {
+        return http.Response(jsonEncode({'id': 'u1', 'role': role}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      }
+      return _ok(_data[req.url.pathSegments.last] ?? {});
+    }),
+  );
+  await tester.pumpWidget(AppScope(
+    api: api,
+    auth: FakeAuth(signedIn: true),
+    cart: Cart(),
+    messages: ServerMessages(),
+    child: MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      routerConfig: router,
+    ),
+  ));
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
 }

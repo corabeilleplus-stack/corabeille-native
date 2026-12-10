@@ -12,7 +12,9 @@ import 'package:permission_handler/permission_handler.dart';
 import '../core/welcome.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../core/display.dart' show DisplayScope;
 import '../ui/bee.dart';
+import '../ui/hive_art.dart';
 
 /// Affiche le guide tant qu'il n'a pas été vu sur cet appareil.
 class WelcomeGate extends StatefulWidget {
@@ -81,6 +83,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     with SingleTickerProviderStateMixin {
   final _pages = PageController();
   int _i = 0;
+  bool? _intro;
   late final AnimationController _drift = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 30),
@@ -101,6 +104,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Ouverture animée une fois, avant les vues (pas en mouvement réduit).
+    _intro ??= !stillMotion(context);
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (!still && !_drift.isAnimating && !_isTest) _drift.repeat();
   }
@@ -121,9 +126,52 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   void _next() => _pages.nextPage(
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 280),
     curve: Curves.easeOutCubic,
   );
+
+  void _back() => _pages.previousPage(
+    duration: const Duration(milliseconds: 280),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// Langue de l'application, choisie dès la première vue (comme les applications pro).
+  Widget _language(ThemeData theme) {
+    final prefs = DisplayScope.maybeOf(context);
+    final cur = prefs?.language ?? Localizations.localeOf(context).languageCode;
+    return Container(
+      margin: const EdgeInsets.only(right: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Brand.gold.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final l in const ['fr', 'en'])
+            InkWell(
+              key: Key('welcome-lang-$l'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: prefs == null ? null : () => prefs.update((x) => x.language = l),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: cur == l ? Brand.gold : null,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  l.toUpperCase(),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: cur == l ? Brand.black : Brand.wax,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +179,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     final last = _i == _count - 1;
     // Le guide garde toujours l'ambiance de la charte (noir et or), quel que soit le thème.
     final theme = buildTheme(Brightness.dark);
+    if (_intro == true) {
+      return IntroAnimation(onDone: () => setState(() => _intro = false));
+    }
     return Theme(
       data: theme,
       child: Scaffold(
@@ -171,7 +222,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             SafeArea(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width >= 700 ? 980 : 560,
+                  ),
                   child: Column(
                     children: [
                       Padding(
@@ -193,6 +246,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               ),
                             ),
                             const Spacer(),
+                            _language(theme),
                             if (!last)
                               TextButton(
                                 onPressed: widget.onDone,
@@ -223,12 +277,26 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       _Dots(count: _count, index: _i),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                        child: SizedBox(
-                          width: double.infinity,
+                        child: Row(
+                          children: [
+                            if (_i > 0) ...[
+                              OutlinedButton.icon(
+                                key: const Key('welcome-back'),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 54),
+                                  foregroundColor: Brand.wax,
+                                ),
+                                onPressed: _back,
+                                icon: const Icon(Icons.chevron_left),
+                                label: Text(s.t('back')),
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                            Expanded(
                           child: FilledButton(
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(54),
-                              textStyle: const TextStyle(
+                              textStyle: theme.textTheme.labelLarge?.copyWith(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -236,6 +304,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             onPressed: last ? widget.onDone : _next,
                             child: Text(s.t(last ? 'start' : 'next')),
                           ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -251,6 +321,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 }
 
 /// Une vue du guide : l'illustration s'agrandit et le texte monte en douceur à l'arrivée.
+/// Téléphone : l'une sous l'autre ; tablette et ordinateur : côte à côte.
 class _Slide extends StatelessWidget {
   const _Slide({
     required this.active,
@@ -263,134 +334,84 @@ class _Slide extends StatelessWidget {
   final String title;
   final String text;
 
+  Widget _art(Duration d) => AnimatedScale(
+    scale: active ? 1 : 0.7,
+    duration: d,
+    curve: Curves.easeOutBack,
+    child: AnimatedOpacity(
+      opacity: active ? 1 : 0.2,
+      duration: d,
+      child: icon == null
+          ? SizedBox(
+              width: 220,
+              height: 220,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Image.asset('assets/brand/logo.png', width: 170, height: 170),
+                  const Positioned(right: 0, top: 8, child: LiveBee(size: 64)),
+                ],
+              ),
+            )
+          : HoneyCell(icon: icon!, size: 220),
+    ),
+  );
+
+  Widget _words(ThemeData theme, Duration d, TextAlign align) => AnimatedSlide(
+    offset: active ? Offset.zero : const Offset(0, 0.25),
+    duration: d,
+    curve: Curves.easeOutCubic,
+    child: AnimatedOpacity(
+      opacity: active ? 1 : 0,
+      duration: d,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: align == TextAlign.start ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          Text(title, textAlign: align, style: theme.textTheme.headlineMedium?.copyWith(color: Brand.wax)),
+          const SizedBox(height: 16),
+          Container(width: 48, height: 1, color: Brand.gold.withValues(alpha: 0.7)),
+          const SizedBox(height: 16),
+          Text(
+            text,
+            textAlign: align,
+            style: theme.textTheme.bodyLarge?.copyWith(color: Brand.wax.withValues(alpha: 0.8), height: 1.5),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const d = Duration(milliseconds: 600);
+    const d = Duration(milliseconds: 300);
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    if (wide) {
+      // Tablette et ordinateur : illustration à gauche, texte à droite.
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Row(
+          children: [
+            Expanded(child: Center(child: _art(d))),
+            const SizedBox(width: 32),
+            Expanded(child: _words(theme, d, TextAlign.start)),
+          ],
+        ),
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
         children: [
-          const SizedBox(height: 28),
-          AnimatedScale(
-            scale: active ? 1 : 0.7,
-            duration: d,
-            curve: Curves.easeOutBack,
-            child: AnimatedOpacity(
-              opacity: active ? 1 : 0.2,
-              duration: d,
-              child: icon == null
-                  ? SizedBox(
-                      width: 220,
-                      height: 220,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Image.asset(
-                            'assets/brand/logo.png',
-                            width: 170,
-                            height: 170,
-                          ),
-                          const Positioned(
-                            right: 0,
-                            top: 8,
-                            child: LiveBee(size: 64),
-                          ),
-                        ],
-                      ),
-                    )
-                  : _HexBadge(icon: icon!),
-            ),
-          ),
-          const SizedBox(height: 28),
-          AnimatedSlide(
-            offset: active ? Offset.zero : const Offset(0, 0.25),
-            duration: d,
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: active ? 1 : 0,
-              duration: d,
-              child: Column(
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: Brand.wax,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Brand.wax.withValues(alpha: 0.78),
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(height: 24),
+          _art(d),
+          const SizedBox(height: 32),
+          _words(theme, d, TextAlign.center),
         ],
       ),
     );
   }
-}
-
-/// Illustration : icône dans une alvéole dorée, avec un liseré.
-class _HexBadge extends StatelessWidget {
-  const _HexBadge({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 200,
-      height: 200,
-      child: CustomPaint(
-        painter: _HexPainter(),
-        child: Center(child: Icon(icon, size: 84, color: Brand.black)),
-      ),
-    );
-  }
-}
-
-class _HexPainter extends CustomPainter {
-  Path _hex(Offset c, double r) {
-    final p = Path();
-    for (var k = 0; k < 6; k++) {
-      final a = -math.pi / 2 + k * math.pi / 3;
-      final pt = Offset(c.dx + r * math.cos(a), c.dy + r * math.sin(a));
-      k == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
-    }
-    return p..close();
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2;
-    canvas.drawPath(
-      _hex(c, r),
-      Paint()
-        ..color = Brand.gold.withValues(alpha: 0.18)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    canvas.drawPath(
-      _hex(c, r * 0.8),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFE7C870), Brand.gold, Color(0xFF9C7524)],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_HexPainter old) => false;
 }
 
 class _Dots extends StatelessWidget {

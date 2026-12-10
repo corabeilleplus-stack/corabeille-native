@@ -46,6 +46,9 @@ import 'screens/staff_settings.dart';
 import 'screens/my_tasks.dart';
 import 'screens/producer_space.dart';
 import 'screens/field_space.dart';
+import 'screens/guide_screen.dart';
+import 'screens/assistant_screen.dart';
+import 'core/guide_store.dart';
 import 'ui/frame.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
@@ -175,6 +178,18 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     try {
       final me = await widget.api.me();
       final home = homeRouteFor(me);
+      // Guide du profil : une fois par compte et par profil, après inscription ou connexion.
+      if (mounted &&
+          !(atStart && _openedFromOutside) &&
+          me.id.isNotEmpty &&
+          !await guideStore.seen(me.id, me.role)) {
+        await guideStore.setSeen(me.id, me.role);
+        if (mounted) {
+          if (home != '/fil') _router.push(home);
+          _router.push('/guide');
+        }
+        return;
+      }
       if (home == '/fil' || !mounted) return;
       final at = _router.routerDelegate.currentConfiguration.uri.path;
       if (at == home) return;
@@ -382,6 +397,9 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   }
 }
 
+/// Guide du profil vu ou non (remplacé dans les essais).
+GuideStore guideStore = defaultGuideStore();
+
 GoRouter buildRouter(Api api) => GoRouter(
   initialLocation: '/fil',
   // Lien de l'application arrivé jusqu'au routeur (ancienne version, autre système) : page
@@ -460,6 +478,8 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) =>
           BeeAlertScreen(description: st.uri.queryParameters['texte']),
     ),
+    GoRoute(path: '/guide', builder: (_, _) => const GuideScreen()),
+    GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
     GoRoute(path: '/equipe/taches', builder: (_, _) => const MyTasksScreen()),
     GoRoute(path: '/equipe/reglages', builder: (_, _) => const SettingsCenterScreen()),
     GoRoute(

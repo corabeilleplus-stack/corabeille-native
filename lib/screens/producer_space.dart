@@ -14,6 +14,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import 'notifications_screen.dart' show NotificationBell;
+import 'guide_screen.dart' show HelpButton;
 
 Map<String, dynamic> _map(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
@@ -121,7 +122,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('space_producteur')),
-          actions: const [NotificationBell()],
+          actions: const [HelpButton(), NotificationBell()],
           bottom: TabBar(
             isScrollable: true,
             tabs: [

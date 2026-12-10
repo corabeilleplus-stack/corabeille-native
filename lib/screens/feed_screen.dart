@@ -9,6 +9,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart';
+import 'guide_screen.dart' show HelpButton;
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -45,6 +46,7 @@ class _FeedScreenState extends State<FeedScreen> {
           ],
         ),
         actions: [
+          const HelpButton(),
           const NotificationBell(),
           IconButton(
             tooltip: S.of(context).t('d_title'),

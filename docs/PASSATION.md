@@ -644,3 +644,23 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - `test_apercu/` : aperçus réels (polices chargées) — `flutter test test_apercu --update-goldens`,
   images dans test_apercu/png (hors suite habituelle).
 - Note : l'or du site (#C49A4A) diffère de la charte stricte de l'application (#D4AF37).
+
+## Lot 46 — 0.49.0 (10/12/2026) : ouverture animée, guide du profil, assistante l'Abeille
+- Références du propriétaire : vidéos d'ouverture (Supabase, Firebase, Slack) et dessins
+  d'abeilles et d'alvéoles (inspiration seulement : images signées, aucune copiée).
+- `ui/hive_art.dart` : dessins originaux animés — HoneyCell (alvéole qui se remplit de miel,
+  vague, coulure et goutte, abeille en orbite), IntroAnimation (grappe d'alvéoles, miel, logo,
+  abeille en vol courbe, nom lettre par lettre, ~2,8 s, un toucher la passe). Mouvement réduit
+  et essais : image finale.
+- Bienvenue (`welcome_screen.dart`, première ouverture, une fois) : ouverture animée, alvéoles de
+  miel, choix FR / EN, bouton Retour, deux colonnes sur tablette et ordinateur.
+- Guide du profil (`guide_screen.dart`, `/guide`) : une fois par compte et par profil après
+  connexion ou inscription (`core/guide_store.dart`, `guideStore` dans main.dart), étapes selon
+  le rôle (mêmes rôles que les tuiles), « Essayer maintenant » ouvre le vrai écran ; toujours
+  accessible : Moi › Guide et assistante, bouton (?) des espaces (HelpButton).
+- Assistante (`assistant_screen.dart`, `/assistant`) : appGuideStatus / appGuideAsk (serveur :
+  src/lib/app-guide.server.ts ; écrans du profil, route validée, quota, passage de main),
+  questions suggérées par profil, « Ouvrir » l'écran proposé.
+- Essais : `test/flutter_test_config.dart` (guide déjà vu partout), `test/guide_test.dart`,
+  profile_test (guide après connexion). Aperçus : test_apercu (ouverture, bienvenue, guide,
+  assistante).
