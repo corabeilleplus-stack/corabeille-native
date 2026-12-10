@@ -16,6 +16,8 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
+import '../ui/sectioned_list.dart';
 
 const kCrmRoles = {'admin', 'commercial_manager', 'marketing_manager'};
 const kCrmStages = ['discovery', 'interest', 'negotiation', 'client', 'loyal'];
@@ -238,9 +240,8 @@ class _CrmScreenState extends State<CrmScreen> {
               ErrorState(_error!, onRetry: () => _load(reset: true)),
             if (_error == null && !_loading && _items.isEmpty)
               EmptyState(s.t('crm_empty'), icon: Icons.groups_outlined),
-            for (final c in _items)
-              Card(
-                child: ListTile(
+            AdaptiveListGroup(children: [for (final c in _items)
+              ListTile(
                   key: Key('crm-${c['id']}'),
                   leading: CircleAvatar(
                     backgroundColor: Brand.gold.withValues(alpha: 0.2),
@@ -271,8 +272,7 @@ class _CrmScreenState extends State<CrmScreen> {
                     await context.push('/equipe/clients/${c['id']}');
                     unawaited(_load(reset: true));
                   },
-                ),
-              ),
+                )]),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -357,6 +357,7 @@ class _NewContactSheetState extends State<_NewContactSheet> {
               decoration: InputDecoration(labelText: s.t('crm_place')),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _stage,
               decoration: InputDecoration(labelText: s.t('crm_stage')),
               items: [
@@ -536,8 +537,8 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
     final t = Theme.of(context).textTheme;
     final phone = '${c['phone'] ?? ''}';
     final h = _history;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
+      splitOnTitles: true,
       children: [
         Text('${c['full_name'] ?? ''}', style: t.titleLarge),
         SelectableText('${c['email'] ?? ''}'),
@@ -578,6 +579,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
         const Divider(height: 28),
         if (_canWrite)
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('crm-stage'),
             initialValue: kCrmStages.contains(c['stage'])
                 ? '${c['stage']}'
@@ -600,6 +602,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
         if (c['prospect_status'] != null || _canWrite)
           _canWrite
               ? DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: kProspectStatuses.contains(c['prospect_status'])
                       ? '${c['prospect_status']}'
                       : null,

@@ -18,6 +18,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -86,9 +87,8 @@ class _StudioScreenState extends State<StudioScreen> {
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
           child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),
-        for (final x in items)
-          Card(
-            child: ListTile(
+        AdaptiveListGroup(children: [for (final x in items)
+          ListTile(
               key: Key('std-${x['id']}'),
               leading: Icon(
                 x['status'] == 'live' ? Icons.sensors : Icons.videocam_outlined,
@@ -105,8 +105,7 @@ class _StudioScreenState extends State<StudioScreen> {
                 await context.push('/equipe/studio/${x['id']}', extra: x);
                 if (mounted) unawaited(_load());
               },
-            ),
-          ),
+            )]),
       ],
     );
     return Scaffold(
@@ -701,6 +700,7 @@ class _OutputSheetState extends State<_OutputSheet> {
             Text(s.t('std_outAdd'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _network,
               decoration: InputDecoration(labelText: s.t('std_network')),
               items: [for (final n in kOutputNetworks) DropdownMenuItem(value: n, child: Text(n == 'other' ? s.t('std_otherNet') : n))],

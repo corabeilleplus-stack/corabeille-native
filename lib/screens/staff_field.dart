@@ -13,6 +13,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
 
 const kFieldManagerRoles = {'admin', 'operations_manager'};
 
@@ -277,9 +278,8 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
         ),
         if (agents.isEmpty)
           EmptyState(s.t('fld_noAgents'), icon: Icons.groups_outlined),
-        for (final a in agents)
-          Card(
-            child: ListTile(
+        AdaptiveListGroup(children: [for (final a in agents)
+          ListTile(
               key: Key('fld-agent-${a['user_id']}'),
               leading: Icon(
                 Icons.circle,
@@ -337,8 +337,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                   ),
                 ],
               ),
-            ),
-          ),
+            )]),
       ],
     );
   }
@@ -358,9 +357,8 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
         const SizedBox(height: 8),
         if (items.isEmpty)
           EmptyState(s.t('fld_noMissions'), icon: Icons.assignment_outlined),
-        for (final m in items)
-          Card(
-            child: ListTile(
+        AdaptiveListGroup(children: [for (final m in items)
+          ListTile(
               key: Key('fld-m-${m['id']}'),
               leading: Icon(
                 m['status'] == 'in_progress'
@@ -389,8 +387,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                       icon: const Icon(Icons.cancel_outlined),
                     )
                   : null,
-            ),
-          ),
+            )]),
       ],
     );
   }
@@ -462,6 +459,7 @@ class _MissionSheetState extends State<_MissionSheet> {
               decoration: InputDecoration(labelText: s.t('fld_mTitle')),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('fld-m-agent'),
               initialValue: _agent,
               decoration: InputDecoration(labelText: s.t('fld_mAgent')),

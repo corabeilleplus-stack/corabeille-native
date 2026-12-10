@@ -13,6 +13,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
+import '../ui/sectioned_list.dart';
 
 const kVehicles = [
   'pied',
@@ -366,8 +367,7 @@ class _DeliverySettingsState extends State<DeliverySettings>
     final hasOrigin = st['origin_lat'] != null && st['origin_lng'] != null;
     final hasRate = rates.any((r) => r['active'] == true);
     final on = st['enabled'] == true;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (!e) readOnlyNote(context),
         SwitchListTile(
@@ -609,6 +609,7 @@ class _RateDialogState extends State<_RateDialog> {
           children: [
             if (widget.rate == null)
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('set-r-vehicle'),
                 initialValue: _vehicle,
                 decoration: InputDecoration(labelText: s.t('c_vehicle')),

@@ -15,6 +15,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../core/json.dart';
+import '../ui/sectioned_list.dart';
 
 const kDiagnosticRoles = {'admin', 'field_technician'};
 const kDiagScopes = ['a_traiter', 'mine', 'unassigned', 'all'];
@@ -305,8 +306,8 @@ class _DiagnosticDetailScreenState extends State<DiagnosticDetailScreen> {
       if ((apiary['apiary_name'] ?? '').toString().isNotEmpty) (Icons.yard_outlined, '${apiary['apiary_name']}'),
       (Icons.event_outlined, dateTime(context, DateTime.tryParse('${d['created_date'] ?? ''}'))),
     ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+    return SectionedList(
+      splitOnTitles: true,
       children: [
         Text('${d['requester_name'] ?? s.t('dg_someone')}', style: t.headlineSmall),
         const SizedBox(height: 4),
@@ -359,6 +360,7 @@ class _DiagnosticDetailScreenState extends State<DiagnosticDetailScreen> {
         SectionTitle(s.t('dg_assign')),
         if (_isAdmin)
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             key: const Key('dg-assignee'),
             initialValue: _techs.any((x) => x['id'] == assignee) ? assignee : null,
             decoration: InputDecoration(labelText: s.t('dg_tech')),

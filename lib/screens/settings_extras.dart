@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
+import '../ui/sectioned_list.dart';
 
 /// Page d'une sous-rubrique.
 class SubSettingsPage extends StatelessWidget {
@@ -217,8 +218,7 @@ abstract class _Base<T extends StatefulWidget> extends State<T>
     if (d['ready'] == false) {
       return Center(child: Text(S.of(context).t('set_c_notReady')));
     }
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (d['can_edit'] == false) readOnlyNote(context),
         content(context, d),

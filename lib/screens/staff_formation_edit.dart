@@ -205,6 +205,7 @@ class _FormationEditorState extends State<FormationEditor> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: _level,
                   decoration: InputDecoration(labelText: s.t('fe_level')),
                   items: [
@@ -439,6 +440,7 @@ class _SessionSheetState extends State<_SessionSheet> {
           children: [
             TextField(controller: _title, maxLength: 120, decoration: InputDecoration(labelText: s.t('se_title'))),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _mode,
               decoration: InputDecoration(labelText: s.t('fe_how')),
               items: [for (final m in kSessionModes) DropdownMenuItem(value: m, child: Text(s.t('frm_mode_$m')))],
@@ -547,6 +549,7 @@ class _TaxGroupFieldState extends State<TaxGroupField> {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: DropdownButtonFormField<String?>(
+        isExpanded: true,
         key: const Key('tax-group'),
         initialValue: group,
         decoration: InputDecoration(labelText: s.t('tax_group'), helperText: s.t('tax_groupHelp')),

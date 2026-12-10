@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
+import '../ui/sectioned_list.dart';
 
 const kProducerCategories = ['ruche', 'agricole', 'transforme', 'intrants'];
 
@@ -299,8 +300,7 @@ class _ProducerSettingsState extends _SettingsState<ProducerSettings> {
   Widget body(BuildContext context) {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         SwitchListTile(
           key: const Key('set-p-module'),
@@ -541,8 +541,7 @@ class _CommunicationSettingsState
     final t = Theme.of(context).textTheme;
     final feedOk = _feed?['ready'] == true;
     final trEdit = _tr?['can_switch'] == true;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (_feed != null) ...[
           Text(s.t('set_c_feed'), style: t.titleMedium),
@@ -903,12 +902,12 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
     final channels = jsonList(_d['channels']);
     final dests = jsonList(_d['destinations']);
     final canAnnounce = _d['can_announce'] == true;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (_d['configured'] != true)
           Text(s.t('set_l_notConfigured'), style: t.bodySmall),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: const Key('set-l-visibility'),
           initialValue: _visibility,
           decoration: InputDecoration(labelText: s.t('set_l_visibility')),
@@ -925,6 +924,7 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
           onChanged: (v) => _set(() => _replay = v),
         ),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _obs,
           decoration: InputDecoration(labelText: s.t('set_l_obs')),
           items: [
@@ -1059,6 +1059,7 @@ class _DestSheetState extends State<_DestSheet> {
             const SizedBox(height: 8),
             if (!_facebook)
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _network,
                 decoration: InputDecoration(labelText: s.t('std_network')),
                 items: [for (final n in _kDestNetworks) DropdownMenuItem(value: n, child: Text(n == 'other' ? s.t('std_otherNet') : n))],

@@ -329,3 +329,55 @@ class CompactTile extends StatelessWidget {
     onTap: onTap,
   );
 }
+
+/// Liste d'éléments (commandes, produits, contacts…) : une liste groupée compacte sur
+/// téléphone ; sur tablette et ordinateur (≥ 900 points), deux colonnes côte à côte (moitié du
+/// défilement). L'ordre de lecture reste celui de la liste (colonne de gauche, puis de droite).
+class AdaptiveListGroup extends StatelessWidget {
+  const AdaptiveListGroup({super.key, required this.children, this.title});
+  final List<Widget> children;
+  final String? title;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      if (c.maxWidth < 900 || children.length < 4) return ListGroup(title: title, children: children);
+      final half = (children.length + 1) ~/ 2;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null) ListGroup(title: title, children: const []).titleOnly(context),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: ListGroup(children: children.sublist(0, half))),
+              const SizedBox(width: 12),
+              Expanded(child: ListGroup(children: children.sublist(half))),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}
+
+extension on ListGroup {
+  Widget titleOnly(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+    child: Text(title!, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: goldText(context))),
+  );
+}
+
+/// Cartes riches (avec boutons) : une colonne sur téléphone, deux colonnes à partir de 900 points.
+class AdaptiveCards extends StatelessWidget {
+  const AdaptiveCards({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => c.maxWidth < 900
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final w in children) Padding(padding: const EdgeInsets.only(bottom: 8), child: w)],
+          )
+        : SimpleGrid(columns: 2, equalHeight: false, children: children),
+  );
+}

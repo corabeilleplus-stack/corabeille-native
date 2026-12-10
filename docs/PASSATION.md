@@ -741,3 +741,11 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Photos : `lib/ui/profile_header.dart` (couverture 150 points, photo ronde, appareil photo ou galerie, retirer) ; `AuthService.uploadProfilePhoto` (dossier `media/<compte>/profile/`, comme le site) puis `profileUpdate` ; `Me.avatar`, `Me.cover` (`/moi` rend `cover`).
 - Mise en page : accueil producteur (chiffres, actions rapides vers les onglets, « À traiter » ; deux colonnes sur grand écran), technicien terrain (chiffres ; missions à gauche, suivi, alertes et messages à droite sur grand écran), livreur (chiffres ; rail à gauche à partir de 840 points au lieu des onglets du bas), Réglages (lignes compactes ; sur ordinateur, menu à gauche et rubrique à droite, `SettingsSectionScreen(embedded: true)`), lignes de liste de toute l'application plus serrées (thème `ListTileThemeData`).
 - Nettoyage : `lib/core/ids.dart` (`newUuid`) remplace deux copies.
+
+## Lot 54 — 0.57.0 (10/12/2026) : réorganisation des pages et paramètres de l'administration
+
+- Demande : « la réorganisation de toutes les pages et paramètres de l'administration ».
+- `lib/ui/sectioned_list.dart` (`SectionedList`) : les enfants sont découpés en sections à chaque séparateur (et, avec `splitOnTitles`, à chaque titre) ; chaque section devient une carte ; une colonne sur téléphone, deux colonnes équilibrées à partir de 900 points ; petit espace entre les champs, un peu plus sous un titre. Appliqué aux 10 pages de réglages (terrain, commandes, modules, IA, livraison, producteurs, communication, directs, ventes/entreprise, réglages supplémentaires) et aux fiches de détail (commande, produit, lot, formation, contact, diagnostic).
+- `AdaptiveListGroup` (dashboard.dart) : listes d'éléments en liste groupée compacte (une carte, lignes séparées d'un filet) ; deux colonnes à partir de 900 points. Appliqué aux listes Commandes, Stock, Préparation, Formations, Entrées, Relation client, Studio, Terrain (équipe et missions). `AdaptiveCards` pour les cartes riches (Mes tâches).
+- Listes déroulantes : `isExpanded: true` partout (19), plus de débordement sur colonne étroite ou petit téléphone.
+- Outils de transformation gardés hors du dépôt (/home/claude/tools) ; aucune logique métier changée : mêmes clés, mêmes fonctions du serveur, mêmes tests.

@@ -454,6 +454,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               zones.isNotEmpty) ...[
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _zone,
               decoration: InputDecoration(labelText: s.t('zone')),
               items: [

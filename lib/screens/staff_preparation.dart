@@ -16,6 +16,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
+import '../ui/dashboard.dart';
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -70,15 +71,12 @@ class _PreparationListScreenState extends State<PreparationListScreen>
               onRefresh: _load,
               child: orders.isEmpty
                   ? ListView(children: [EmptyState(s.t('prep_empty'), icon: Icons.inventory_2_outlined)])
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: orders.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
+                  : ListView(
+ padding: const EdgeInsets.all(12),
+ children: [AdaptiveListGroup(children: [for (var i = 0; i < orders.length; i++) Builder(builder: (context) {
                         final o = orders[i];
                         final preparing = o['status'] == 'preparing';
-                        return Card(
-                          child: ListTile(
+                        return ListTile(
                             key: Key('prep-${o['order_number']}'),
                             leading: Icon(
                               preparing ? Icons.inventory : Icons.inventory_2_outlined,
@@ -96,10 +94,9 @@ class _PreparationListScreenState extends State<PreparationListScreen>
                               await context.push('/equipe/preparation/${o['id']}');
                               if (mounted) unawaited(_load());
                             },
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                      })])],
+),
             ),
     );
   }

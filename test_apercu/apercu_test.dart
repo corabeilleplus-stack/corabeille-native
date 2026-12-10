@@ -19,6 +19,8 @@ import 'package:corabeille/ui/common.dart';
 import 'package:corabeille/ui/frame.dart';
 import 'package:corabeille/core/display.dart';
 import 'package:corabeille/screens/staff_space.dart';
+import 'package:corabeille/screens/staff_orders.dart';
+import 'package:corabeille/screens/staff_stock.dart';
 import 'package:corabeille/screens/me_screen.dart';
 import 'package:corabeille/screens/display_screen.dart';
 import 'package:corabeille/screens/notifications_settings_screen.dart';
@@ -46,6 +48,27 @@ http.Response _ok(Object? d) => http.Response(
 );
 
 final _data = <String, Object?>{
+  'ordersList': {
+    'items': [
+      for (var i = 1; i <= 8; i++)
+        {
+          'id': 'o$i',
+          'order_number': 'CMD-00${40 + i}',
+          'customer_name': ['Awa Dossou', 'Koffi Agbo', 'Afi Houngbo', 'Sena Kpadé'][i % 4],
+          'status': ['confirmed', 'preparing', 'shipped', 'received'][i % 4],
+          'payment_verified': i % 3 != 0,
+          'created_at': '2026-12-0${i}T09:00:00Z',
+          'total_xof': 5000 * i,
+        },
+    ],
+    'total': 8,
+    'has_more': false,
+    'to_refund': 0,
+  },
+  'staffStockOverview': [
+    for (var i = 1; i <= 8; i++)
+      {'id': 'p$i', 'name': ['Miel de karité 500 g', 'Cire d\'abeille', 'Pollen 250 g', 'Propolis'][i % 4], 'sku': 'CB-0$i', 'stock': i * 3, 'threshold': 5, 'published': true, 'tracked': i.isEven},
+  ],
   'dashboardTodo': [
     {'key': 'orders_to_prepare', 'path': '/admin/preparation', 'count': 8},
     {'key': 'low_stock', 'path': '/admin/boutique', 'count': 2},
@@ -158,6 +181,9 @@ void main() {
   testWidgets('notifications ordinateur', (t) => _shot(t, NotificationsSettingsScreen(permission: ({bool ask = false}) async => PermissionStatus.granted), 'notifications-ordinateur', size: const Size(1440, 900), frame: 1280));
   testWidgets('réglages ordinateur', (t) => _shot(t, const SettingsCenterScreen(), 'reglages-ordinateur', size: const Size(1440, 900), frame: 1280));
   testWidgets('terrain ordinateur', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-ordinateur', size: const Size(1440, 1000), frame: 1280));
+  testWidgets('commandes ordinateur', (t) => _shot(t, const StaffOrdersScreen(), 'commandes-ordinateur', size: const Size(1440, 900), frame: 1280));
+  testWidgets('stock ordinateur', (t) => _shot(t, const StockListScreen(), 'stock-ordinateur', size: const Size(1440, 900), frame: 1280));
+  testWidgets('réglages producteurs ordinateur', (t) => _shot(t, const SettingsSectionScreen(sectionKey: 'producteurs', poll: false), 'reglages-producteurs-ordinateur', size: const Size(1440, 1000), frame: 1280));
   testWidgets('terrain téléphone', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-telephone'));
   testWidgets('terrain sombre', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-sombre', b: Brightness.dark));
   testWidgets('producteur produits tablette', (t) async {

@@ -14,6 +14,8 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
+import '../ui/sectioned_list.dart';
 import 'staff_formation_edit.dart';
 
 const kFormationRoles = {'admin', 'academic_manager'};
@@ -73,18 +75,15 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
               onRefresh: _load,
               child: items.isEmpty
                   ? ListView(children: [EmptyState(s.t('frm_empty'), icon: Icons.school_outlined)])
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
+                  : ListView(
+ padding: const EdgeInsets.all(12),
+ children: [AdaptiveListGroup(children: [for (var i = 0; i < items.length; i++) Builder(builder: (context) {
                         final f = items[i];
                         final r = jsonMap(f['registrations']);
                         final active = r.entries
                             .where((e) => e.key != 'cancelled')
                             .fold<int>(0, (a, e) => a + asInt(e.value));
-                        return Card(
-                          child: ListTile(
+                        return ListTile(
                             key: Key('frm-${f['id']}'),
                             leading: const Icon(Icons.school, color: Brand.gold),
                             title: Text('${f['title']}'),
@@ -98,10 +97,9 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
                               '/equipe/formations/${Uri.encodeComponent('${f['id']}')}',
                               extra: '${f['title']}',
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                      })])],
+),
             ),
     );
   }
@@ -193,8 +191,8 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
           return r['status'] != 'cancelled';
       }
     }).toList();
-    return ListView(
-      padding: const EdgeInsets.all(12),
+    return SectionedList(
+      splitOnTitles: true,
       children: [
         Card(
           child: ListTile(

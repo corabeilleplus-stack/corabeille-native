@@ -14,6 +14,8 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/identity.dart';
+import '../ui/dashboard.dart';
+import '../ui/sectioned_list.dart';
 
 const kStockRoles = {'admin', 'shop_manager'};
 
@@ -97,9 +99,8 @@ class _StockListScreenState extends State<StockListScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (shown.isEmpty) EmptyState(s.t('stk_empty'), icon: Icons.inventory_2_outlined),
-                  for (final p in shown)
-                    Card(
-                      child: ListTile(
+                  AdaptiveListGroup(children: [for (final p in shown)
+                    ListTile(
                         key: Key('stk-${p['id']}'),
                         leading: SizedBox(
                           width: 48,
@@ -122,8 +123,7 @@ class _StockListScreenState extends State<StockListScreen> {
                           await context.push('/equipe/stock/${p['id']}', extra: p);
                           if (mounted) unawaited(_load());
                         },
-                      ),
-                    ),
+                      )]),
                 ],
               ),
             ),
@@ -243,8 +243,8 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     final moves = jsonList(_history?['movements']);
     final sales = jsonList(_history?['sales']);
     final lots = _lots ?? const [];
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
+      splitOnTitles: true,
       children: [
         Row(
           children: [
@@ -519,8 +519,8 @@ class _LotScreenState extends State<LotScreen> {
       (s.t('verifyPackaged'), date('packaged_date')),
       (s.t('verifyBestBefore'), date('best_before')),
     ];
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
+      splitOnTitles: true,
       children: [
         if (recalled)
           Card(
@@ -701,6 +701,7 @@ class _LotSheetState extends State<_LotSheet> {
             const SizedBox(height: 8),
             if (_apiaries.isNotEmpty)
               DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: _apiaryId,
                 decoration: InputDecoration(labelText: s.t('lot_apiaryBook')),
                 items: [

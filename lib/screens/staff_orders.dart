@@ -12,6 +12,8 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
+import '../ui/dashboard.dart';
+import '../ui/sectioned_list.dart';
 
 /// Filtres de la liste (ORDER_FILTERS du site).
 const kOrderFilters = [
@@ -182,7 +184,8 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen>
                   padding: const EdgeInsets.all(24),
                   child: Text(s.t('ordersEmpty'), textAlign: TextAlign.center),
                 ),
-              for (final o in _items) _OrderTile(order: o, onTap: () => _open(o)),
+              if (_items.isNotEmpty)
+                AdaptiveListGroup(children: [for (final o in _items) _OrderTile(order: o, onTap: () => _open(o))]),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.all(16),
@@ -212,8 +215,7 @@ class _OrderTile extends StatelessWidget {
     final s = S.of(context);
     final o = order;
     final paid = o['payment_verified'] == true;
-    return Card(
-      child: ListTile(
+    return ListTile(
         key: Key('order-${o['id']}'),
         onTap: onTap,
         title: Text(
@@ -244,8 +246,7 @@ class _OrderTile extends StatelessWidget {
           fcfa(context, orderTotal(o)),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -351,8 +352,8 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text('${o['order_number'] ?? s.t('staffOrders')}')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        body: SectionedList(
+          splitOnTitles: true,
           children: [
             Wrap(
               spacing: 8,

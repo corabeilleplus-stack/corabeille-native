@@ -22,6 +22,7 @@ import 'settings_more.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
+import '../ui/sectioned_list.dart';
 import 'staff_accounts.dart' show TeamAccountsScreen;
 
 
@@ -533,8 +534,7 @@ class _FieldSettingsState extends State<_FieldSettings>
       return const Center(child: CircularProgressIndicator());
     }
     final e = _canEdit;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (!e) readOnlyNote(context),
         SwitchListTile(
@@ -779,8 +779,7 @@ class _OrderSettingsState extends State<_OrderSettings>
     final d = _delays;
     if (d == null) return const Center(child: CircularProgressIndicator());
     final e = d['can_edit'] == true;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         if (!e) readOnlyNote(context),
         Text(
@@ -916,8 +915,7 @@ class _ModuleSettingsState extends State<_ModuleSettings>
     }
     final mods = _mods;
     if (mods == null) return const Center(child: CircularProgressIndicator());
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         Text(
           s.t('set_modules_hint'),
@@ -1073,8 +1071,7 @@ class _AiSettingsState extends State<_AiSettings>
     if (d == null) return const Center(child: CircularProgressIndicator());
     final configured = jsonMap(d['configured']);
     final defaults = jsonMap(d['defaults']);
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SectionedList(
       children: [
         Text(s.t('set_ai_hint'), style: Theme.of(context).textTheme.bodySmall),
         for (final p in kAiProviders)
@@ -1102,6 +1099,7 @@ class _AiSettingsState extends State<_AiSettings>
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
                       key: Key('set-ai-$t-$i'),
                       initialValue: i < (_chains[t]?.length ?? 0)
                           ? _chains[t]![i]

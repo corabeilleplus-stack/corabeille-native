@@ -269,6 +269,7 @@ class _ArticleEditorState extends State<ArticleEditor> {
               decoration: InputDecoration(labelText: s.t('ar_fTitle')),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('ar-category'),
               initialValue: _category,
               decoration: InputDecoration(labelText: s.t('ar_fCategory')),

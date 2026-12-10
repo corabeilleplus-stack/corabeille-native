@@ -12,6 +12,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
+import '../ui/dashboard.dart';
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
@@ -97,7 +98,7 @@ class _MyTasksScreenState extends State<MyTasksScreen>
                 children: [
                   if (items.isEmpty)
                     EmptyState(s.t('staffTasksEmpty'), icon: Icons.task_alt),
-                  for (final x in items) _task(context, x),
+                  AdaptiveCards(children: [for (final x in items) _task(context, x)]),
                 ],
               ),
             ),

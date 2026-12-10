@@ -15,6 +15,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
 
 const kEntryRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -65,9 +66,8 @@ class _EntryEventsScreenState extends State<EntryEventsScreen> {
                   : ListView(
                       padding: const EdgeInsets.all(12),
                       children: [
-                        for (final e in items)
-                          Card(
-                            child: ListTile(
+                        AdaptiveListGroup(children: [for (final e in items)
+                          ListTile(
                               key: Key('ent-${e['id']}'),
                               leading: const Icon(Icons.confirmation_number, color: Brand.gold),
                               title: Text('${e['titre'] ?? ''}'),
@@ -80,8 +80,7 @@ class _EntryEventsScreenState extends State<EntryEventsScreen> {
                                 '/equipe/entrees/${Uri.encodeComponent('${e['id']}')}',
                                 extra: '${e['titre'] ?? ''}',
                               ),
-                            ),
-                          ),
+                            )]),
                       ],
                     ),
             ),

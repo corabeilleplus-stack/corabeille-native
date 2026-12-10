@@ -15,6 +15,7 @@ import 'settings_extras.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
 import '../ui/reason_dialog.dart';
+import '../ui/sectioned_list.dart';
 
 const _salesInts = {
   'reservation_minutes': (5, 1440),
@@ -245,6 +246,7 @@ class _ManagementSettingsViewState extends State<ManagementSettingsView>
     bool e,
     String Function(String) name,
   ) => DropdownButtonFormField<String>(
+    isExpanded: true,
     key: Key('set-m-$k'),
     initialValue: values.contains(_form[k]) ? '${_form[k]}' : values.first,
     decoration: InputDecoration(labelText: label),
@@ -449,7 +451,7 @@ class _ManagementSettingsViewState extends State<ManagementSettingsView>
       if (_sales) ...[const SizedBox(height: 8), const LabelingCard()],
       if (_sales && admin) ...[const SizedBox(height: 8), const ProfilePhotosCard()],
     ]);
-    return ListView(padding: const EdgeInsets.all(16), children: children);
+    return SectionedList(children: children);
   }
 }
 

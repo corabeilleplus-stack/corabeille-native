@@ -348,6 +348,7 @@ class _InviteSheetState extends State<_InviteSheet> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('ta-f-role'),
               initialValue: _role,
               decoration: InputDecoration(labelText: s.t('ta_fRole')),
