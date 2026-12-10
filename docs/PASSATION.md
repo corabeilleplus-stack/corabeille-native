@@ -841,3 +841,19 @@ sa propre détection.
 3. Partage d'écran pendant un direct (téléphone, tablette) : aucun des deux moteurs ne
    l'offre en Dart aujourd'hui ; à prévoir (module natif ou version suivante de HaishinKit).
 4. Publiée en 0.60.0 (accord du propriétaire, 10/12/2026).
+
+## Lot 58 — 0.61.0, session B (10/12/2026) : télévision, appels, direct natif, scan jumelé
+
+Publiée avec l'accord du propriétaire (« oui publie la 0.61.0 »). Contient tout ce qui suit le
+lot 57 : télévision Android, appels selon l'appareil, missions terrain démarrées sur le
+téléphone, direct natif RTMPS (HaishinKit puis api.video), et le scan par téléphone jumelé :
+
+- Site : migration 0175 appliquée (accord écrit du propriétaire, 10/12/2026), fonctions
+  `scanPairStart`, `scanPairJoin`, `scanRelaySend`, `scanRelayPoll`, `scanPairEnd`.
+- Application : module `qr` 4.0.1 approuvé par le propriétaire ; `lib/ui/qr_view.dart` (QR de la
+  marque : correction H, cadre or miel, logo au centre, légende) ; `lib/core/scan_pair.dart`
+  (voie serveur + canal temps réel au nom secret, chaque code reçu une seule fois, dans l'ordre).
+- Ordinateur : « Jumeler mon téléphone » (scanner, préparation, entrées) → QR ; les codes du
+  téléphone sont traités comme des codes tapés, avec les droits de l'ordinateur. Téléphone : le
+  scanner lit le QR puis envoie ses scans (bandeau « Envoi vers votre ordinateur »).
+- À essayer sur appareils réels : direct avec la caméra, jumelage téléphone ↔ ordinateur.
