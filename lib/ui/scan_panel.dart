@@ -36,7 +36,7 @@ class DeskScanPanel extends StatelessWidget {
       if (caps.pairedPhoneScan && onCode != null)
         PhonePairTile(onCode: onCode!)
       else if (caps.pairedPhoneScan)
-        _Line(Icons.phone_android, s.t('scanDeskPhone')),
+        _Line(Icons.smartphone, s.t('scanDeskPhone')),
       _Line(Icons.keyboard, s.t('scanDeskManual')),
     ];
     return ColoredBox(
@@ -187,7 +187,7 @@ class _PhonePairTileState extends State<PhonePairTile> {
         child: OutlinedButton.icon(
           key: const Key('pair-start'),
           onPressed: _busy ? null : _start,
-          icon: const Icon(Icons.phone_android),
+          icon: const Icon(Icons.smartphone),
           label: Text(s.t('pairStart')),
         ),
       );

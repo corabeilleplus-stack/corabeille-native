@@ -499,7 +499,7 @@ class _AccountScreenState extends State<AccountScreen> {
               extra: pendingName.isEmpty ? null : s.t('acc_namePending', {'name': '${pendingName['new_name']}'})),
           row(
             'acc-row-phone',
-            Icons.phone_android,
+            Icons.smartphone,
             s.t('acc_phone'),
             '${a['phone'] ?? '—'}',
             _changePhone,

@@ -322,6 +322,8 @@ class CompactTile extends StatelessWidget {
     dense: true,
     visualDensity: VisualDensity.compact,
     minVerticalPadding: 6,
+    // Cible tactile d'au moins 48 points (norme du propriétaire, 10/12/2026).
+    minTileHeight: 48,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
     leading: Icon(icon, color: goldText(context), size: 22),
     title: Text(title),

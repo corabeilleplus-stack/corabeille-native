@@ -566,7 +566,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 _busy || _momo.text.replaceAll(RegExp(r'\D'), '').length < 8
                 ? null
                 : _startPay,
-            icon: const Icon(Icons.phone_iphone),
+            icon: const Icon(Icons.smartphone),
             label: Text(
               '${s.t('pay')} ${fcfa(context, (_payment?['amount'] as num?)?.round())}',
             ),
@@ -587,7 +587,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final t = Theme.of(context).textTheme;
     final (IconData icon, String title, String text) = switch (_step) {
       _Step.waiting => (
-        Icons.phone_iphone,
+        Icons.smartphone,
         s.t('approveOnPhone', {'operator': _operator}),
         s.t('approveHelp'),
       ),

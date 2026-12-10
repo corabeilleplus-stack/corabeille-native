@@ -153,12 +153,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
           children: [
             const LiveBee(size: 34),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.t('a_title'), style: t.titleMedium),
-                Text(s.t('a_subtitle'), style: t.bodySmall),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.t('a_title'), style: t.titleMedium, overflow: TextOverflow.ellipsis),
+                  Text(s.t('a_subtitle'), style: t.bodySmall, overflow: TextOverflow.ellipsis),
+                ],
+              ),
             ),
           ],
         ),

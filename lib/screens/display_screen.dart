@@ -57,7 +57,7 @@ class _DisplayScreenState extends State<DisplayScreen> {
     'touch' => Icons.touch_app_outlined,
     'language' => Icons.translate,
     'data' => Icons.data_saver_on_outlined,
-    _ => Icons.phone_android,
+    _ => Icons.smartphone,
   };
 
   String _title(S s, String k) => switch (k) {
@@ -366,7 +366,8 @@ class _DisplayScreenState extends State<DisplayScreen> {
           return Column(
             children: [
               SizedBox(
-                height: 52,
+                // 48 points de cible tactile + marges (norme du propriétaire, 10/12/2026).
+                height: 64,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

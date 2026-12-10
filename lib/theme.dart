@@ -148,6 +148,9 @@ ThemeData buildTheme(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(target, target))),
+    ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(minimumSize: Size(target, target)),
     ),
@@ -155,7 +158,8 @@ ThemeData buildTheme(
     // nuire à la lisibilité ») : marges verticales réduites, sous-titre en petit texte secondaire.
     // Les grandes zones de toucher (réglage d'accessibilité) restent prioritaires.
     listTileTheme: ListTileThemeData(
-      minTileHeight: bigTargets ? 64 : null,
+      // Jamais moins de 48 points, même en liste serrée (norme du propriétaire, 10/12/2026).
+      minTileHeight: bigTargets ? 64 : 48,
       minVerticalPadding: bigTargets ? 12 : 6,
       horizontalTitleGap: 12,
       minLeadingWidth: 28,

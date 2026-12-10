@@ -255,3 +255,8 @@ class ItemCard extends StatelessWidget {
     );
   }
 }
+
+
+/// Le logo CORABEILLE n'apparaît qu'une fois par écran (propriétaire, 10/12/2026) : sur grand
+/// écran, la barre latérale le porte déjà ; les écrans des onglets ne le répètent pas.
+bool railShowsLogo(BuildContext context) => MediaQuery.sizeOf(context).width >= 840;

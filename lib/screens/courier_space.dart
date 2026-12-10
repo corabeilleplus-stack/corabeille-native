@@ -364,7 +364,7 @@ class _JobsTabState extends State<_JobsTab> {
             Card(
               color: Theme.of(context).colorScheme.tertiaryContainer,
               child: ListTile(
-                leading: const Icon(Icons.phone_android),
+                leading: const Icon(Icons.smartphone),
                 title: Text(s.t('c_phoneOnly')),
               ),
             ),

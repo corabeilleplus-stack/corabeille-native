@@ -877,3 +877,22 @@ payées, écran d'équipe, écran de vitrine.
   (navigateur Hisense VIDAA, Samsung, LG… : QR + code, puis grandes tuiles à la télécommande).
 - Essais : `test/tv_login_test.dart`. Publiée en 0.62.0 avec l'accord du propriétaire
   (« oui publie la 0.62.0 »).
+
+## Lot 60 — session B (10/12/2026) : norme de design sur chaque appareil (non publiée)
+
+Demande du propriétaire (10/12/2026) : vérifier chaque écran pour l'administrateur et chaque
+profil, sur chaque appareil ; plus de logo en double ; taille et espacement des boutons ; aucun
+mot ni signe d'une autre plateforme (pas d'Android ou d'iPhone sur Windows) ; aucun mélange.
+
+- **Contrôle permanent** `test/audit/audit_ecrans_test.dart` : 38 routes × 6 rôles (admin,
+  membre, livreur, producteur, terrain, boutique) × 4 appareils (téléphone, tablette, ordinateur,
+  télévision). Échoue si : erreur ou débordement, plus d'un logo, bouton de moins de 48 points,
+  mot Android/iPhone/iOS/Windows/macOS/Linux/Play Store/App Store (sauf « Installer sur ma
+  télévision », qui décrit les marques), icône propre à une plateforme.
+  Options : `--dart-define=ROLES=admin`, `DEVICES=ordinateur`, `ROUTES=/moi,/fil`, `DETAIL=true`.
+- Corrigé : textes « ce téléphone », « Android », « iPhone » remplacés par « cet appareil » (11
+  textes) ; logo unique (barre latérale sur grand écran, QR sur la TV) ; débordements du Fil et
+  de l'Assistante sur téléphone ; lignes de liste et boutons segmentés à 48 points minimum
+  (thème commun) ; barre de rubriques d'Affichage ; icônes de téléphone neutres.
+- Limite : le contrôle tourne avec un serveur simulé (listes vides) ; les écrans remplis de
+  données restent à revoir sur appareils réels.

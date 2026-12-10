@@ -41,9 +41,11 @@ class _FeedScreenState extends State<FeedScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Image.asset('assets/brand/logo.png', width: 32, height: 32),
-            const SizedBox(width: 10),
-            const Text('CORABEILLE'),
+            if (!railShowsLogo(context)) ...[
+              Image.asset('assets/brand/logo.png', width: 32, height: 32),
+              const SizedBox(width: 10),
+            ],
+            const Flexible(child: Text('CORABEILLE', overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
