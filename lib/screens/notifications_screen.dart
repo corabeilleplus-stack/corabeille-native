@@ -16,7 +16,6 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show openOnSite;
 
 
 /// Notifications passagères : disparaissent une fois lues (même liste que le serveur).
@@ -138,10 +137,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (n['read_at'] == null) unawaited(_markRead(['${n['id']}']));
     final route = appRouteForNotification(n);
     final url = '${n['url'] ?? ''}';
-    if (route != null) {
+    // Tout s'ouvre dans l'application : la page native, sinon le texte complet.
+    if (route != null && url.isNotEmpty) {
       context.push(route);
-    } else if (url.startsWith('/') && !url.startsWith('//')) {
-      openOnSite(url);
     } else {
       unawaited(_open(n));
     }
@@ -200,8 +198,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final s = S.of(context);
     final messages = AppScope.of(context).messages;
     final route = appRouteForNotification(n);
-    final url = '${n['url'] ?? ''}';
-    final site = route == null && url.startsWith('/') && !url.startsWith('//');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -238,15 +234,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Text(
                     n['kind'] == 'video_call' ? s.t('n_answer') : s.t('n_see'),
                   ),
-                ),
-              if (site)
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    openOnSite(url);
-                  },
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(s.t('openOnSite')),
                 ),
               if (n['read_at'] != null)
                 TextButton.icon(

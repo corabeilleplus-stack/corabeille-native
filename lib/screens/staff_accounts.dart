@@ -5,11 +5,15 @@
 //   partageable depuis le téléphone), revokeInvitation.
 // - Mandats : staffPolicyBoard (mandats en cours et à venir), mandateExtend (nouvelle date de fin).
 // - Demandes de tâches : taskRequestsPending, taskRequestReview (accepter ou refuser).
-// - Lieux de travail : staffSecBoard (demandes en attente), staffPlaceDecide.
+// - Membres : adminUsers (comptes, profils, activité), adminSetUserStatus (suspendre, réactiver),
+//   adminRevokeRole (retirer le profil), adminCloseAccount (fermer, e-mail à recopier).
+// - Sécurité : staffSecBoard, staffSecSaveRules (exigences par rôle, délais), staffPlaceSave
+//   (lieux de travail, position du téléphone), staffPlaceDecide (demandes en attente).
 // Chaque décision demande la confirmation d'identité (empreinte, visage ou confirmation).
 import 'dart:async';
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -19,8 +23,9 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../core/json.dart';
+import '../ui/reason_dialog.dart';
 
-const kAccountTabs = ['invitations', 'mandats', 'taches', 'lieux'];
+const kAccountTabs = ['membres', 'invitations', 'mandats', 'taches', 'lieux'];
 const kInvitableRoles = [
   'academic_manager',
   'commercial_manager',
@@ -72,7 +77,7 @@ class _TeamAccountsScreenState extends State<TeamAccountsScreen> with SingleTick
       ),
       body: TabBarView(
         controller: _tabs,
-        children: const [_Invitations(), _Mandates(), _TaskRequests(), _PlaceRequests()],
+        children: const [_Members(), _Invitations(), _Mandates(), _TaskRequests(), _Security()],
       ),
     );
   }
@@ -506,19 +511,10 @@ class _TaskRequestsState extends _Loader<_TaskRequests> {
     final s = S.of(context);
     String? note;
     if (!accept) {
-      final c = TextEditingController();
       note = await showDialog<String>(
         context: context,
-        builder: (d) => AlertDialog(
-          title: Text(s.t('ta_refuse')),
-          content: TextField(controller: c, maxLength: 500, decoration: InputDecoration(labelText: s.t('ta_reason'))),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: Text(s.t('cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(s.t('ta_refuse'))),
-          ],
-        ),
+        builder: (_) => ReasonDialog(title: s.t('ta_refuse'), optional: true),
       );
-      c.dispose();
       if (note == null) return;
     }
     if (!mounted) return;
@@ -572,17 +568,227 @@ class _TaskRequestsState extends _Loader<_TaskRequests> {
   }
 }
 
-// ───────────────────────────── Lieux de travail ─────────────────────────────
+// ───────────────────────────── Membres ─────────────────────────────
 
-class _PlaceRequests extends StatefulWidget {
-  const _PlaceRequests();
+class _Members extends StatefulWidget {
+  const _Members();
   @override
-  State<_PlaceRequests> createState() => _PlaceRequestsState();
+  State<_Members> createState() => _MembersState();
 }
 
-class _PlaceRequestsState extends _Loader<_PlaceRequests> {
+class _MembersState extends _Loader<_Members> {
+  @override
+  String get fn => 'adminUsers';
+  final _q = TextEditingController();
+  bool _teamOnly = true;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  static const _memberRoles = {'member', 'user'};
+
+  Future<String?> _reason(String title, {String? emailToCopy}) => showDialog<String>(
+    context: context,
+    builder: (_) => ReasonDialog(title: title, emailToCopy: emailToCopy),
+  );
+
+  Future<void> _actions(Map<String, dynamic> u) async {
+    final s = S.of(context);
+    final roles = [for (final r in (u['roles'] as List? ?? const [])) '$r'];
+    final profile = roles.where((r) => !_memberRoles.contains(r)).toList();
+    final suspended = u['status'] == 'suspended';
+    final closed = u['status'] == 'closed';
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(_who(u)), subtitle: Text('${u['email'] ?? ''}')),
+            if (!closed)
+              ListTile(
+                key: const Key('ta-u-status'),
+                leading: Icon(suspended ? Icons.play_circle_outline : Icons.pause_circle_outline),
+                title: Text(s.t(suspended ? 'ta_reactivate' : 'ta_suspend')),
+                onTap: () => Navigator.pop(c, 'status'),
+              ),
+            if (profile.isNotEmpty && !closed)
+              ListTile(
+                key: const Key('ta-u-revoke'),
+                leading: const Icon(Icons.person_remove_outlined),
+                title: Text(s.t('ta_revokeRole', {'role': s.t('role_${profile.first}')})),
+                onTap: () => Navigator.pop(c, 'revoke'),
+              ),
+            if (!closed)
+              ListTile(
+                key: const Key('ta-u-close'),
+                leading: const Icon(Icons.no_accounts_outlined),
+                title: Text(s.t('ta_close')),
+                onTap: () => Navigator.pop(c, 'close'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    dynamic r;
+    switch (choice) {
+      case 'status':
+        final why = suspended ? '' : await _reason(s.t('ta_suspend'));
+        if (why == null || !mounted) return;
+        r = await _confirmed(context, 'adminSetUserStatus', {
+          'user_id': u['id'],
+          'status': suspended ? 'active' : 'suspended',
+          if (why.isNotEmpty) 'reason': why,
+        }, s.t('set_saved'));
+      case 'revoke':
+        final why = await _reason(s.t('ta_revokeRole', {'role': s.t('role_${profile.first}')}));
+        if (why == null || !mounted) return;
+        r = await _confirmed(context, 'adminRevokeRole', {'user_id': u['id'], 'reason': why}, s.t('set_saved'));
+      case 'close':
+        final why = await _reason(s.t('ta_close'), emailToCopy: '${u['email'] ?? ''}');
+        if (why == null || !mounted) return;
+        r = await _confirmed(context, 'adminCloseAccount', {
+          'user_id': u['id'],
+          'reason': why,
+          'confirm_email': '${u['email'] ?? ''}',
+        }, s.t('ta_closed'));
+    }
+    if (r != null) await load();
+  }
+
+  @override
+  List<Widget> content(BuildContext context) {
+    final s = S.of(context);
+    final d = jsonMap(data);
+    final q = _q.text.trim().toLowerCase();
+    final users = [
+      for (final u in jsonList(d['users']))
+        if ((!_teamOnly || (u['roles'] as List? ?? const []).any((r) => !_memberRoles.contains('$r'))) &&
+            (q.isEmpty ||
+                '${u['full_name'] ?? ''} ${u['email'] ?? ''} ${u['phone'] ?? ''}'.toLowerCase().contains(q)))
+          u,
+    ];
+    return [
+      KpiGrid(
+        items: [
+          Kpi(id: 'registered', label: s.t('ta_registered'), value: '${d['registered'] ?? 0}', icon: Icons.people_outline),
+          Kpi(id: 'online', label: s.t('ta_online'), value: '${d['online_now'] ?? 0}', icon: Icons.wifi_tethering),
+          Kpi(id: 'active7', label: s.t('ta_active7'), value: '${d['active_7d'] ?? 0}', icon: Icons.trending_up),
+          Kpi(id: 'suspended', label: s.t('ta_suspended'), value: '${d['suspended'] ?? 0}', icon: Icons.pause_circle_outline),
+        ],
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('ta-u-search'),
+        controller: _q,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.t('ta_search')),
+      ),
+      const SizedBox(height: 6),
+      FilterChip(
+        key: const Key('ta-u-team'),
+        label: Text(s.t('ta_teamOnly')),
+        selected: _teamOnly,
+        onSelected: (v) => setState(() => _teamOnly = v),
+      ),
+      const SizedBox(height: 6),
+      if (users.isEmpty)
+        EmptyState(s.t('ta_noUsers'), icon: Icons.person_search)
+      else
+        ListGroup(
+          children: [
+            for (final u in users.take(200))
+              CompactTile(
+                key: Key('ta-u-${u['id']}'),
+                icon: u['status'] == 'active' ? Icons.person_outline : Icons.person_off_outlined,
+                title: _who(u),
+                subtitle: [
+                  for (final r in (u['roles'] as List? ?? const []))
+                    if (!_memberRoles.contains('$r')) s.t('role_$r'),
+                  if (u['status'] != 'active') s.t('ta_st_${u['status']}'),
+                  if (u['last_seen'] != null)
+                    s.t('ta_seen', {'date': dateTime(context, DateTime.tryParse('${u['last_seen']}'))}),
+                ].join(', '),
+                onTap: () => _actions(u),
+              ),
+          ],
+        ),
+    ];
+  }
+}
+
+// ───────────────────────────── Sécurité ─────────────────────────────
+
+const kSecRoles = [
+  'academic_manager',
+  'commercial_manager',
+  'shop_manager',
+  'field_technician',
+  'marketing_manager',
+  'operations_manager',
+  'accountant',
+];
+
+class _Security extends StatefulWidget {
+  const _Security();
+  @override
+  State<_Security> createState() => _SecurityState();
+}
+
+class _SecurityState extends _Loader<_Security> {
   @override
   String get fn => 'staffSecBoard';
+  Map<String, (bool, bool)>? _rules;
+  int _grace = 7;
+  int _hours = 12;
+  bool _dirty = false;
+
+  @override
+  Future<void> load() async {
+    await super.load();
+    if (!mounted || _dirty) return;
+    final d = jsonMap(data);
+    final st = jsonMap(d['settings']);
+    setState(() {
+      _rules = {
+        for (final r in kSecRoles) r: (false, false),
+        for (final r in jsonList(d['rules'])) '${r['role']}': (r['require_secure'] == true, r['require_place'] == true),
+      };
+      _grace = asInt(st['grace_days']) == 0 ? 7 : asInt(st['grace_days']);
+      _hours = asInt(st['place_valid_hours']) == 0 ? 12 : asInt(st['place_valid_hours']);
+    });
+  }
+
+  Future<void> _saveRules() async {
+    final s = S.of(context);
+    final r = await _confirmed(context, 'staffSecSaveRules', {
+      'rules': [
+        for (final e in _rules!.entries)
+          if (kSecRoles.contains(e.key)) {'role': e.key, 'require_secure': e.value.$1, 'require_place': e.value.$2},
+      ],
+      'grace_days': _grace,
+      'place_valid_hours': _hours,
+    }, s.t('set_saved'));
+    if (r != null) {
+      _dirty = false;
+      await load();
+    }
+  }
+
+  Future<void> _editPlace(Map<String, dynamic>? p) async {
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _PlaceSheet(place: p),
+    );
+    if (v == null || !mounted) return;
+    final r = await _confirmed(context, 'staffPlaceSave', v, S.of(context).t('set_saved'));
+    if (r != null) await load();
+  }
 
   @override
   List<Widget> content(BuildContext context) {
@@ -591,6 +797,8 @@ class _PlaceRequestsState extends _Loader<_PlaceRequests> {
     if (d['ready'] == false) return [EmptyState(s.t('ta_notReady'))];
     final reqs = jsonList(d['requests']);
     final late = jsonList(d['not_enrolled']);
+    final places = jsonList(d['places']);
+    final rules = _rules ?? const <String, (bool, bool)>{};
     return [
       SectionTitle(s.t('ta_placeRequests')),
       if (reqs.isEmpty)
@@ -631,6 +839,102 @@ class _PlaceRequestsState extends _Loader<_PlaceRequests> {
               ),
           ],
         ),
+      SectionTitle(
+        s.t('ta_places'),
+        trailing: TextButton.icon(
+          key: const Key('ta-place-new'),
+          onPressed: () => _editPlace(null),
+          icon: const Icon(Icons.add_location_alt_outlined),
+          label: Text(s.t('ta_placeAdd')),
+        ),
+      ),
+      if (places.isEmpty)
+        Text(s.t('ta_noPlaces'))
+      else
+        ListGroup(
+          children: [
+            for (final p in places)
+              CompactTile(
+                key: Key('ta-pl-${p['id']}'),
+                icon: p['active'] == false ? Icons.location_off_outlined : Icons.location_on_outlined,
+                title: '${p['name'] ?? ''}',
+                subtitle: s.t('ta_radius', {'m': '${p['radius_m'] ?? ''}'}) +
+                    (p['active'] == false ? ', ${s.t('set_off')}' : ''),
+                onTap: () => _editPlace(p),
+              ),
+          ],
+        ),
+      SectionTitle(s.t('ta_rules')),
+      ListGroup(
+        footer: s.t('ta_rulesHelp'),
+        children: [
+          for (final r in kSecRoles)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text(s.t('role_$r'))),
+                  FilterChip(
+                    key: Key('ta-rule-secure-$r'),
+                    label: Text(s.t('ta_ruleSecure')),
+                    selected: rules[r]?.$1 ?? false,
+                    onSelected: (v) => setState(() {
+                      _rules![r] = (v, rules[r]?.$2 ?? false);
+                      _dirty = true;
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    key: Key('ta-rule-place-$r'),
+                    label: Text(s.t('ta_rulePlace')),
+                    selected: rules[r]?.$2 ?? false,
+                    onSelected: (v) => setState(() {
+                      _rules![r] = (rules[r]?.$1 ?? false, v);
+                      _dirty = true;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ListTile(
+            dense: true,
+            title: Text(s.t('ta_grace', {'n': '$_grace'})),
+            subtitle: Slider(
+              value: _grace.toDouble(),
+              min: 1,
+              max: 60,
+              divisions: 59,
+              label: '$_grace',
+              onChanged: (v) => setState(() {
+                _grace = v.round();
+                _dirty = true;
+              }),
+            ),
+          ),
+          ListTile(
+            dense: true,
+            title: Text(s.t('ta_placeHours', {'n': '$_hours'})),
+            subtitle: Slider(
+              value: _hours.toDouble(),
+              min: 1,
+              max: 72,
+              divisions: 71,
+              label: '$_hours',
+              onChanged: (v) => setState(() {
+                _hours = v.round();
+                _dirty = true;
+              }),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      FilledButton.icon(
+        key: const Key('ta-rules-save'),
+        onPressed: _rules == null || !_dirty ? null : _saveRules,
+        icon: const Icon(Icons.save_outlined),
+        label: Text(s.t('save')),
+      ),
       if (late.isNotEmpty) ...[
         SectionTitle(s.t('ta_notEnrolled')),
         ListGroup(
@@ -645,5 +949,144 @@ class _PlaceRequestsState extends _Loader<_PlaceRequests> {
         ),
       ],
     ];
+  }
+}
+
+/// Lieu de travail : nom, position (celle du téléphone, ou saisie), rayon, actif.
+class _PlaceSheet extends StatefulWidget {
+  const _PlaceSheet({this.place});
+  final Map<String, dynamic>? place;
+  @override
+  State<_PlaceSheet> createState() => _PlaceSheetState();
+}
+
+class _PlaceSheetState extends State<_PlaceSheet> {
+  late final _name = TextEditingController(text: '${widget.place?['name'] ?? ''}');
+  late final _lat = TextEditingController(text: '${widget.place?['lat'] ?? ''}');
+  late final _lng = TextEditingController(text: '${widget.place?['lng'] ?? ''}');
+  late double _radius = ((widget.place?['radius_m'] as num?) ?? 150).toDouble().clamp(30, 5000);
+  late bool _active = widget.place?['active'] != false;
+  String? _msg;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _lat.dispose();
+    _lng.dispose();
+    super.dispose();
+  }
+
+  Future<void> _here() async {
+    final s = S.of(context);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        setState(() => _msg = s.t('sec_gpsOff'));
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        setState(() => _msg = s.t('sec_gpsDenied'));
+        return;
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 30)),
+      );
+      setState(() {
+        _lat.text = p.latitude.toStringAsFixed(6);
+        _lng.text = p.longitude.toStringAsFixed(6);
+        _msg = s.t('ta_hereOk', {'m': '${p.accuracy.round()}'});
+      });
+    } catch (e) {
+      if (mounted) setState(() => _msg = errorText(context, e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final lat = double.tryParse(_lat.text.replaceAll(',', '.'));
+    final lng = double.tryParse(_lng.text.replaceAll(',', '.'));
+    final ok = _name.text.trim().length >= 2 && lat != null && lng != null && lat.abs() <= 90 && lng.abs() <= 180;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.place == null ? s.t('ta_placeAdd') : s.t('ta_placeEdit'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('ta-pl-name'),
+              controller: _name,
+              maxLength: 80,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('ta_placeName')),
+            ),
+            OutlinedButton.icon(
+              key: const Key('ta-pl-here'),
+              onPressed: _here,
+              icon: const Icon(Icons.my_location),
+              label: Text(s.t('ta_placeHere')),
+            ),
+            if (_msg != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_msg!)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _lat,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(labelText: 'Latitude'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _lng,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(labelText: 'Longitude'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(s.t('ta_radius', {'m': '${_radius.round()}'})),
+            Slider(
+              value: _radius,
+              min: 30,
+              max: 1000,
+              divisions: 97,
+              label: '${_radius.round()} m',
+              onChanged: (v) => setState(() => _radius = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _active,
+              title: Text(s.t('ta_placeActive')),
+              onChanged: (v) => setState(() => _active = v),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const Key('ta-pl-save'),
+              onPressed: !ok
+                  ? null
+                  : () => Navigator.pop(context, {
+                      'id': widget.place?['id'],
+                      'name': _name.text.trim(),
+                      'lat': lat,
+                      'lng': lng,
+                      'radius_m': _radius.round(),
+                      'active': _active,
+                    }),
+              child: Text(s.t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

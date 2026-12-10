@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,7 +18,6 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -403,13 +403,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                 child: Text(s.t('std_cameraHint'), style: t.bodySmall),
               ),
               const SizedBox(height: 8),
-              AdminOnly(
-                child: OutlinedButton.icon(
-                  onPressed: () => openOnSite('/admin/directs'),
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(s.t('std_obs')),
-                ),
-              ),
+              BroadcastSection(streamId: widget.streamId),
             ],
             const SizedBox(height: 8),
             Row(
@@ -473,6 +467,281 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                   ],
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Diffusion d'un direct dans l'application (10/12/2026, auparavant sur le site) :
+/// clés OBS / Larix (studioIngest, montrées à la demande, masquées par défaut, copiables) et
+/// relais vers les réseaux (studioOutputAdd, studioOutputToggle, studioOutputRemove). Équipe des
+/// directs seulement (le serveur vérifie). Une clé collée part au serveur et n'est jamais réaffichée.
+class BroadcastSection extends StatefulWidget {
+  const BroadcastSection({super.key, required this.streamId});
+  final String streamId;
+  @override
+  State<BroadcastSection> createState() => _BroadcastSectionState();
+}
+
+const kOutputNetworks = ['youtube', 'facebook', 'instagram', 'tiktok', 'x', 'linkedin', 'twitch', 'kick', 'dailymotion', 'rumble', 'other'];
+
+class _BroadcastSectionState extends State<BroadcastSection> {
+  List<Map<String, dynamic>> _outputs = const [];
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final b = jsonMap(await AppScope.of(context).api.fn('studioBoard'));
+      final st = jsonList(b['streams']).where((x) => x['id'] == widget.streamId).firstOrNull;
+      if (mounted) setState(() => _outputs = jsonList(st?['outputs']));
+    } catch (_) {}
+  }
+
+  void _say(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _run(String fn, Map<String, dynamic> body, String done) async {
+    try {
+      await AppScope.of(context).api.fn(fn, body);
+      if (mounted) _say(done);
+      await _load();
+    } catch (e) {
+      if (mounted) _say(errorText(context, e));
+    }
+  }
+
+  Future<void> _keys() async {
+    try {
+      final k = jsonMap(await AppScope.of(context).api.fn('studioIngest', {'id': widget.streamId}));
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (_) => _KeysDialog(keys: k));
+    } catch (e) {
+      if (mounted) _say(errorText(context, e));
+    }
+  }
+
+  Future<void> _add() async {
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _OutputSheet(),
+    );
+    if (v == null || !mounted) return;
+    await _run('studioOutputAdd', {'stream_id': widget.streamId, ...v}, S.of(context).t('std_outAdded'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          key: const Key('std-keys'),
+          onPressed: _keys,
+          icon: const Icon(Icons.key),
+          label: Text(s.t('std_keys')),
+        ),
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.t('std_keysHint'), style: t.bodySmall)),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: Text(s.t('std_outputs'), style: t.titleSmall)),
+            TextButton.icon(
+              key: const Key('std-out-add'),
+              onPressed: _add,
+              icon: const Icon(Icons.add),
+              label: Text(s.t('std_outAdd')),
+            ),
+          ],
+        ),
+        if (_outputs.isEmpty)
+          Text(s.t('std_noOutputs'), style: t.bodySmall)
+        else
+          for (final o in _outputs)
+            SwitchListTile(
+              key: Key('std-out-${o['id']}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: o['enabled'] == true,
+              title: Text('${o['label'] ?? o['network']}'),
+              subtitle: Text([
+                '${o['network'] ?? ''}',
+                if ('${o['status'] ?? ''}'.isNotEmpty) '${o['status']}',
+                if ('${o['last_error'] ?? ''}'.isNotEmpty) '${o['last_error']}',
+              ].join(', ')),
+              secondary: IconButton(
+                tooltip: s.t('std_outRemove'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text(s.t('std_outRemove')),
+                      content: Text('${o['label'] ?? o['network']}'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+                        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('std_outRemove'))),
+                      ],
+                    ),
+                  );
+                  if (ok == true) await _run('studioOutputRemove', {'id': o['id']}, s.t('std_outRemoved'));
+                },
+              ),
+              onChanged: (v) => _run('studioOutputToggle', {'id': o['id'], 'enabled': v}, s.t('set_saved')),
+            ),
+      ],
+    );
+  }
+}
+
+class _KeysDialog extends StatefulWidget {
+  const _KeysDialog({required this.keys});
+  final Map<String, dynamic> keys;
+  @override
+  State<_KeysDialog> createState() => _KeysDialogState();
+}
+
+class _KeysDialogState extends State<_KeysDialog> {
+  bool _show = false;
+
+  Widget _row(String label, String? value, {bool secret = false}) {
+    if (value == null || value.isEmpty) return const SizedBox.shrink();
+    final s = S.of(context);
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(label),
+      subtitle: Text(secret && !_show ? '•' * 12 : value, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: IconButton(
+        tooltip: s.t('ta_copy'),
+        icon: const Icon(Icons.copy),
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: value));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('std_copied'))));
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final k = widget.keys;
+    return AlertDialog(
+      title: Text(s.t('std_keys')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _row(s.t('std_rtmpsUrl'), '${k['rtmps_url'] ?? ''}'),
+            _row(s.t('std_rtmpsKey'), '${k['rtmps_key'] ?? ''}', secret: true),
+            _row(s.t('std_srtUrl'), '${k['srt_url'] ?? ''}', secret: true),
+            _row(s.t('std_srtPass'), '${k['srt_passphrase'] ?? ''}', secret: true),
+            Text(s.t('std_keysSecret'), style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('std-keys-show'),
+          onPressed: () => setState(() => _show = !_show),
+          child: Text(s.t(_show ? 'std_hide' : 'std_show')),
+        ),
+        FilledButton(onPressed: () => Navigator.pop(context), child: Text(s.t('close'))),
+      ],
+    );
+  }
+}
+
+class _OutputSheet extends StatefulWidget {
+  const _OutputSheet();
+  @override
+  State<_OutputSheet> createState() => _OutputSheetState();
+}
+
+class _OutputSheetState extends State<_OutputSheet> {
+  final _label = TextEditingController();
+  final _url = TextEditingController();
+  final _key = TextEditingController();
+  String _network = 'youtube';
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _url.dispose();
+    _key.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final ok = _label.text.trim().isNotEmpty &&
+        RegExp(r'^rtmps?://\S+$').hasMatch(_url.text.trim()) &&
+        _key.text.trim().length >= 4;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('std_outAdd'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _network,
+              decoration: InputDecoration(labelText: s.t('std_network')),
+              items: [for (final n in kOutputNetworks) DropdownMenuItem(value: n, child: Text(n == 'other' ? s.t('std_otherNet') : n))],
+              onChanged: (v) => setState(() => _network = v ?? _network),
+            ),
+            TextField(
+              key: const Key('std-out-label'),
+              controller: _label,
+              maxLength: 80,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('std_outLabel')),
+            ),
+            TextField(
+              key: const Key('std-out-url'),
+              controller: _url,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('std_outUrl'), hintText: 'rtmps://…'),
+            ),
+            TextField(
+              key: const Key('std-out-key'),
+              controller: _key,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('std_outKey'), helperText: s.t('std_outKeyHelp')),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('std-out-save'),
+              onPressed: ok
+                  ? () => Navigator.pop(context, {
+                      'network': _network,
+                      'label': _label.text.trim(),
+                      'url': _url.text.trim(),
+                      'key': _key.text.trim(),
+                    })
+                  : null,
+              child: Text(s.t('std_outAdd')),
+            ),
           ],
         ),
       ),

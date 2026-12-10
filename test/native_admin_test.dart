@@ -9,6 +9,7 @@ import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/staff_accounts.dart';
 import 'package:corabeille/screens/staff_articles.dart';
 import 'package:corabeille/screens/staff_diagnostics.dart';
+import 'package:corabeille/screens/staff_formation_edit.dart';
 import 'package:corabeille/screens/staff_space.dart' show todoRoute;
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, Widget;
@@ -77,6 +78,42 @@ Future<List<(String, Map<String, dynamic>)>> _show(
               'value': {'email': 'awa@exemple.bj', 'role': 'shop_manager', 'status': 'pending', 'expires_at': '2026-12-17T00:00:00Z'},
             },
           ]);
+        case 'adminUsers':
+          return _ok({
+            'registered': 42,
+            'online_now': 3,
+            'active_7d': 20,
+            'suspended': 0,
+            'users': [
+              {'id': _tech, 'full_name': 'Afi Tech', 'email': 'afi@exemple.bj', 'roles': ['field_technician'], 'status': 'active'},
+              {'id': '33333333-3333-4333-8333-333333333333', 'full_name': 'Membre simple', 'email': 'm@exemple.bj', 'roles': ['member'], 'status': 'active'},
+            ],
+          });
+        case 'staffSecBoard':
+          return _ok({
+            'ready': true,
+            'settings': {'grace_days': 7, 'place_valid_hours': 12},
+            'rules': [
+              {'role': 'shop_manager', 'require_secure': true, 'require_place': false},
+            ],
+            'places': [],
+            'requests': [],
+            'not_enrolled': [],
+          });
+        case 'formationStaffGet':
+          return _ok({
+            'id': 'f1',
+            'title': 'Initiation',
+            'price': 25000,
+            'is_free': false,
+            'modes': ['classroom'],
+            'visibility': 'public',
+            'payment_options': {'full': true, 'deposit_xof': 10000, 'on_site': true, 'organization': false},
+            'questions': [
+              {'id': 'q1', 'label': 'Avez-vous des ruches ?', 'required': true},
+            ],
+            'description': null,
+          });
         case 'taskRequestsPending':
           return _ok([
             {'id': 't1', 'title': 'Inventaire', 'status': 'pending', 'requested_status': 'done', 'requested_by_name': 'Awa', 'request_note': 'Fini hier'},
@@ -159,7 +196,7 @@ void main() {
   });
 
   testWidgets('comptes : annuler une invitation après confirmation d\'identité', (tester) async {
-    final calls = await _show(tester, const TeamAccountsScreen(), admin: true);
+    final calls = await _show(tester, const TeamAccountsScreen(tab: 'invitations'), admin: true);
     expect(find.textContaining('awa@exemple.bj'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ta-revoke-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')));
     await tester.pumpAndSettle();
@@ -178,5 +215,66 @@ void main() {
     await tester.tap(find.byKey(const Key('id-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'taskRequestReview').single.$2, {'task_id': 't1', 'accept': true});
+  });
+
+  testWidgets('membres : suspendre un compte de l\'équipe, avec motif et identité', (tester) async {
+    final calls = await _show(tester, const TeamAccountsScreen(tab: 'membres'), admin: true);
+    expect(find.text('Afi Tech'), findsOneWidget);
+    expect(find.text('Membre simple'), findsNothing); // équipe seulement par défaut
+    await tester.tap(find.text('Afi Tech'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ta-u-status')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ta-reason')), 'Absence prolongée');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ta-reason-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'adminSetUserStatus').single.$2, {
+      'user_id': _tech,
+      'status': 'suspended',
+      'reason': 'Absence prolongée',
+    });
+  });
+
+  testWidgets('sécurité : exigence de lieu pour un rôle, enregistrée avec identité', (tester) async {
+    final calls = await _show(tester, const TeamAccountsScreen(tab: 'lieux'), admin: true);
+    await tester.ensureVisible(find.byKey(const Key('ta-rule-place-shop_manager')));
+    await tester.tap(find.byKey(const Key('ta-rule-place-shop_manager')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('ta-rules-save')));
+    await tester.tap(find.byKey(const Key('ta-rules-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    final body = calls.where((c) => c.$1 == 'staffSecSaveRules').single.$2;
+    final rules = (body['rules'] as List).cast<Map>();
+    expect(rules.firstWhere((r) => r['role'] == 'shop_manager'), {
+      'role': 'shop_manager',
+      'require_secure': true,
+      'require_place': true,
+    });
+    expect(body['grace_days'], 7);
+    expect(rules.length, 7);
+  });
+
+  testWidgets('formation : la fiche modifiée garde les options non affichées', (tester) async {
+    final calls = await _show(tester, const FormationEditor(id: 'f1'));
+    expect(find.text('Initiation'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('fe-price')), '30000');
+    await tester.tap(find.byKey(const Key('fe-mode-field')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('fe-save')));
+    await tester.tap(find.byKey(const Key('fe-save')));
+    await tester.pumpAndSettle();
+    final body = calls.where((c) => c.$1 == 'formationSave').single.$2;
+    final v = body['values'] as Map;
+    expect(body['id'], 'f1');
+    expect(v['price'], 30000);
+    expect(v['modes'], ['classroom', 'field']);
+    expect((v['payment_options'] as Map)['deposit_xof'], 10000); // non affiché, gardé
+    expect((v['questions'] as List).length, 1);
+    expect(v.containsKey('description'), isTrue);
   });
 }

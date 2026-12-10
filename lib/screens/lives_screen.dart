@@ -17,7 +17,6 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import 'catalogue_screen.dart' show CatalogueList;
-import 'staff_space.dart' show openOnSite;
 
 DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse('$v');
 
@@ -399,11 +398,18 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
               onPressed: () => context.go('/moi'),
               child: Text(s.t('login')),
             ),
-          if (reason == 'registration')
-            OutlinedButton.icon(
-              onPressed: () => openOnSite('/directs/${widget.id}'),
-              icon: const Icon(Icons.open_in_new),
-              label: Text(s.t('openOnSite')),
+          // Direct réservé aux inscrits : la fiche de la formation ou de l'évènement, dans
+          // l'application.
+          if (reason == 'registration' && (stream['formation_id'] ?? stream['evenement_id']) != null)
+            FilledButton.icon(
+              key: const Key('live-see-offer'),
+              onPressed: () => context.push(
+                stream['formation_id'] != null
+                    ? '/fiche/formations/${Uri.encodeComponent('${stream['formation_id']}')}'
+                    : '/fiche/evenements/${Uri.encodeComponent('${stream['evenement_id']}')}',
+              ),
+              icon: const Icon(Icons.how_to_reg),
+              label: Text(s.t(stream['formation_id'] != null ? 'liveSeeFormation' : 'liveSeeEvent')),
             ),
         ],
       );

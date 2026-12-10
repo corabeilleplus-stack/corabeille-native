@@ -12,7 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/scan_target.dart';
 import '../strings.dart';
 import '../ui/common.dart';
-import 'staff_space.dart' show openOnSite;
+import '../core/push.dart' show routeForServerUrl;
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key, this.camera = true});
@@ -76,15 +76,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
         unawaited(HapticFeedback.mediumImpact());
         context.pushReplacement(t.value);
       case ScanKind.site:
-        await _sheet(
-          title: s.t('scanSiteTitle'),
-          body: t.value,
-          action: s.t('openOnSite'),
-          onAction: () async {
-            final u = Uri.parse(t.value);
-            await openOnSite(u.hasQuery ? '${u.path}?${u.query}' : u.path);
-          },
-        );
+        // Lien de corabeille.com : la page correspondante de l'application (jamais le site).
+        unawaited(HapticFeedback.mediumImpact());
+        context.pushReplacement(routeForServerUrl(t.value));
       case ScanKind.external:
         await _sheet(
           title: s.t('scanExternalTitle'),

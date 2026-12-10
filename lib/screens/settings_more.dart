@@ -16,7 +16,6 @@ import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show openOnSite;
 
 const kProducerCategories = ['ruche', 'agricole', 'transforme', 'intrants'];
 
@@ -804,13 +803,36 @@ class LiveSettings extends StatefulWidget {
 }
 
 class _LiveSettingsState extends _SettingsState<LiveSettings> {
+  /// Relais permanent (destinationSave, destinationArchive) : dans l'application (10/12/2026).
+  /// La clé collée part au serveur ; vide, l'ancienne clé est gardée. Jamais réaffichée.
+  Future<void> _editDest(Map<String, dynamic>? x) async {
+    final s = S.of(context);
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _DestSheet(dest: x),
+    );
+    if (v == null || !mounted) return;
+    if (!await confirmIdentity(context) || !mounted) return;
+    try {
+      if (v['archive'] == true) {
+        await AppScope.of(context).api.fn('destinationArchive', {'id': x!['id']});
+      } else {
+        await AppScope.of(context).api.fn('destinationSave', v);
+      }
+      say(s.t('set_saved'));
+      await reload();
+    } catch (e) {
+      if (mounted) say(errorText(context, e));
+    }
+  }
+
   Map<String, dynamic> _d = const {};
   String _visibility = 'public';
   bool _replay = true;
   String _obs = 'standard';
   bool _announce = false;
   final Set<String> _channels = {};
-  bool _admin = false;
 
   @override
   bool get pollEnabled => widget.poll;
@@ -819,15 +841,10 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
   Future<void> fetch() async {
     final api = AppScope.of(context).api;
     final d = jsonMap(await api.fn('liveSettingsGet', {}));
-    var admin = false;
-    try {
-      admin = (await api.me()).role == 'admin';
-    } catch (_) {}
     if (!mounted || changed) return;
     final st = jsonMap(d['settings']);
     setState(() {
       _d = d;
-      _admin = admin;
       _visibility = '${st['default_visibility'] ?? 'public'}';
       _replay = st['replay_default'] != false;
       _obs = '${st['obs_profile'] ?? 'standard'}';
@@ -967,6 +984,7 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
         Text(s.t('set_l_destsHint'), style: t.bodySmall),
         for (final x in dests)
           ListTile(
+            key: Key('set-l-dest-${x['id']}'),
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               x['key_status'] == 'ok' || x['key_status'] == 'auto'
@@ -979,21 +997,147 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
             title: Text('${x['label'] ?? x['network']}'),
             subtitle: Text(
               '${x['network'] ?? ''} · ${s.has('set_l_k_${x['key_status']}') ? s.t('set_l_k_${x['key_status']}') : x['key_status']}'
-              '${x['is_active'] == false ? ' · ${s.t('set_off')}' : ''}',
+              '${x['auto_attach'] == true ? ' · ${s.t('set_l_auto')}' : ''}',
             ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editDest(x),
           ),
-        if (_admin)
-          TextButton.icon(
-            key: const Key('set-l-site'),
-            onPressed: () async {
-              if (await confirmIdentity(context)) {
-                await openOnSite(siteSettingsPath('directs'));
-              }
-            },
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('set_l_editDests')),
-          ),
+        TextButton.icon(
+          key: const Key('set-l-dest-new'),
+          onPressed: () => _editDest(null),
+          icon: const Icon(Icons.add),
+          label: Text(s.t('set_l_destAdd')),
+        ),
       ],
+    );
+  }
+}
+
+class _DestSheet extends StatefulWidget {
+  const _DestSheet({this.dest});
+  final Map<String, dynamic>? dest;
+  @override
+  State<_DestSheet> createState() => _DestSheetState();
+}
+
+const _kDestNetworks = ['youtube', 'facebook', 'instagram', 'tiktok', 'x', 'linkedin', 'twitch', 'kick', 'dailymotion', 'rumble', 'other'];
+
+class _DestSheetState extends State<_DestSheet> {
+  late final Map<String, dynamic> _d = widget.dest ?? const {};
+  late final _label = TextEditingController(text: '${_d['label'] ?? ''}');
+  late final _url = TextEditingController(text: '${_d['server_url'] ?? ''}');
+  final _key = TextEditingController();
+  late final _notes = TextEditingController(text: '${_d['notes'] ?? ''}');
+  late String _network = _kDestNetworks.contains(_d['network']) ? '${_d['network']}' : 'youtube';
+  late String _keyMode = _d['key_mode'] == 'per_session' ? 'per_session' : 'permanent';
+  late bool _auto = _d['auto_attach'] == true;
+  late final bool _facebook = _d['mode'] == 'facebook_page';
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _url.dispose();
+    _key.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final urlOk = _facebook || RegExp(r'^rtmps?://\S+$').hasMatch(_url.text.trim());
+    final keyOk = _key.text.trim().isEmpty || _key.text.trim().length >= 4;
+    final ok = _label.text.trim().isNotEmpty && urlOk && keyOk;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.dest == null ? s.t('set_l_destAdd') : s.t('set_l_destEdit'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            if (!_facebook)
+              DropdownButtonFormField<String>(
+                initialValue: _network,
+                decoration: InputDecoration(labelText: s.t('std_network')),
+                items: [for (final n in _kDestNetworks) DropdownMenuItem(value: n, child: Text(n == 'other' ? s.t('std_otherNet') : n))],
+                onChanged: (v) => setState(() => _network = v ?? _network),
+              ),
+            TextField(
+              key: const Key('dest-label'),
+              controller: _label,
+              maxLength: 80,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('std_outLabel')),
+            ),
+            if (!_facebook) ...[
+              TextField(
+                key: const Key('dest-url'),
+                controller: _url,
+                keyboardType: TextInputType.url,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: s.t('std_outUrl'), hintText: 'rtmps://…'),
+              ),
+              TextField(
+                key: const Key('dest-key'),
+                controller: _key,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: s.t('std_outKey'),
+                  helperText: _d['has_key'] == true ? s.t('set_l_keyKeep') : s.t('std_outKeyHelp'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'permanent', label: Text(s.t('set_l_keyPermanent'))),
+                  ButtonSegment(value: 'per_session', label: Text(s.t('set_l_keyPerSession'))),
+                ],
+                selected: {_keyMode},
+                onSelectionChanged: (v) => setState(() => _keyMode = v.first),
+              ),
+            ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _auto,
+              title: Text(s.t('set_l_auto')),
+              subtitle: Text(s.t('set_l_autoHelp')),
+              onChanged: (v) => setState(() => _auto = v),
+            ),
+            TextField(controller: _notes, maxLength: 1000, maxLines: 2, decoration: InputDecoration(labelText: s.t('frm_note'))),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const Key('dest-save'),
+              onPressed: ok
+                  ? () => Navigator.pop(context, {
+                      'id': ?_d['id'],
+                      'network': _facebook ? (_d['network'] ?? 'facebook') : _network,
+                      'label': _label.text.trim(),
+                      'mode': _facebook ? 'facebook_page' : 'manual',
+                      if (_facebook) 'channel_id': _d['channel_id'],
+                      if (!_facebook) 'server_url': _url.text.trim(),
+                      if (_key.text.trim().isNotEmpty) 'key': _key.text.trim(),
+                      'key_mode': _keyMode,
+                      'auto_attach': _auto,
+                      'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+                    })
+                  : null,
+              child: Text(s.t('save')),
+            ),
+            if (widget.dest != null)
+              TextButton.icon(
+                key: const Key('dest-archive'),
+                onPressed: () => Navigator.pop(context, {'archive': true}),
+                icon: const Icon(Icons.archive_outlined),
+                label: Text(s.t('set_l_destArchive')),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

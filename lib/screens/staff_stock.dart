@@ -13,7 +13,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show AdminOnly, openOnSite;
+import '../core/identity.dart';
 
 const kStockRoles = {'admin', 'shop_manager'};
 
@@ -283,12 +283,31 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
         Row(
           children: [
             Expanded(child: Text(s.t('stk_lots'), style: t.titleMedium)),
-            AdminOnly(
-              child: TextButton.icon(
-                onPressed: () => openOnSite('/admin/tracabilite'),
-                icon: const Icon(Icons.add),
-                label: Text(s.t('stk_newLot')),
-              ),
+            TextButton.icon(
+              key: const Key('stk-new-lot'),
+              onPressed: () async {
+                final v = await showModalBottomSheet<Map<String, dynamic>>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const _LotSheet(),
+                );
+                if (v == null || !context.mounted) return;
+                final messenger = ScaffoldMessenger.of(context);
+                if (!await confirmIdentity(context) || !context.mounted) return;
+                try {
+                  final r = jsonMap(
+                    await AppScope.of(context).api.fn('registerLot', {'product_id': widget.productId, ...v}),
+                  );
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(s.t('stk_lotDone', {'code': '${r['code'] ?? ''}'}))),
+                  );
+                  await _load();
+                } catch (e) {
+                  if (context.mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(s.t('stk_newLot')),
             ),
           ],
         ),
@@ -589,6 +608,149 @@ class _RecallDialogState extends State<_RecallDialog> {
           child: Text(s.t('stk_recall')),
         ),
       ],
+    );
+  }
+}
+
+/// Nouveau lot (mêmes champs que /admin/tracabilite) : quantité d'unités étiquetées, origine,
+/// rucher du carnet ou texte libre, dates, notes. Les codes des unités sont créés par le serveur.
+class _LotSheet extends StatefulWidget {
+  const _LotSheet();
+  @override
+  State<_LotSheet> createState() => _LotSheetState();
+}
+
+class _LotSheetState extends State<_LotSheet> {
+  final _qty = TextEditingController();
+  final _apiary = TextEditingController();
+  final _region = TextEditingController();
+  final _unit = TextEditingController();
+  final _public = TextEditingController();
+  final _internal = TextEditingController();
+  String _origin = 'harvest';
+  String? _apiaryId;
+  List<Map<String, dynamic>> _apiaries = const [];
+  DateTime? _harvest;
+  DateTime? _packaged;
+  DateTime? _best;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    AppScope.of(context).api.fn('apiariesForLots').then((r) {
+      if (mounted) setState(() => _apiaries = jsonList(r));
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_qty, _apiary, _region, _unit, _public, _internal]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Widget _date(String label, DateTime? v, void Function(DateTime) set) => OutlinedButton(
+    onPressed: () async {
+      final d = await showDatePicker(
+        context: context,
+        initialDate: v ?? DateTime.now(),
+        firstDate: DateTime(2020),
+        lastDate: DateTime.now().add(const Duration(days: 3650)),
+      );
+      if (d != null) setState(() => set(d));
+    },
+    child: Text(v == null ? label : '$label : ${dateTime(context, v, time: false)}'),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final qty = int.tryParse(_qty.text.trim());
+    final ok = qty != null && qty >= 1 && qty <= 5000;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('stk_newLot'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('lot-qty'),
+              controller: _qty,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('lot_qty'), helperText: s.t('lot_qtyHelp')),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: [
+                for (final o in const ['harvest', 'fabrication', 'purchase'])
+                  ButtonSegment(value: o, label: Text(s.t('lot_o_$o'))),
+              ],
+              selected: {_origin},
+              onSelectionChanged: (v) => setState(() => _origin = v.first),
+            ),
+            const SizedBox(height: 8),
+            if (_apiaries.isNotEmpty)
+              DropdownButtonFormField<String?>(
+                initialValue: _apiaryId,
+                decoration: InputDecoration(labelText: s.t('lot_apiaryBook')),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text(s.t('lot_apiaryNone'))),
+                  for (final a in _apiaries)
+                    DropdownMenuItem<String?>(
+                      value: '${a['id']}',
+                      child: Text('${a['name'] ?? ''}${'${a['commune'] ?? ''}'.isEmpty ? '' : ' (${a['commune']})'}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _apiaryId = v),
+              ),
+            TextField(controller: _apiary, maxLength: 200, decoration: InputDecoration(labelText: s.t('lot_apiary'))),
+            TextField(controller: _region, maxLength: 200, decoration: InputDecoration(labelText: s.t('lot_region'))),
+            TextField(controller: _unit, maxLength: 60, decoration: InputDecoration(labelText: s.t('lot_unit'))),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _date(s.t('lot_harvest'), _harvest, (d) => _harvest = d),
+                _date(s.t('lot_packaged'), _packaged, (d) => _packaged = d),
+                _date(s.t('lot_best'), _best, (d) => _best = d),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: _public, maxLines: 2, maxLength: 2000, decoration: InputDecoration(labelText: s.t('lot_public'))),
+            TextField(controller: _internal, maxLines: 2, maxLength: 5000, decoration: InputDecoration(labelText: s.t('lot_internal'))),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const Key('lot-save'),
+              onPressed: !ok
+                  ? null
+                  : () => Navigator.pop(context, {
+                      'quantity': qty,
+                      'origin': _origin,
+                      if (_apiaryId != null) 'apiary_id': _apiaryId,
+                      if (_apiary.text.trim().isNotEmpty) 'apiary': _apiary.text.trim(),
+                      if (_region.text.trim().isNotEmpty) 'region': _region.text.trim(),
+                      if (_unit.text.trim().isNotEmpty) 'unit_label': _unit.text.trim(),
+                      if (_harvest != null) 'harvest_date': _day(_harvest!),
+                      if (_packaged != null) 'packaged_date': _day(_packaged!),
+                      if (_best != null) 'best_before': _day(_best!),
+                      if (_public.text.trim().isNotEmpty) 'public_note': _public.text.trim(),
+                      if (_internal.text.trim().isNotEmpty) 'internal_note': _internal.text.trim(),
+                    }),
+              child: Text(s.t('lot_create')),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

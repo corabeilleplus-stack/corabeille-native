@@ -718,3 +718,18 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - `work_spaces.dart` renommé `field_tracking.dart` (il ne contient que la carte de partage de position du technicien).
 - Sécurité Android : `allowBackup="false"` et `fullBackupContent="false"` (pas de sauvegarde des données de l'application : session et réglages chiffrés ; l'animation d'ouverture ne revient donc qu'après effacement des données ou réinstallation, comme demandé), `usesCleartextTraffic="false"` (aucune connexion http), permission FOREGROUND_SERVICE déclarée deux fois → une.
 - Publication : APK et AAB compilés avec `--obfuscate --split-debug-info=build/symboles` (code Dart illisible une fois décompilé ; les symboles restent dans la construction, jamais publiés).
+
+## Lot 52 — 0.55.0 (10/12/2026) : plus aucun renvoi vers le site depuis l'espace de l'équipe
+
+- Demande : « tout l'intégrité de la plateforme totalement native ».
+- Réglages › Comptes et Sécurité : `TeamAccountsScreen` avec deux onglets de plus — Membres (`adminUsers` : chiffres, recherche, équipe seulement ; suspendre/réactiver `adminSetUserStatus`, retirer le profil `adminRevokeRole`, fermer le compte `adminCloseAccount` avec e-mail à recopier) et Sécurité (`staffSecBoard` : demandes de lieu, lieux de travail ajoutés/modifiés avec la position du téléphone `staffPlaceSave`, exigences par rôle et délais `staffSecSaveRules`). `_OnSite` et le type « sensible » supprimés.
+- Formations : fiche (`FormationEditor`, nouvelle fonction serveur `formationStaffGet` ; les champs non affichés sont renvoyés tels quels) et sessions (`SessionsEditor`, liste complète envoyée à `formationSaveSessions`) ; « Nouvelle formation » ; groupe de taxe DGI (`TaxGroupField`, administration).
+- Finances : export du journal en CSV partagé (`financeExport`), contre-passation proposée (`financePropose` reverse), réglages du moteur proposés (`financePropose` settings, contre-signés), arrêt d'urgence (`financeQuick` kill).
+- Stock : « Nouveau lot » natif (`registerLot`, rucher du carnet `apiariesForLots`).
+- Préparation : l'état « none » affiche une explication (plus de bouton vers le site).
+- Studio : section Diffusion (`BroadcastSection` : clés OBS/Larix `studioIngest` masquées par défaut et copiables ; relais `studioOutputAdd/Toggle/Remove`). Réglages › Directs : relais permanents (`destinationSave`, `destinationArchive`).
+- Réglages › Ventes : carte Étiquetage (`labelingSettings/Save/ClientCreate/ClientRevoke`, clé montrée une seule fois) et copie des photos de profil (`profilePhotosState/Copy`).
+- Notifications et scanner : une adresse du site ouvre toujours la page de l'application (sinon le texte complet), jamais le navigateur.
+- Direct réservé aux inscrits : bouton vers la fiche de la formation ou de l'évènement dans l'application.
+- Nettoyage : `AdminOnly` supprimé (plus utilisé), boîte de motif commune `lib/ui/reason_dialog.dart` (finances et comptes), contrôleurs de texte des boîtes gérés par leur widget (plus d'erreur « controller used after dispose »).
+- Restent hors application : appel vidéo sur ordinateur (pas de SDK natif sur Windows/Linux, le navigateur s'ouvre), activation de la clé d'accès de l'équipe (WebAuthn), validation d'une connexion au site depuis le téléphone (`team_login`, voulue). Prochain lot : inscription native aux formations et évènements (paiement compris).

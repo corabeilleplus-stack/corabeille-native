@@ -3,7 +3,7 @@
 // formationStaffBoard (sessions, places restantes, inscriptions, total encaissé),
 // formationRecordPayment (paiement reçu sur place ou par virement, au plus le reste à payer,
 // journalisé). Administration et responsable académique ; la base refait le contrôle.
-// La fiche de la formation et ses sessions se modifient sur le site.
+// Fiche et sessions : staff_formation_edit.dart (dans l'application, 10/12/2026).
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -14,7 +14,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show AdminOnly, openOnSite;
+import 'staff_formation_edit.dart';
 
 const kFormationRoles = {'admin', 'academic_manager'};
 
@@ -54,6 +54,17 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('frm_title'))),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('frm-new'),
+        onPressed: () async {
+          final changed = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => const FormationEditor()),
+          );
+          if (changed == true) await _load();
+        },
+        icon: const Icon(Icons.add),
+        label: Text(s.t('fe_new')),
+      ),
       body: _error != null
           ? Center(child: ErrorState(_error!, onRetry: _load))
           : items == null
@@ -254,12 +265,38 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
             ),
           ),
         const SizedBox(height: 16),
-        AdminOnly(
-          child: OutlinedButton.icon(
-            onPressed: () => openOnSite('/admin/formations'),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('frm_editOnSite')),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('frm-edit'),
+                onPressed: () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => FormationEditor(id: widget.formationId)),
+                  );
+                  if (changed == true) await _load();
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(s.t('fe_edit')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('frm-sessions'),
+                onPressed: () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => SessionsEditor(formationId: widget.formationId, sessions: sessions),
+                    ),
+                  );
+                  if (changed == true) await _load();
+                },
+                icon: const Icon(Icons.event_note),
+                label: Text(s.t('se_edit')),
+              ),
+            ),
+          ],
         ),
       ],
     );

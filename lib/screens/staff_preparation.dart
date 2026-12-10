@@ -15,7 +15,6 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -414,13 +413,8 @@ class _PreparationScreenState extends State<PreparationScreen> {
       case 'ask_shop':
         return Text(s.t('prep_ask_shop'));
       default:
-        return AdminOnly(
-          child: OutlinedButton.icon(
-            onPressed: () => openOnSite('/admin/preparation'),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('openOnSite')),
-          ),
-        );
+        // « none » : la commande n'est plus confirmée ni en préparation (rien à remettre).
+        return Text(s.t('prep_none'), key: const Key('prep-none'));
     }
   }
 }

@@ -66,37 +66,6 @@ Future<void> openOnSite(String path) async {
   } catch (_) {}
 }
 
-/// Lien vers le site réservé à l'administration (propriétaire, 09/12/2026 : « seules les
-/// rubriques les plus sensibles ou temporaires ouvrent le site, et seulement pour
-/// l'administrateur »). Pour les autres rôles, rien n'est affiché. Le rôle vient du serveur.
-class AdminOnly extends StatefulWidget {
-  const AdminOnly({super.key, required this.child});
-  final Widget child;
-  @override
-  State<AdminOnly> createState() => _AdminOnlyState();
-}
-
-class _AdminOnlyState extends State<AdminOnly> {
-  bool _admin = false;
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    unawaited(() async {
-      try {
-        final me = await AppScope.of(context).api.me();
-        if (mounted && me.role == 'admin') setState(() => _admin = true);
-      } catch (_) {}
-    }());
-  }
-
-  @override
-  Widget build(BuildContext context) => _admin ? widget.child : const SizedBox.shrink();
-}
-
 class StaffSpace extends StatefulWidget {
   const StaffSpace({super.key});
   @override

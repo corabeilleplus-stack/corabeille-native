@@ -20,7 +20,7 @@ import 'settings_delivery.dart';
 import 'settings_management.dart';
 import 'settings_more.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show openOnSite;
+import 'staff_accounts.dart' show TeamAccountsScreen;
 
 
 enum SettingsKind { native, sensitive, later }
@@ -97,14 +97,14 @@ const kSettingsCategories = [
     'comptes',
     Icons.manage_accounts,
     _admin,
-    SettingsKind.sensitive,
+    SettingsKind.native,
     platform: true,
   ),
   SettingsCategory(
     'securite',
     Icons.shield,
     _admin,
-    SettingsKind.sensitive,
+    SettingsKind.native,
     platform: true,
   ),
   SettingsCategory(
@@ -221,11 +221,7 @@ class _SettingsCenterScreenState extends State<SettingsCenterScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: Icon(
-                          c.kind == SettingsKind.sensitive
-                              ? Icons.open_in_new
-                              : Icons.chevron_right,
-                        ),
+                        trailing: const Icon(Icons.chevron_right),
                         onTap: () => _openCat(c),
                       ),
                   ],
@@ -295,6 +291,9 @@ class SettingsSectionScreen extends StatelessWidget {
         body: EmptyState(s.t('set_none'), icon: Icons.settings),
       );
     }
+    // Comptes et sécurité de l'équipe : écran natif dédié (10/12/2026).
+    if (sectionKey == 'comptes') return const TeamAccountsScreen(tab: 'membres');
+    if (sectionKey == 'securite') return const TeamAccountsScreen(tab: 'lieux');
     final Widget body = switch (sectionKey) {
       'terrain' => _FieldSettings(poll: poll),
       'livraison' => DeliverySettings(poll: poll),
@@ -309,79 +308,11 @@ class SettingsSectionScreen extends StatelessWidget {
       'ia' => _AiSettings(poll: poll),
       'services' => _ServiceHealth(poll: poll),
       'historique' => _History(poll: poll),
-      _ => _OnSite(cat: cat),
+      _ => EmptyState(s.t('set_none'), icon: Icons.settings),
     };
     return Scaffold(
       appBar: AppBar(title: Text(s.t('set_$sectionKey'))),
       body: body,
-    );
-  }
-}
-
-/// Rubrique sensible ou pas encore dans l'application : le site, et seulement pour l'administration.
-class _OnSite extends StatefulWidget {
-  const _OnSite({required this.cat});
-  final SettingsCategory cat;
-  @override
-  State<_OnSite> createState() => _OnSiteState();
-}
-
-class _OnSiteState extends State<_OnSite> {
-  bool? _admin;
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_started) {
-      _started = true;
-      unawaited(() async {
-        try {
-          final me = await AppScope.of(context).api.me();
-          if (mounted) setState(() => _admin = me.role == 'admin');
-        } catch (_) {
-          if (mounted) setState(() => _admin = false);
-        }
-      }());
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final sensitive = widget.cat.kind == SettingsKind.sensitive;
-    if (_admin == null) return const Center(child: CircularProgressIndicator());
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Icon(
-          sensitive ? Icons.shield_outlined : Icons.construction,
-          size: 48,
-          color: Brand.gold,
-        ),
-        const SizedBox(height: 12),
-        Text(s.t('set_${widget.cat.key}_d'), textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        Text(
-          sensitive ? s.t('set_sensitive') : s.t('set_later'),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 16),
-        if (_admin == true)
-          FilledButton.icon(
-            key: const Key('set-site'),
-            onPressed: () async {
-              if (await confirmIdentity(context)) {
-                await openOnSite(siteSettingsPath(widget.cat.key));
-              }
-            },
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('openOnSite')),
-          )
-        else
-          Text(s.t('set_adminOnlySite'), textAlign: TextAlign.center),
-      ],
     );
   }
 }

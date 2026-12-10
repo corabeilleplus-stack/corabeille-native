@@ -5,6 +5,7 @@
 // Identité confirmée avant chaque changement ; le serveur inscrit l'auteur (reg_save_settings).
 import 'dart:async';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/identity.dart';
@@ -13,7 +14,7 @@ import '../ui/common.dart';
 import 'settings_extras.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show openOnSite;
+import '../ui/reason_dialog.dart';
 
 const _salesInts = {
   'reservation_minutes': (5, 1440),
@@ -444,19 +445,9 @@ class _ManagementSettingsViewState extends State<ManagementSettingsView>
         admin: admin,
         poll: widget.poll,
       ),
-      const SizedBox(height: 8),
-      Text(s.t(_sales ? 'set_v_more' : 'set_e_more'), style: t.bodySmall),
-      if (admin)
-        TextButton.icon(
-          key: const Key('set-m-site'),
-          onPressed: () async {
-            if (await confirmIdentity(context)) {
-              await openOnSite(siteSettingsPath(widget.section));
-            }
-          },
-          icon: const Icon(Icons.open_in_new),
-          label: Text(s.t('openOnSite')),
-        ),
+      // Étiquetage et photos de profil : dans l'application (10/12/2026).
+      if (_sales) ...[const SizedBox(height: 8), const LabelingCard()],
+      if (_sales && admin) ...[const SizedBox(height: 8), const ProfilePhotosCard()],
     ]);
     return ListView(padding: const EdgeInsets.all(16), children: children);
   }
@@ -531,6 +522,213 @@ class _ZoneDialogState extends State<_ZoneDialog> {
           child: Text(s.t('save')),
         ),
       ],
+    );
+  }
+}
+
+/// Étiquetage (logiciel d'impression) : activer, clés des logiciels (créer : montrée une seule
+/// fois ; révoquer), derniers lots imprimés. Mêmes fonctions que le site : labelingSettings,
+/// labelingSave, labelingClientCreate, labelingClientRevoke (administration pour modifier).
+class LabelingCard extends StatefulWidget {
+  const LabelingCard({super.key});
+  @override
+  State<LabelingCard> createState() => _LabelingCardState();
+}
+
+class _LabelingCardState extends State<LabelingCard> {
+  Map<String, dynamic>? _d;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = jsonMap(await AppScope.of(context).api.fn('labelingSettings'));
+      if (mounted) setState(() => _d = d);
+    } catch (_) {
+      if (mounted) setState(() => _d = const {});
+    }
+  }
+
+  Future<dynamic> _run(String fn, Map<String, dynamic> body) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await confirmIdentity(context) || !mounted) return null;
+    try {
+      final r = await AppScope.of(context).api.fn(fn, body);
+      await _load();
+      return r ?? true;
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      return null;
+    }
+  }
+
+  Future<void> _newKey() async {
+    final s = S.of(context);
+    final c = await showDialog<String>(
+      context: context,
+      builder: (_) => ReasonDialog(title: s.t('lab_newKey'), label: s.t('lab_software'), keyPrefix: 'lab'),
+    );
+    if (c == null || !mounted) return;
+    final r = jsonMap(await _run('labelingClientCreate', {'name': c}));
+    final key = '${r['key'] ?? ''}';
+    if (key.isEmpty || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(s.t('lab_keyTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [SelectableText(key), const SizedBox(height: 8), Text(s.t('lab_keyOnce'))],
+        ),
+        actions: [
+          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: key)), child: Text(s.t('ta_copy'))),
+          FilledButton(onPressed: () => Navigator.pop(d), child: Text(s.t('close'))),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final d = _d;
+    if (d == null) return const SizedBox.shrink();
+    if (d['ready'] == false || d.isEmpty) return const SizedBox.shrink();
+    final admin = d['can_switch'] == true;
+    final clients = jsonList(d['clients']).where((c) => c['revoked_at'] == null).toList();
+    return Card(
+      key: const Key('labeling-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              key: const Key('lab-enabled'),
+              contentPadding: EdgeInsets.zero,
+              value: d['enabled'] == true,
+              title: Text(s.t('lab_title')),
+              subtitle: Text(s.t('lab_help')),
+              onChanged: admin ? (v) => _run('labelingSave', {'enabled': v}) : null,
+            ),
+            if (admin && d['enabled'] == true) ...[
+              for (final c in clients)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.vpn_key_outlined),
+                  title: Text('${c['name'] ?? ''}'),
+                  subtitle: Text(s.t('lab_hint', {'hint': '${c['key_hint'] ?? ''}'})),
+                  trailing: IconButton(
+                    key: Key('lab-revoke-${c['id']}'),
+                    tooltip: s.t('lab_revoke'),
+                    icon: const Icon(Icons.block),
+                    onPressed: () => _run('labelingClientRevoke', {'id': c['id']}),
+                  ),
+                ),
+              TextButton.icon(
+                key: const Key('lab-new'),
+                onPressed: _newKey,
+                icon: const Icon(Icons.add),
+                label: Text(s.t('lab_newKey')),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Photos de profil encore hébergées ailleurs : copie par lots de 10 dans notre stockage
+/// (profilePhotosState, profilePhotosCopy ; administration).
+class ProfilePhotosCard extends StatefulWidget {
+  const ProfilePhotosCard({super.key});
+  @override
+  State<ProfilePhotosCard> createState() => _ProfilePhotosCardState();
+}
+
+class _ProfilePhotosCardState extends State<ProfilePhotosCard> {
+  int? _remaining;
+  bool _busy = false;
+  String? _msg;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      AppScope.of(context).api.fn('profilePhotosState').then((r) {
+        if (mounted) setState(() => _remaining = asInt(jsonMap(r)['remaining']));
+      }, onError: (_) {});
+    }
+  }
+
+  Future<void> _copy({bool clear = false}) async {
+    final s = S.of(context);
+    setState(() => _busy = true);
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('profilePhotosCopy', {'limit': 10, 'clear_failed': clear}));
+      if (mounted) {
+        setState(() {
+          _remaining = asInt(r['remaining']);
+          _msg = s.t('ph_done', {
+            'copied': '${asInt(r['copied'])}',
+            'failed': '${(r['failed'] as List? ?? const []).length}',
+            'cleared': '${asInt(r['cleared'])}',
+          });
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _msg = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final n = _remaining;
+    if (n == null || (n == 0 && _msg == null)) return const SizedBox.shrink();
+    return Card(
+      key: const Key('photos-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('ph_title'), style: Theme.of(context).textTheme.titleSmall),
+            Text(s.t('ph_remaining', {'n': '$n'})),
+            if (_msg != null) Text(_msg!, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton.tonal(
+                  key: const Key('ph-copy'),
+                  onPressed: _busy || n == 0 ? null : _copy,
+                  child: Text(s.t('ph_copy')),
+                ),
+                TextButton(
+                  onPressed: _busy || n == 0 ? null : () => _copy(clear: true),
+                  child: Text(s.t('ph_clear')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

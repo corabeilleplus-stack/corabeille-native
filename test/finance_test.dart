@@ -47,7 +47,7 @@ void main() {
             });
           case 'financeJournal':
             return _ok([
-              {'code': 'E-0001', 'memo': 'Vente CMD-0042', 'mode': 'mirror', 'posted_at': '2026-12-08T10:00:00Z', 'lines': [
+              {'id': '7c9e6679-7425-40de-944b-e07fc1f90ae7', 'code': 'E-0001', 'memo': 'Vente CMD-0042', 'mode': 'mirror', 'posted_at': '2026-12-08T10:00:00Z', 'lines': [
                 {'account': 'CAISSE_MOMO', 'syscohada': '521', 'name_fr': 'Mobile Money', 'debit': 12000, 'credit': 0},
               ]},
             ]);
@@ -75,6 +75,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('E-0001'), findsOneWidget);
 
+    // Contre-passation proposée avec motif, après confirmation d'identité.
+    await tester.tap(find.textContaining('E-0001'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fin-reverse-E-0001')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fin-rev-reason')), 'Écriture en double');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fin-rev-reason-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('id-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'financePropose').single.$2, {
+      'kind': 'reverse',
+      'payload': {'entry_id': '7c9e6679-7425-40de-944b-e07fc1f90ae7'},
+      'note': 'Écriture en double',
+    });
+
     await tester.tap(find.text('À valider'));
     await tester.pumpAndSettle();
     expect(find.text('Votre proposition : une autre personne doit la valider.'), findsOneWidget);
@@ -86,6 +103,7 @@ void main() {
     await tester.tap(find.byKey(const Key('fin-reject-p-autre')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('fin-reason')), 'Compte en double');
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fin-reason-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'financeDecide').last.$2,

@@ -3,17 +3,23 @@
 // financeBoard (soldes des comptes SYSCOHADA, mode du moteur, propositions), financeJournal
 // (écritures en partie double), financeDecide (contre-signature : on ne valide jamais sa propre
 // proposition, refus avec motif), financeCancel (retirer sa proposition). Administration et
-// comptable ; toutes les règles sont dans les fonctions SQL. Les réglages et contre-passations se
-// proposent sur le site.
+// comptable ; toutes les règles sont dans les fonctions SQL. Aussi dans l'application (10/12/2026) :
+// export du journal (financeExport, fichier CSV partagé), contre-passation et réglages du moteur
+// proposés (financePropose, contre-signés par une autre personne), arrêt d'urgence (financeQuick).
 import 'dart:async';
+import 'dart:convert' show utf8;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../core/identity.dart';
 
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
-import 'staff_space.dart' show AdminOnly, openOnSite;
+import '../ui/reason_dialog.dart';
 
 const kFinanceRoles = {'admin', 'accountant'};
 
@@ -85,7 +91,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final s = S.of(context);
     String? note;
     if (!approve) {
-      note = await showDialog<String>(context: context, builder: (_) => const _ReasonDialog());
+      note = await showDialog<String>(
+        context: context,
+        builder: (_) => ReasonDialog(
+          title: s.t('fin_reject'),
+          label: s.t('fin_rejectReason'),
+          okLabel: s.t('fin_reject'),
+          keyPrefix: 'fin',
+        ),
+      );
       if (note == null || note.isEmpty) return;
     }
     if (!mounted) return;
@@ -104,6 +118,110 @@ class _FinanceScreenState extends State<FinanceScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(financeErrorText(context, e))));
       }
+    }
+  }
+
+  /// Export du journal (comme le site) : fichier CSV partagé depuis le téléphone.
+  Future<void> _export() async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2024),
+      lastDate: DateTime.now(),
+      initialDateRange: DateTimeRange(
+        start: DateTime(DateTime.now().year, DateTime.now().month),
+        end: DateTime.now(),
+      ),
+    );
+    if (range == null || !mounted) return;
+    String day(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    try {
+      final rows = jsonList(
+        await AppScope.of(context).api.fn('financeExport', {'from': day(range.start), 'to': day(range.end)}),
+      );
+      const cols = ['date', 'piece', 'journal', 'mode', 'compte', 'code', 'libelle_compte', 'libelle', 'operation', 'debit', 'credit'];
+      String cell(dynamic v) {
+        final t = '${v ?? ''}';
+        return RegExp(r'[;"\n\r]').hasMatch(t) ? '"${t.replaceAll('"', '""')}"' : t;
+      }
+
+      final csv = StringBuffer('\uFEFF${cols.join(';')}\r\n');
+      for (final r in rows) {
+        csv.write('${cols.map((c) => cell(r[c])).join(';')}\r\n');
+      }
+      final name = 'journal-${day(range.start)}-${day(range.end)}.csv';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(Uint8List.fromList(utf8.encode(csv.toString())), mimeType: 'text/csv', name: name)],
+          fileNameOverrides: [name],
+          subject: name,
+        ),
+      );
+      messenger.showSnackBar(SnackBar(content: Text(s.t('fin_exported'))));
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(financeErrorText(context, e))));
+    }
+  }
+
+  /// Contre-passation d'une écriture : proposée avec motif, puis contre-signée par un autre.
+  Future<void> _reverse(Map<String, dynamic> e) async {
+    final s = S.of(context);
+    final note = await showDialog<String>(
+      context: context,
+      builder: (_) => ReasonDialog(title: s.t('fin_reverse'), okLabel: s.t('fin_propose'), keyPrefix: 'fin-rev'),
+    );
+    if (note == null || !mounted) return;
+    await _propose({'kind': 'reverse', 'payload': {'entry_id': e['id']}, 'note': note});
+  }
+
+  Future<void> _propose(Map<String, dynamic> body) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await confirmIdentity(context)) return;
+    if (!mounted) return;
+    try {
+      await AppScope.of(context).api.fn('financePropose', body);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('fin_proposed'))));
+      await _load();
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(financeErrorText(context, e))));
+    }
+  }
+
+  Future<void> _proposeSettings() async {
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _SettingsSheet(settings: jsonMap(_board?['settings'])),
+    );
+    if (v == null || v.isEmpty || !mounted) return;
+    await _propose({'kind': 'settings', 'payload': v});
+  }
+
+  /// Arrêt d'urgence du moteur (immédiat, comme le bouton du site).
+  Future<void> _kill() async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.t('fin_kill')),
+        content: Text(s.t('fin_killText')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+          FilledButton(key: const Key('fin-kill-ok'), onPressed: () => Navigator.pop(c, true), child: Text(s.t('fin_kill'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted || !await confirmIdentity(context) || !mounted) return;
+    try {
+      await AppScope.of(context).api.fn('financeQuick', {'action': 'kill'});
+      messenger.showSnackBar(SnackBar(content: Text(s.t('fin_killDone'))));
+      await _load();
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(financeErrorText(context, e))));
     }
   }
 
@@ -210,12 +328,33 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ),
         ],
         const SizedBox(height: 16),
-        AdminOnly(
-          child: OutlinedButton.icon(
-            onPressed: () => openOnSite('/admin/finances'),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('fin_moreOnSite')),
-          ),
+        // Export, réglages du moteur et arrêt d'urgence : dans l'application (10/12/2026).
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('fin-export'),
+              onPressed: _export,
+              icon: const Icon(Icons.file_download_outlined),
+              label: Text(s.t('fin_export')),
+            ),
+            if (_board?['is_admin'] == true) ...[
+              OutlinedButton.icon(
+                key: const Key('fin-settings'),
+                onPressed: _proposeSettings,
+                icon: const Icon(Icons.tune),
+                label: Text(s.t('fin_settings')),
+              ),
+              OutlinedButton.icon(
+                key: const Key('fin-kill'),
+                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                onPressed: _kill,
+                icon: const Icon(Icons.power_settings_new),
+                label: Text(s.t('fin_kill')),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -250,6 +389,16 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 if (e['reversed'] == true) s.t('fin_reversed'),
               ].join(' · ')),
               children: [
+                if (e['reversed'] != true && e['id'] != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: Key('fin-reverse-${e['code']}'),
+                      onPressed: () => _reverse(e),
+                      icon: const Icon(Icons.undo),
+                      label: Text(s.t('fin_reverse')),
+                    ),
+                  ),
                 for (final l in jsonList(e['lines']))
                   ListTile(
                     dense: true,
@@ -349,40 +498,99 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 }
 
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog();
+/// Proposition de réglages du moteur (contre-signée par une autre personne, comme sur le site).
+class _SettingsSheet extends StatefulWidget {
+  const _SettingsSheet({required this.settings});
+  final Map<String, dynamic> settings;
   @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
+  State<_SettingsSheet> createState() => _SettingsSheetState();
 }
 
-class _ReasonDialogState extends State<_ReasonDialog> {
-  final _c = TextEditingController();
+const _kCaps = [
+  'cap_payout_xof',
+  'cap_beneficiary_day_xof',
+  'cap_day_xof',
+  'cosign_fieldwork_xof',
+  'cosign_loan_xof',
+  'cosign_producer_xof',
+  'cosign_refund_xof',
+  'cosign_courier_xof',
+];
+
+class _SettingsSheetState extends State<_SettingsSheet> {
+  late String _mode = '${widget.settings['engine_mode'] ?? 'off'}';
+  late final Map<String, TextEditingController> _c = {
+    for (final k in _kCaps) k: TextEditingController(text: widget.settings[k] == null ? '' : '${widget.settings[k]}'),
+    'cosign_valid_hours': TextEditingController(
+      text: widget.settings['cosign_valid_hours'] == null ? '' : '${widget.settings['cosign_valid_hours']}',
+    ),
+  };
+
   @override
   void dispose() {
-    _c.dispose();
+    for (final c in _c.values) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  /// Seulement ce qui change (le serveur refuse une proposition vide).
+  Map<String, dynamic> _changes() {
+    final out = <String, dynamic>{};
+    if (_mode != '${widget.settings['engine_mode'] ?? 'off'}') out['engine_mode'] = _mode;
+    for (final e in _c.entries) {
+      final t = e.value.text.trim();
+      final v = t.isEmpty ? null : int.tryParse(t);
+      if (t.isNotEmpty && v == null) continue;
+      final before = widget.settings[e.key] == null ? null : asInt(widget.settings[e.key]);
+      if (v != before) out[e.key] = v;
+    }
+    return out;
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return AlertDialog(
-      title: Text(s.t('fin_reject')),
-      content: TextField(
-        key: const Key('fin-reason'),
-        controller: _c,
-        maxLines: 3,
-        maxLength: 1000,
-        decoration: InputDecoration(labelText: s.t('fin_rejectReason')),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
-        FilledButton(
-          key: const Key('fin-reason-ok'),
-          onPressed: () => Navigator.pop(context, _c.text.trim()),
-          child: Text(s.t('fin_reject')),
+    final changes = _changes();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('fin_settings'), style: Theme.of(context).textTheme.titleLarge),
+            Text(s.t('fin_settingsHelp'), style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            SegmentedButton<String>(
+              segments: [
+                for (final m in const ['off', 'mirror', 'real']) ButtonSegment(value: m, label: Text(s.t('fin_mode_$m'))),
+              ],
+              selected: {_mode},
+              onSelectionChanged: (v) => setState(() => _mode = v.first),
+            ),
+            const SizedBox(height: 8),
+            for (final k in [..._kCaps, 'cosign_valid_hours'])
+              TextField(
+                key: Key('fin-set-$k'),
+                controller: _c[k],
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: s.t('fin_set_$k'),
+                  suffixText: k == 'cosign_valid_hours' ? 'h' : 'F CFA',
+                  helperText: s.t('fin_setEmpty'),
+                ),
+              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('fin-set-ok'),
+              onPressed: changes.isEmpty ? null : () => Navigator.pop(context, changes),
+              child: Text(s.t('fin_propose')),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

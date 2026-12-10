@@ -7,6 +7,7 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/staff_settings.dart';
+import 'package:corabeille/screens/staff_accounts.dart' show TeamAccountsScreen;
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, Widget;
 import 'package:flutter_test/flutter_test.dart';
@@ -354,10 +355,11 @@ void main() {
   });
 
   testWidgets(
-    'rubrique sensible : bouton du site pour l\'administration seule',
+    'comptes et sécurité : écrans natifs, plus aucun bouton vers le site',
     (tester) async {
       await _show(tester, const SettingsSectionScreen(sectionKey: 'securite'));
-      expect(find.byKey(const Key('set-site')), findsOneWidget);
+      expect(find.byType(TeamAccountsScreen), findsOneWidget);
+      expect(find.byKey(const Key('set-site')), findsNothing);
     },
   );
 

@@ -75,7 +75,7 @@ void main() {
       client: MockClient((req) async {
         calls.add(req.url.pathSegments.last);
         return _fn({
-          'stream': {'id': _id, 'title': 'Formation privée', 'status': 'live'},
+          'stream': {'id': _id, 'title': 'Formation privée', 'status': 'live', 'formation_id': 'f1'},
           'can_watch': false,
           'reason': 'registration',
           'player': null,
@@ -85,7 +85,8 @@ void main() {
     await tester.pumpWidget(_app(api, const LiveWatchScreen(id: _id)));
     await tester.pumpAndSettle();
     expect(find.textContaining('inscrites à la formation'), findsOneWidget);
-    expect(find.text('Ouvrir sur le site'), findsOneWidget);
+    expect(find.text('Ouvrir sur le site'), findsNothing);
+    expect(find.text('Voir la formation'), findsOneWidget);
     expect(calls, ['directWatch']);
   });
 
