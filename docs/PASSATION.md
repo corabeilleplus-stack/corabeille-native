@@ -858,7 +858,7 @@ téléphone, direct natif RTMPS (HaishinKit puis api.video), et le scan par tél
   scanner lit le QR puis envoie ses scans (bandeau « Envoi vers votre ordinateur »).
 - À essayer sur appareils réels : direct avec la caméra, jumelage téléphone ↔ ordinateur.
 
-## Lot 59 — session B (10/12/2026) : connexion d'une télévision par QR ou code (non publiée)
+## Lot 59 — 0.62.0, session B (10/12/2026) : connexion d'une télévision par QR ou code
 
 Demande du propriétaire (10/12/2026) : télécharger l'application en version télévision et se
 connecter sur la TV par QR ou par code. Choix : Android/Google/Fire TV (même APK), version web TV
@@ -873,5 +873,7 @@ payées, écran d'équipe, écran de vitrine.
   - `TvApproveScreen` (`/tv-connecter?code=`, depuis « Moi » ou le QR scanné) → `tvLoginApprove`.
   - `TvInstallScreen` (`/tv-installer`) : installation selon la marque.
 - Site (lot-3a) : page `/tv`, partie Télévision sur `/application`, `src/lib/tv-login.server.ts`,
-  proposition `b-connexion-tv` (NON appliquée : avant, la TV propose numéro + code).
-- Essais : `test/tv_login_test.dart`. À publier après l'application de la migration.
+  migration 0176 appliquée (accord écrit du propriétaire, 10/12/2026), version web TV sur `/tv`
+  (navigateur Hisense VIDAA, Samsung, LG… : QR + code, puis grandes tuiles à la télécommande).
+- Essais : `test/tv_login_test.dart`. Publiée en 0.62.0 avec l'accord du propriétaire
+  (« oui publie la 0.62.0 »).
