@@ -897,7 +897,7 @@ mot ni signe d'une autre plateforme (pas d'Android ou d'iPhone sur Windows) ; au
 - Limite : le contrôle tourne avec un serveur simulé (listes vides) ; les écrans remplis de
   données restent à revoir sur appareils réels.
 
-## Lot 61 — session B (10/12/2026) : remboursements natifs, paiements au mauvais montant (non publiée)
+## Lot 61 — 0.64.0, session B (10/12/2026) : remboursements, e-MCF, contre-signatures, NFC
 
 Demande du propriétaire (10/12/2026) : corriger webhooks, paiement, caisse, API comptable, écrans
 pas encore natifs, portefeuille et paiement NFC. Choix : portefeuille = points et avoirs + gains à
@@ -921,3 +921,11 @@ autres ; ordre : paiements et finances, urgences, boîtes de réception, product
   motif. Remboursement accepté : « Rembourser par Mobile Money » (`pawapaySend` source refund).
 - Suite prévue : caisse de boutique,
   portefeuille (points, avoirs, gains), NFC, puis urgences, boîtes, producteurs et flotte.
+
+- NFC (0.64.0, module `nfc_manager` 4.4.0 approuvé par le propriétaire) : `lib/core/nfc_reader.dart`
+  lit les étiquettes NFC des pots et les cartes CORABEILLE (lien ou texte NDEF), traitées par le
+  Scanner exactement comme un QR ; lecture seule, téléphone et tablette, sans effet si l'appareil
+  n'a pas de NFC. Android : permission NFC, fonction NFC facultative. iPhone : texte
+  `NFCReaderUsageDescription` ajouté ; il reste à ajouter le droit « NFC Tag Reading » au profil
+  Apple (compte développeur). Essais `test/nfc_test.dart` ; compilation Android passée sur la
+  branche `dev-b/nfc`. Publiée en 0.64.0 avec l'accord du propriétaire.
