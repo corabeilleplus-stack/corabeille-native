@@ -71,6 +71,10 @@ class S {
       'fr': 'Visez le QR code d\'un pot, d\'un colis, d\'un billet… ou saisissez le code.',
       'en': 'Point at the QR code of a jar, a parcel, a ticket… or type the code.',
     },
+    'scanHelpNfc': {
+      'fr': 'Visez le QR code ou approchez l\'étiquette NFC d\'un pot, d\'un colis, d\'une carte… ou saisissez le code.',
+      'en': 'Aim at the QR code or tap the NFC tag of a jar, a parcel, a card… or type the code.',
+    },
     'scanManual': {'fr': 'Code (ex. CB-XXXXX-XXXXX-K)', 'en': 'Code (e.g. CB-XXXXX-XXXXX-K)'},
     'scanGo': {'fr': 'Ouvrir', 'en': 'Open'},
     'scanTorch': {'fr': 'Lampe', 'en': 'Torch'},

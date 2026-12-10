@@ -12,6 +12,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/capabilities.dart';
+import '../core/nfc_reader.dart';
 import '../core/scan_pair.dart';
 import '../core/scan_target.dart';
 import '../ui/scan_panel.dart';
@@ -36,6 +37,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   String? _role;
   bool _started = false;
   late DeviceCaps _caps;
+  bool _nfc = false;
 
   @override
   void didChangeDependencies() {
@@ -43,7 +45,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
     if (_started) return;
     _started = true;
     _caps = DeviceCaps.of(context);
-    if (widget.camera && _caps.cameraScan) _startCamera();
+    if (widget.camera && _caps.cameraScan) {
+      _startCamera();
+      // Étiquettes des pots et cartes CORABEILLE : NFC lu comme un QR (téléphone, tablette).
+      unawaited(() async {
+        final on = await NfcReader.instance.start((t) => unawaited(handle(t)));
+        if (mounted && on) setState(() => _nfc = true);
+      }());
+    }
     final scope = AppScope.of(context);
     if (scope.auth.signedIn) {
       unawaited(() async {
@@ -57,6 +66,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   void dispose() {
     unawaited(_cam?.dispose());
+    unawaited(NfcReader.instance.stop());
     _manual.dispose();
     _focus.dispose();
     super.dispose();
@@ -258,7 +268,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         ),
                       ),
                     ),
-                  if (_caps.cameraScan) Text(s.t('scanHelp'), style: Theme.of(context).textTheme.bodySmall),
+                  if (_caps.cameraScan) Text(s.t(_nfc ? 'scanHelpNfc' : 'scanHelp'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Row(
                     children: [

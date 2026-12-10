@@ -37,6 +37,7 @@ dependencies:
   material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
   mobile_scanner: ^7.5.0
+  nfc_manager: 4.4.0
   permission_handler: ^12.0.1
   qr: 4.0.1
   quick_actions: ^1.1.1
