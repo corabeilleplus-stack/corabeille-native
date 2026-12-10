@@ -352,7 +352,11 @@ class _InboxMessageScreenState extends State<InboxMessageScreen> {
             ],
           ),
           if ('${m['subject'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${m['subject']}', style: t.titleSmall)),
-          Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText('${m['body'] ?? ''}')),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            // Texte sélectionnable (copier) : zone d'au moins 48 points, même pour un message court.
+            child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: SelectableText('${m['body'] ?? ''}')),
+          ),
           if (files.isNotEmpty)
             Wrap(
               spacing: 8,
