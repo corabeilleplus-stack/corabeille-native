@@ -9,8 +9,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
-import 'bee.dart' show BeePainter;
 import 'brand_video.dart';
+import 'real_bee.dart';
 
 bool get _isTest {
   try {
@@ -238,17 +238,10 @@ class _HoneyCellState extends State<HoneyCell>
               if (widget.bee)
                 Transform.translate(
                   offset: orbit,
-                  child: Transform.rotate(
-                    angle: a + math.pi,
-                    child: SizedBox(
-                      width: s * 0.2,
-                      height: s * 0.2,
-                      child: CustomPaint(
-                        painter: BeePainter(
-                          flap: (math.sin(t * math.pi * 40) + 1) / 2,
-                        ),
-                      ),
-                    ),
+                  // Abeille 3D en orbite : tournée dans le sens de son vol.
+                  child: Transform.flip(
+                    flipX: math.sin(a) > 0,
+                    child: RealBee(size: s * 0.34, hover: false),
                   ),
                 ),
             ],
@@ -383,16 +376,8 @@ class _IntroAnimationState extends State<IntroAnimation>
                   Transform.translate(
                     offset: Offset(bx, by - unit * 0.6),
                     child: Transform.rotate(
-                      angle: beeT < 1 ? 0.9 - beeT * 0.9 : 0,
-                      child: SizedBox(
-                        width: unit * 0.9,
-                        height: unit * 0.9,
-                        child: CustomPaint(
-                          painter: BeePainter(
-                            flap: (math.sin(t * math.pi * 60) + 1) / 2,
-                          ),
-                        ),
-                      ),
+                      angle: beeT < 1 ? -0.25 + beeT * 0.25 : 0,
+                      child: RealBee(size: unit * 2.0, hover: beeT >= 1),
                     ),
                   ),
                 Transform.translate(

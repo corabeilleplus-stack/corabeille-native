@@ -3,7 +3,7 @@ description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linu
 publish_to: 'none'
 
 # version: nom visible + numéro de construction (Android versionCode, iOS build).
-version: 0.50.0+1
+version: 0.51.0+1
 
 environment:
   sdk: ^3.10.0
@@ -54,6 +54,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/media/
+    - assets/bee/
     - assets/brand/logo.png
     - assets/brand/tray.ico
   fonts:

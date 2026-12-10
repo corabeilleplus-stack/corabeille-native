@@ -680,3 +680,12 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   FadeForwards (Android, Windows, Linux) et Cupertino (iPhone, Mac) — dépendance cupertino_ui.
 - Abeilles photoréalistes : aucun film ni photo d'abeille réelle dans le projet ; à fournir par
   le propriétaire (son rucher) ou sous licence, puis à intégrer comme les films.
+
+## Lot 48 — 0.51.0 (10/12/2026) : abeille 3D photoréaliste (vraies ombres, vraies ailes)
+
+- Demande : « une abeille totalement en 3D photoréaliste avec de vraies ombres et de vraies ailes ».
+- Modèle original construit dans Blender (Cycles), script reproductible `tool/abeille3d/bee.py` : poils (particules), bandes de l'abdomen, yeux brillants, antennes, pattes articulées avec pelote de pollen, ailes translucides irisées à nervures qui battent, ombre portée réelle (sol « attrape-ombre »), fond transparent.
+- Rendus : `assets/bee/abeille_vol.webp` (boucle animée 12 images, battement d'ailes avec flou de mouvement) et `assets/bee/abeille.png` (au repos, 512 px).
+- `lib/ui/real_bee.dart` (`RealBee`) : vol avec léger flottement ; image fixe si mouvement réduit ou en test.
+- Remplace l'abeille dessinée partout : `LiveBee` (bienvenue, assistante, bulle), `BeeMark` (bulles, alertes, affichage), orbite de `HoneyCell` et abeille de l'animation d'ouverture. Le logo n'est pas touché.
+- Pour refaire le rendu : `python bee.py <sortie> <largeur> <échantillons> <images> fly|still` avec bpy 5.x, puis ffmpeg `libwebp_anim` (voir l'en-tête du script).

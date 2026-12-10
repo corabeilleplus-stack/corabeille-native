@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'real_bee.dart';
 
 /// Dessin d'une abeille vue de dessus, tête vers le haut. [flap] de 0 à 1 ouvre les ailes.
 class BeePainter extends CustomPainter {
@@ -99,7 +100,7 @@ class BeeMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: CustomPaint(painter: BeePainter()),
+    child: Image.asset(kBeeResting, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
   );
 }
 
@@ -213,12 +214,10 @@ class _LiveBeeState extends State<LiveBee> with SingleTickerProviderStateMixin {
                 child: Center(
                   child: Transform.translate(
                     offset: Offset(dx, dy),
-                    child: Transform.rotate(
-                      angle: heading + math.pi / 2,
-                      child: SizedBox.square(
-                        dimension: widget.size * 0.52,
-                        child: CustomPaint(painter: BeePainter(flap: flap)),
-                      ),
+                    // Abeille 3D : regarde dans le sens du vol (retournée quand elle repart).
+                    child: Transform.flip(
+                      flipX: math.cos(a) < 0 && heading.isFinite && flap >= 0,
+                      child: RealBee(size: widget.size * 0.72, hover: false),
                     ),
                   ),
                 ),
