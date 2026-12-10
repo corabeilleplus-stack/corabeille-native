@@ -11,6 +11,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'chat_thread.dart';
 import '../ui/dashboard.dart';
 import '../ui/profile_header.dart';
 import 'complete_account_screen.dart';
@@ -453,6 +454,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (k, kind) in const [('order', ChatKind.orderMember), ('delivery', ChatKind.deliveryMember)])
+                    OutlinedButton.icon(
+                      key: Key('my-order-chat-$k'),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => ChatThreadScreen(kind: kind, id: widget.id, label: widget.summary?.number),
+                      )),
+                      icon: Icon(k == 'order' ? Icons.forum_outlined : Icons.delivery_dining_outlined),
+                      label: Text(s.t('ch_$k')),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Text(s.t('items'), style: t.titleMedium),
               for (final l in d.lines)
                 ListTile(

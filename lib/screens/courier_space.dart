@@ -23,6 +23,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/media_upload.dart';
+import 'chat_thread.dart';
 import '../core/ids.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
@@ -490,6 +491,14 @@ class _JobsTabState extends State<_JobsTab> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                OutlinedButton.icon(
+                  key: Key('c-chat-${j['id']}'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => ChatThreadScreen(kind: ChatKind.deliveryCourier, id: '${j['id']}', label: '${j['order_number'] ?? ''}'),
+                  )),
+                  icon: const Icon(Icons.chat_outlined),
+                  label: Text(s.t('ch_customer')),
+                ),
                 if (lat != null && lng != null)
                   OutlinedButton.icon(
                     onPressed: () => _open(

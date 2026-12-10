@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'chat_thread.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
@@ -366,6 +367,22 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
                 ),
                 if (o['stage_late'] == true) _Badge(s.t('orderLate'), warn: true),
                 if (o['units_ready'] == false) _Badge(s.t('unitsToScan'), warn: true),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (k, kind) in const [('order', ChatKind.orderStaff), ('delivery', ChatKind.deliveryStaff)])
+                  OutlinedButton.icon(
+                    key: Key('order-chat-$k'),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ChatThreadScreen(kind: kind, id: '${o['id']}', label: '${o['order_number'] ?? ''}'),
+                    )),
+                    icon: Icon(k == 'order' ? Icons.forum_outlined : Icons.delivery_dining_outlined),
+                    label: Text(s.t('ch_$k')),
+                  ),
               ],
             ),
             const SizedBox(height: 16),
