@@ -15,9 +15,12 @@ import 'staff_studio.dart' show kStudioRoles;
 import 'staff_field.dart' show kFieldManagerRoles;
 import 'staff_crm.dart' show kCrmRoles;
 import 'staff_settings.dart' show kSettingsRoles;
+import 'staff_diagnostics.dart' show kDiagnosticRoles;
+import 'staff_articles.dart' show kArticleRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -235,9 +238,12 @@ String? todoRoute(String key, String role) => switch (key) {
   'low_stock' when kStockRoles.contains(role) => '/equipe/stock',
   'contacts_new' when kCrmRoles.contains(role) => '/equipe/clients',
   'formations_draft' when kFormationRoles.contains(role) => '/equipe/formations',
-  'task_requests' => '/equipe/taches',
-  'invitations_pending' || 'place_requests' || 'mandates_ending' when kSettingsRoles.contains(role) =>
-    '/equipe/reglages',
+  'diagnostics_new' when kDiagnosticRoles.contains(role) => '/equipe/diagnostics',
+  'blog_drafts' when kArticleRoles.contains(role) => '/equipe/articles',
+  'task_requests' when role == 'admin' => '/equipe/comptes?onglet=taches',
+  'invitations_pending' when role == 'admin' => '/equipe/comptes?onglet=invitations',
+  'mandates_ending' when role == 'admin' => '/equipe/comptes?onglet=mandats',
+  'place_requests' when role == 'admin' => '/equipe/comptes?onglet=lieux',
   _ => null,
 };
 
@@ -260,16 +266,20 @@ final _kGroups = [
     _Module('preparation', kPreparationRoles, Icons.inventory_2_outlined, 'prep_title', '/equipe/preparation', ['orders_to_prepare']),
     _Module('stock', kStockRoles, Icons.inventory, 'stk_title', '/equipe/stock', ['low_stock']),
     _Module('crm', kCrmRoles, Icons.contacts, 'crm_title', '/equipe/clients', ['contacts_new']),
+    _Module('articles', kArticleRoles, Icons.article_outlined, 'ar_title', '/equipe/articles', ['blog_drafts']),
   ]),
   ('grp_operations', [
     _Module('entry', kEntryRoles, Icons.confirmation_number, 'ent_title', '/equipe/entrees', []),
     _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
+    _Module('diagnostics', kDiagnosticRoles, Icons.biotech_outlined, 'dg_title', '/equipe/diagnostics', ['diagnostics_new']),
   ]),
   ('grp_admin', [
     _Module('finance', kFinanceRoles, Icons.account_balance, 'fin_title', '/equipe/finances', []),
     _Module('formations', kFormationRoles, Icons.school, 'frm_title', '/equipe/formations', ['formations_draft']),
-    _Module('settings', kSettingsRoles, Icons.settings, 'set_title', '/equipe/reglages', ['invitations_pending', 'place_requests', 'mandates_ending']),
+    _Module('accounts', {'admin'}, Icons.manage_accounts_outlined, 'ta_title', '/equipe/comptes',
+        ['invitations_pending', 'place_requests', 'mandates_ending', 'task_requests']),
+    _Module('settings', kSettingsRoles, Icons.settings, 'set_title', '/equipe/reglages', []),
   ]),
 ];
 
@@ -369,14 +379,9 @@ class _StaffBody extends StatelessWidget {
                   icon: _kTodoIcons['${x['key']}'] ?? Icons.label_important_outline,
                   title: s.t('todo_${x['key']}'),
                   trailing: CountBadge(_int(x['count']) ?? 0),
-                  onTap: () {
-                    final r = todoRoute('${x['key']}', role);
-                    if (r != null) {
-                      context.push(r);
-                    } else if (role == 'admin') {
-                      openOnSite('${x['path'] ?? '/admin'}');
-                    }
-                  },
+                  onTap: todoRoute('${x['key']}', role) == null
+                      ? null
+                      : () => context.push(todoRoute('${x['key']}', role)!),
                 ),
             ],
           );
@@ -421,15 +426,6 @@ class _StaffBody extends StatelessWidget {
       todoCard,
       SectionTitle(s.t('staffTasks')),
       tasksCard,
-      if (role == 'admin') ...[
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          key: const Key('open-backoffice'),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(s.t('openBackOffice')),
-          onPressed: () => openOnSite('/admin'),
-        ),
-      ],
     ];
 
     return LayoutBuilder(
@@ -470,31 +466,163 @@ class _StaffBody extends StatelessWidget {
   }
 }
 
-/// Équipe bloquée par la sécurité de son rôle (connexion sécurisée ou lieu de travail) :
-/// la vérification se fait sur le site, comme pour le navigateur.
-class _SecurityBlock extends StatelessWidget {
+/// Équipe bloquée par la sécurité de son rôle (10/12/2026 : vérification dans l'application).
+/// Lieu de travail : position du téléphone (staffPlaceCheck), demande d'autorisation à
+/// l'administration (staffPlaceRequest) ou code de secours (staffPlaceRecovery). Le serveur
+/// décide ; l'application relit l'état (staffSecStatus) puis rouvre l'espace.
+class _SecurityBlock extends StatefulWidget {
   const _SecurityBlock({required this.onRetry});
   final VoidCallback onRetry;
   @override
+  State<_SecurityBlock> createState() => _SecurityBlockState();
+}
+
+class _SecurityBlockState extends State<_SecurityBlock> {
+  Map<String, dynamic>? _st;
+  String? _msg;
+  bool _busy = false;
+  final _code = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_st == null) unawaited(_status());
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _status() async {
+    try {
+      final r = _map(await AppScope.of(context).api.fn('staffSecStatus'));
+      if (!mounted) return;
+      setState(() => _st = r);
+      if (r['blocked'] == false) widget.onRetry();
+    } catch (_) {
+      if (mounted) setState(() => _st = const {});
+    }
+  }
+
+  Future<void> _run(Future<String?> Function() f) async {
+    setState(() {
+      _busy = true;
+      _msg = null;
+    });
+    try {
+      final m = await f();
+      if (mounted) setState(() => _msg = m);
+      await _status();
+    } catch (e) {
+      if (mounted) setState(() => _msg = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<String?> _checkPlace() async {
+    final s = S.of(context);
+    final api = AppScope.of(context).api;
+    if (!await Geolocator.isLocationServiceEnabled()) return s.t('sec_gpsOff');
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return s.t('sec_gpsDenied');
+    final pos = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 30)),
+    );
+    final r = _map(await api.fn('staffPlaceCheck', {
+      'lat': pos.latitude,
+      'lng': pos.longitude,
+      'accuracy': pos.accuracy.clamp(0, 100000).toDouble(),
+    }));
+    if (r['ok'] == true) return s.t('sec_placeOk', {'place': '${r['place'] ?? ''}'});
+    return s.t('sec_place_${r['reason'] ?? 'outside'}');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    final st = _st ?? const {};
+    final needPlace = st['require_place'] == true && st['place_ok'] != true;
+    final needSecure = st['require_secure'] == true && st['enrolled'] != true;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         key: const Key('staff-security'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Icon(Icons.verified_user, size: 48, color: Brand.gold),
           const SizedBox(height: 12),
-          Text(s.t('staffSecurityTitle'), style: Theme.of(context).textTheme.titleMedium),
+          Text(s.t('staffSecurityTitle'), style: t.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text(s.t('staffSecurityText'), textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('staffSecurityGo')),
-            onPressed: () => openOnSite('/admin'),
-          ),
-          TextButton(onPressed: onRetry, child: Text(s.t('retry'))),
+          Text(s.t('sec_intro'), textAlign: TextAlign.center),
+          if (_st == null)
+            const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          if (needPlace) ...[
+            SectionTitle(s.t('sec_placeTitle')),
+            Text(s.t('sec_placeHelp'), style: t.bodySmall),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const Key('sec-place-check'),
+              onPressed: _busy ? null : () => _run(_checkPlace),
+              icon: const Icon(Icons.my_location),
+              label: Text(s.t('sec_placeCheck')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('sec-place-request'),
+              onPressed: _busy || st['request_pending'] == true
+                  ? null
+                  : () => _run(() async {
+                      await AppScope.of(context).api.fn('staffPlaceRequest');
+                      return s.t('sec_requested');
+                    }),
+              icon: const Icon(Icons.send_outlined),
+              label: Text(st['request_pending'] == true ? s.t('sec_requestPending') : s.t('sec_request')),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('sec-code'),
+                    controller: _code,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(labelText: s.t('sec_code'), hintText: 'ABCD-EFGH'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  key: const Key('sec-code-go'),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(() async {
+                          await AppScope.of(context).api.fn('staffPlaceRecovery', {'code': _code.text.trim()});
+                          return s.t('sec_codeOk');
+                        }),
+                  child: Text(s.t('confirm')),
+                ),
+              ],
+            ),
+          ],
+          if (needSecure) ...[
+            SectionTitle(s.t('sec_secureTitle')),
+            Text(
+              st['due_at'] == null
+                  ? s.t('sec_secureHelp')
+                  : s.t('sec_secureDue', {'date': dateTime(context, DateTime.tryParse('${st['due_at']}'), time: false)}),
+              style: t.bodySmall,
+            ),
+          ],
+          if (_msg != null) ...[
+            const SizedBox(height: 12),
+            Text(_msg!, key: const Key('sec-msg'), textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: goldText(context))),
+          ],
+          const SizedBox(height: 12),
+          TextButton(onPressed: widget.onRetry, child: Text(s.t('retry'))),
         ],
       ),
     );

@@ -30,7 +30,11 @@ void main() {
     expect(appRouteForNotification({'kind': 'x', 'url': '/membre/commandes'}), '/commandes');
     expect(appRouteForNotification({'kind': 'x', 'url': null}), isNull);
     expect(appRouteForNotification({'kind': 'x', 'url': '/attestation/AB'}), isNull);
-    expect(routeForServerUrl('/admin/finances'), '/equipe');
+    expect(routeForServerUrl('/admin/finances'), '/equipe/finances');
+    expect(routeForServerUrl('/admin/diagnostics'), '/equipe/diagnostics');
+    expect(routeForServerUrl('/admin/reglages?s=comptes&onglet=taches'), '/equipe/comptes?onglet=taches');
+    expect(routeForServerUrl('/admin/reglages?s=securite'), '/equipe/comptes?onglet=lieux');
+    expect(routeForServerUrl('/admin/inconnu'), '/equipe');
     expect(routeForServerUrl('/notifications'), '/notifications');
   });
 

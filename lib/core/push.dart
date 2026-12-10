@@ -58,6 +58,32 @@ String routeForServerUrl(String? url) {
         ? '/equipe/commandes'
         : Uri(path: '/equipe/commandes', queryParameters: {'q': q}).toString();
   }
+  // Pages d'administration qui ont leur écran natif (notifications ouvertes dans l'application).
+  final q = full?.queryParameters ?? Uri.tryParse(url)?.queryParameters ?? const {};
+  const native = {
+    '/admin/preparation': '/equipe/preparation',
+    '/admin/boutique': '/equipe/stock',
+    '/admin/stock': '/equipe/stock',
+    '/admin/diagnostics': '/equipe/diagnostics',
+    '/admin/blog': '/equipe/articles',
+    '/admin/crm': '/equipe/clients',
+    '/admin/formations': '/equipe/formations',
+    '/admin/finances': '/equipe/finances',
+    '/admin/terrain': '/equipe/terrain',
+    '/admin/directs': '/equipe/studio',
+    '/admin/entrees': '/equipe/entrees',
+    '/admin/mes-taches': '/equipe/taches',
+  };
+  for (final e in native.entries) {
+    if (path == e.key || path.startsWith('${e.key}/')) return e.value;
+  }
+  if (path.startsWith('/admin/reglages')) {
+    if (q['s'] == 'comptes') {
+      return q['onglet'] == 'taches' ? '/equipe/comptes?onglet=taches' : '/equipe/comptes';
+    }
+    if (q['s'] == 'securite') return '/equipe/comptes?onglet=lieux';
+    return '/equipe/reglages';
+  }
   if (path.startsWith('/admin')) return '/equipe';
   if (path.startsWith('/terrain')) return '/terrain';
   if (path.startsWith('/producteur')) return '/producteur';

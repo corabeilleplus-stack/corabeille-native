@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -286,6 +287,18 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
           )
         else
           FieldTrackingCard(key: const Key('field-tracking'), home: d),
+        const SizedBox(height: 12),
+        // Diagnostics des ruchers, dans l'application (demandes libres et les siennes).
+        Card(
+          child: ListTile(
+            key: const Key('field-diagnostics'),
+            leading: Icon(Icons.biotech_outlined, color: goldText(context)),
+            title: Text(s.t('dg_title')),
+            subtitle: Text(s.t('dg_fieldHint')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/equipe/diagnostics'),
+          ),
+        ),
         const SizedBox(height: 16),
         Text(s.t('fieldMissions'), style: t.titleMedium),
         if (open.isEmpty) Text(s.t('fs_noMissions'), style: t.bodySmall),

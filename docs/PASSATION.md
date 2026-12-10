@@ -699,3 +699,13 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Réglages des notifications : carte « Ce téléphone » (autorisation, batterie, son, essai), puis « Quoi recevoir ? » en 5 petites cartes de familles avec cases à cocher (Commerce, Terrain et matériel, Formations et diffusion, Communication, Compte et application). Mêmes familles et mêmes fonctions du serveur.
 - Affichage et accessibilité : 7 rubriques (Apparence, Texte, Couleurs et mouvement, Toucher et repères, Langue, Données mobiles, Appareil). Téléphone : barre de rubriques en haut et liste compacte ; tablette : cartes sur deux colonnes ; ordinateur : menu permanent à gauche et rubrique à droite. `/affichage?section=appearance|language…` ouvre directement une rubrique.
 - Pages larges sur ordinateur (1280 au lieu de 920) : accueils d'espace, réglages, notifications, affichage (`_kWideRoutes` dans main.dart).
+
+## Lot 50 — 0.53.0 (10/12/2026) : toutes les rubriques « À faire » natives
+
+- Demande : « tout ses rubriques redirigent encore vers le site […] la règle est que tout doit être natif ».
+- `todoRoute` couvre les 11 rubriques de `dashboardTodo` ; plus aucun renvoi vers le site depuis « À faire » (une rubrique sans écran reste simplement non cliquable). Bouton « Ouvrir le back-office complet sur le site » retiré.
+- Nouveaux écrans : `staff_diagnostics.dart` (`/equipe/diagnostics`, portées, prendre/libérer ou confier, statut, rapport et recommandations, photos signées ; « Rapport envoyé » demande la confirmation d'identité), `staff_articles.dart` (`/equipe/articles`, brouillons/publiés, éditeur, publication, suppression confirmée ; fonction serveur ajoutée `blogPostsList`), `staff_accounts.dart` (`/equipe/comptes?onglet=invitations|mandats|taches|lieux` : inviter avec lien à copier/partager, annuler, prolonger un mandat, accepter/refuser une demande de tâche, accepter/refuser une demande de lieu ; chaque décision avec confirmation d'identité).
+- Accueil : tuiles Articles (Commerce), Diagnostics (Opérations), Comptes de l'équipe (Administration). Espace technicien terrain : carte Diagnostics.
+- Équipe bloquée par la sécurité : vérification du lieu dans l'application (position GPS → `staffPlaceCheck`, demande `staffPlaceRequest`, code de secours `staffPlaceRecovery`). Reste hors application : l'activation de la connexion sécurisée par clé d'accès (WebAuthn), à faire dans un prochain lot.
+- Notifications : les liens `/admin/...` ouvrent l'écran natif correspondant (`routeForServerUrl`).
+- Reste à rendre natif (liens administrateur) : traçabilité (stock), studio /admin/directs, formations, préparation, réglages sensibles, scanner (liens inconnus), directs publics, appel vidéo sur ordinateur.

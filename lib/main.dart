@@ -23,6 +23,9 @@ import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
+import 'screens/staff_accounts.dart';
+import 'screens/staff_articles.dart';
+import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
 import 'screens/cart_screen.dart';
@@ -484,6 +487,19 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/guide', builder: (_, _) => const GuideScreen()),
     GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
     GoRoute(path: '/equipe/taches', builder: (_, _) => const MyTasksScreen()),
+    GoRoute(path: '/equipe/diagnostics', builder: (_, _) => const DiagnosticsScreen()),
+    GoRoute(path: '/equipe/articles', builder: (_, _) => const ArticlesScreen()),
+    GoRoute(
+      path: '/equipe/comptes',
+      builder: (_, st) => TeamAccountsScreen(tab: st.uri.queryParameters['onglet']),
+    ),
+    GoRoute(
+      path: '/equipe/diagnostics/:id',
+      builder: (_, st) => DiagnosticDetailScreen(
+        id: st.pathParameters['id']!,
+        initial: st.extra is Map ? Map<String, dynamic>.from(st.extra! as Map) : null,
+      ),
+    ),
     GoRoute(path: '/equipe/reglages', builder: (_, _) => const SettingsCenterScreen()),
     GoRoute(
       path: '/equipe/reglages/:key',
