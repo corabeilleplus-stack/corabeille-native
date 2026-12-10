@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../api.dart';
 import 'auth.dart';
+import 'live_sync.dart';
 
 class NotificationCount extends ChangeNotifier with WidgetsBindingObserver {
   NotificationCount._();
@@ -27,6 +28,10 @@ class NotificationCount extends ChangeNotifier with WidgetsBindingObserver {
     auth.addListener(_onAuth);
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
+    // Lue, supprimée ou reçue sur un autre appareil : compteur à jour tout de suite.
+    LiveSync.instance.signals.listen((scope) {
+      if (scope == 'notifications' || scope == 'reconnected') unawaited(refresh());
+    });
     unawaited(refresh());
   }
 

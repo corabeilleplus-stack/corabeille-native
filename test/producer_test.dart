@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart'
-    show GlobalMaterialLocalizations, MaterialApp;
+    show TabBar, GlobalMaterialLocalizations, MaterialApp;
 
 import 'fakes.dart';
 
@@ -146,7 +146,7 @@ void main() {
   ) async {
     final calls = await _show(tester, const ProducerSpace(poll: false));
     expect(find.text('Relevés à payer'), findsOneWidget);
-    await tester.tap(find.text('Produits'));
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Produits')));
     await tester.pumpAndSettle();
     expect(find.textContaining('vous recevez'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('pr-qty-p1')), '9');
@@ -169,7 +169,7 @@ void main() {
     tester,
   ) async {
     final calls = await _show(tester, const ProducerSpace(poll: false));
-    await tester.tap(find.text('Retraits'));
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Retraits')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pr-ready-$_pk')));
     await tester.pumpAndSettle();
@@ -189,7 +189,7 @@ void main() {
 
   testWidgets('messages : écrire à l\'équipe', (tester) async {
     final calls = await _show(tester, const ProducerSpace(poll: false));
-    await tester.tap(find.text('Messages'));
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Messages')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('pr-msg-input')),

@@ -10,8 +10,10 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import '../ui/profile_header.dart';
 import 'complete_account_screen.dart';
 import 'login_screen.dart';
+import '../core/live_sync.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key});
@@ -38,7 +40,9 @@ class _Account extends StatefulWidget {
   State<_Account> createState() => _AccountState();
 }
 
-class _AccountState extends State<_Account> {
+class _AccountState extends State<_Account>
+    with SyncRefresh {
+  bool _syncStarted = false;
   Future<Me>? _future;
   bool? _bioAvailable;
   bool _bio = false;
@@ -46,6 +50,10 @@ class _AccountState extends State<_Account> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => setState(() => _future = AppScope.of(context).api.me()), scopes: {'profile', 'roles', 'account'});
+    }
     if (_future == null) {
       final scope = AppScope.of(context);
       _future = scope.api.me();
@@ -93,7 +101,6 @@ class _AccountState extends State<_Account> {
             ],
           );
         }
-        final t = Theme.of(context).textTheme;
         // Organisation (propriétaire, 10/12/2026) : une carte profil, puis trois listes groupées
         // compactes : Compte, Préférences, Assistance. Sur grand écran, deux colonnes.
         const spaceRoutes = {
@@ -102,48 +109,9 @@ class _AccountState extends State<_Account> {
           'producteur': '/producteur',
           'terrain': '/terrain',
         };
-        final initials = (me.fullName ?? '')
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((w) => w.isNotEmpty)
-            .take(2)
-            .map((w) => w.characters.first.toUpperCase())
-            .join();
-        final profile = Card(
-          key: const Key('me-profile'),
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Brand.gold,
-                  foregroundColor: Brand.black,
-                  child: initials.isEmpty
-                      ? const Icon(Icons.person)
-                      : Text(initials, style: t.titleMedium?.copyWith(color: Brand.black, fontWeight: FontWeight.w700)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        (me.fullName ?? '').trim().isEmpty ? s.t('me') : me.fullName!.trim(),
-                        style: t.titleLarge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(s.t('role_${me.role}'), style: t.bodyMedium?.copyWith(color: goldText(context))),
-                      if (me.phone != null) Text(me.phone!, style: t.bodySmall),
-                      if (me.email != null) Text(me.email!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        final profile = ProfileHeader(
+          me: me,
+          onChanged: () => setState(() => _future = scope.api.me()),
         );
         final account = ListGroup(
           title: s.t('me_grpAccount'),
@@ -295,12 +263,18 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> {
+class _OrdersScreenState extends State<OrdersScreen>
+    with SyncRefresh {
+  bool _syncStarted = false;
   Future<(List<OrderSummary>, bool)>? _future;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => setState(() => _future = AppScope.of(context).api.orders()), scopes: {'orders'});
+    }
     _future ??= AppScope.of(context).api.orders();
   }
 

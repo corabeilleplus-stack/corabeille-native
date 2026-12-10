@@ -151,7 +151,16 @@ ThemeData buildTheme(
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(minimumSize: Size(target, target)),
     ),
-    listTileTheme: ListTileThemeData(minTileHeight: bigTargets ? 64 : null),
+    // Lignes de liste plus serrées (10/12/2026 : « afficher 2 à 3 fois plus d'informations sans
+    // nuire à la lisibilité ») : marges verticales réduites, sous-titre en petit texte secondaire.
+    // Les grandes zones de toucher (réglage d'accessibilité) restent prioritaires.
+    listTileTheme: ListTileThemeData(
+      minTileHeight: bigTargets ? 64 : null,
+      minVerticalPadding: bigTargets ? 12 : 6,
+      horizontalTitleGap: 12,
+      minLeadingWidth: 28,
+      subtitleTextStyle: spaced.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+    ),
     textTheme: spaced.copyWith(
       displaySmall: heading.displaySmall?.copyWith(fontWeight: FontWeight.w700),
       headlineMedium: heading.headlineMedium?.copyWith(

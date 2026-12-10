@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
 
 /// Filtres de la liste (ORDER_FILTERS du site).
 const kOrderFilters = [
@@ -37,7 +38,9 @@ class StaffOrdersScreen extends StatefulWidget {
   State<StaffOrdersScreen> createState() => _StaffOrdersScreenState();
 }
 
-class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
+class _StaffOrdersScreenState extends State<StaffOrdersScreen>
+    with SyncRefresh {
+  bool _syncStarted = false;
   String _filter = 'all';
   late String _q = widget.query ?? '';
   late final _search = TextEditingController(text: widget.query ?? '');
@@ -54,6 +57,10 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => _load(reset: true), scopes: {'orders'});
+    }
     if (_generation == 0) unawaited(_load(reset: true));
   }
 

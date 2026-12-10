@@ -5,7 +5,6 @@
 // Tout passe par les mêmes fonctions du serveur que le site (pont) ; le serveur décide toujours.
 import 'notifications_screen.dart' show NotificationBell;
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -20,17 +19,11 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/ids.dart';
+import '../ui/dashboard.dart';
 import 'guide_screen.dart' show HelpButton;
 
 
-String _uuid() {
-  final r = Random.secure();
-  final b = List<int>.generate(16, (_) => r.nextInt(256));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
-  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
-}
 
 class CourierSpace extends StatefulWidget {
   const CourierSpace({super.key});
@@ -92,7 +85,7 @@ class _CourierSpaceState extends State<CourierSpace> {
     final p = _tracker?.last ?? await CourierTracker.currentPosition();
     try {
       await api.fn('courierRaiseAlert', {
-        'client_id': _uuid(),
+        'client_id': newUuid(),
         'kind': kind,
         'lat': p?.latitude,
         'lng': p?.longitude,
@@ -116,6 +109,13 @@ class _CourierSpaceState extends State<CourierSpace> {
       const _EarningsTab(),
       const _ProfileTab(),
     ];
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final dests = [
+      (Icons.local_shipping_outlined, s.t('c_jobs')),
+      (Icons.chat_bubble_outline, s.t('c_messages')),
+      (Icons.account_balance_wallet_outlined, s.t('c_earnings')),
+      (Icons.person_outline, s.t('c_profile')),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('space_livreur')),
@@ -130,29 +130,33 @@ class _CourierSpaceState extends State<CourierSpace> {
           ),
         ],
       ),
-      body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.local_shipping_outlined),
-            label: s.t('c_jobs'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: s.t('c_messages'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            label: s.t('c_earnings'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            label: s.t('c_profile'),
-          ),
-        ],
-      ),
+      // Téléphone : onglets en bas ; tablette et ordinateur : rail permanent à gauche.
+      body: wide
+          ? Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _tab,
+                  onDestinationSelected: (i) => setState(() => _tab = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final (icon, label) in dests)
+                      NavigationRailDestination(icon: Icon(icon), label: Text(label)),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: IndexedStack(index: _tab, children: pages)),
+              ],
+            )
+          : IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: [
+                for (final (icon, label) in dests) NavigationDestination(icon: Icon(icon), label: label),
+              ],
+            ),
     );
   }
 }
@@ -368,6 +372,11 @@ class _JobsTabState extends State<_JobsTab> {
               ),
             ),
           SwitchListTile(
+            key: const Key('c-online'),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: online ? Brand.gold : Theme.of(context).colorScheme.outlineVariant),
+            ),
             value: online,
             title: Text(
               online ? s.t('c_online') : s.t('c_offline'),
@@ -383,6 +392,13 @@ class _JobsTabState extends State<_JobsTab> {
               s.t('c_positionOld'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
+          const SizedBox(height: 8),
+          KpiGrid(
+            items: [
+              Kpi(id: 'c-active', label: s.t('c_active'), value: '${active.length}', icon: Icons.local_shipping_outlined, urgent: active.isNotEmpty),
+              Kpi(id: 'c-offers', label: s.t('c_offers'), value: online && canWork ? '${offers.length}' : '—', icon: Icons.near_me_outlined),
+            ],
+          ),
           if (active.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(s.t('c_active'), style: t.titleLarge),

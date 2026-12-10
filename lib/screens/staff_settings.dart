@@ -20,6 +20,8 @@ import 'settings_delivery.dart';
 import 'settings_management.dart';
 import 'settings_more.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
+import '../ui/dashboard.dart';
 import 'staff_accounts.dart' show TeamAccountsScreen;
 
 
@@ -155,6 +157,9 @@ class _SettingsCenterScreenState extends State<SettingsCenterScreen> {
   bool _started = false;
   final _q = TextEditingController();
 
+  /// Ordinateur : rubrique ouverte à droite de la liste (pas de nouvelle page).
+  String? _selected;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -179,8 +184,13 @@ class _SettingsCenterScreenState extends State<SettingsCenterScreen> {
     }
   }
 
-  void _openCat(SettingsCategory c) =>
+  void _openCat(SettingsCategory c, {bool wide = false}) {
+    if (wide) {
+      setState(() => _selected = c.key);
+    } else {
       context.push('/equipe/reglages/${c.key}');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -195,74 +205,63 @@ class _SettingsCenterScreenState extends State<SettingsCenterScreen> {
             s.t('set_${c.key}_d').toLowerCase().contains(q))
           c,
     ];
-    Widget block(List<SettingsCategory> items, String? title) => items.isEmpty
+    // Listes groupées compactes (10/12/2026) ; sur ordinateur, menu à gauche et rubrique à droite.
+    Widget block(List<SettingsCategory> items, String? title, bool wide) => items.isEmpty
         ? const SizedBox.shrink()
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        : ListGroup(
+            title: title,
             children: [
-              if (title != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.labelLarge,
+              for (final c in items)
+                Material(
+                  color: wide && _selected == c.key ? Brand.gold.withValues(alpha: 0.14) : Colors.transparent,
+                  child: CompactTile(
+                    key: Key('set-cat-${c.key}'),
+                    icon: c.icon,
+                    title: s.t('set_${c.key}'),
+                    subtitle: wide ? null : s.t('set_${c.key}_d'),
+                    onTap: () => _openCat(c, wide: wide),
                   ),
                 ),
-              Card(
-                child: Column(
-                  children: [
-                    for (final c in items)
-                      ListTile(
-                        key: Key('set-cat-${c.key}'),
-                        leading: Icon(c.icon, color: Brand.gold),
-                        title: Text(s.t('set_${c.key}')),
-                        subtitle: Text(
-                          s.t('set_${c.key}_d'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _openCat(c),
-                      ),
-                  ],
-                ),
-              ),
             ],
           );
+    Widget menu(bool wide) => ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        Text(s.t('set_intro'), style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _q,
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.t('set_search')),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (all.isEmpty) EmptyState(s.t('set_none'), icon: Icons.settings_outlined),
+        block([for (final c in list) if (!c.platform) c], list.any((c) => c.platform) ? s.t('set_work') : null, wide),
+        block([for (final c in list) if (c.platform) c], s.t('set_platform'), wide),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(title: Text(s.t('set_title'))),
       body: _error != null
           ? Center(child: ErrorState(_error!, onRetry: _load))
           : role == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                Text(
-                  s.t('set_intro'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _q,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: s.t('set_search'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (all.isEmpty)
-                  EmptyState(s.t('set_none'), icon: Icons.settings_outlined),
-                block([
-                  for (final c in list)
-                    if (!c.platform) c,
-                ], list.any((c) => c.platform) ? s.t('set_work') : null),
-                block([
-                  for (final c in list)
-                    if (c.platform) c,
-                ], s.t('set_platform')),
-              ],
+          : LayoutBuilder(
+              builder: (context, c) {
+                if (c.maxWidth < 1000) return menu(false);
+                final sel = _selected ?? (all.isEmpty ? null : all.first.key);
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 340, child: menu(true)),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: sel == null
+                          ? const SizedBox.shrink()
+                          : SettingsSectionScreen(key: ValueKey(sel), sectionKey: sel, embedded: true),
+                    ),
+                  ],
+                );
+              },
             ),
     );
   }
@@ -275,9 +274,13 @@ class SettingsSectionScreen extends StatelessWidget {
     super.key,
     required this.sectionKey,
     this.poll = true,
+    this.embedded = false,
   });
   final String sectionKey;
   final bool poll;
+
+  /// Affichée à droite de la liste (ordinateur) : pas de bouton retour.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -311,7 +314,7 @@ class SettingsSectionScreen extends StatelessWidget {
       _ => EmptyState(s.t('set_none'), icon: Icons.settings),
     };
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('set_$sectionKey'))),
+      appBar: AppBar(title: Text(s.t('set_$sectionKey')), automaticallyImplyLeading: !embedded),
       body: body,
     );
   }
@@ -320,6 +323,8 @@ class SettingsSectionScreen extends StatelessWidget {
 /// Relecture régulière (20 s) et au retour dans l'application, sauf pendant une saisie.
 mixin LiveReload<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
   Timer? _liveTimer;
+  Timer? _signalDebounce;
+  StreamSubscription<String>? _signalSub;
   bool get dirty;
   bool get pollEnabled;
   Future<void> reload();
@@ -327,6 +332,13 @@ mixin LiveReload<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
   void startLive() {
     WidgetsBinding.instance.addObserver(this);
     unawaited(reload());
+    // Changement fait ailleurs (autre appareil, site) : relu tout de suite, hors saisie.
+    _signalSub = LiveSync.instance.signals.listen((_) {
+      _signalDebounce?.cancel();
+      _signalDebounce = Timer(const Duration(milliseconds: 600), () {
+        if (mounted && !dirty) unawaited(reload());
+      });
+    });
     if (pollEnabled) {
       _liveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
         if (!dirty) unawaited(reload());
@@ -336,6 +348,8 @@ mixin LiveReload<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
 
   void stopLive() {
     _liveTimer?.cancel();
+    _signalDebounce?.cancel();
+    unawaited(_signalSub?.cancel());
     WidgetsBinding.instance.removeObserver(this);
   }
 

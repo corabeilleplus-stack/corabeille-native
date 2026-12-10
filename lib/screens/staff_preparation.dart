@@ -15,6 +15,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -25,7 +26,9 @@ class PreparationListScreen extends StatefulWidget {
   State<PreparationListScreen> createState() => _PreparationListScreenState();
 }
 
-class _PreparationListScreenState extends State<PreparationListScreen> {
+class _PreparationListScreenState extends State<PreparationListScreen>
+    with SyncRefresh {
+  bool _syncStarted = false;
   List<Map<String, dynamic>>? _orders;
   Object? _error;
   bool _started = false;
@@ -33,6 +36,10 @@ class _PreparationListScreenState extends State<PreparationListScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => _load(), scopes: {'orders'});
+    }
     if (!_started) {
       _started = true;
       unawaited(_load());

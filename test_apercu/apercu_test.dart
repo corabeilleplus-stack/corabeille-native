@@ -156,6 +156,8 @@ void main() {
   testWidgets('accessibilité ordinateur', (t) => _shot(t, const DisplayScreen(), 'accessibilite-ordinateur', size: const Size(1440, 900), frame: 1280));
   testWidgets('notifications téléphone', (t) => _shot(t, NotificationsSettingsScreen(permission: ({bool ask = false}) async => PermissionStatus.granted), 'notifications-telephone', size: const Size(412, 1300)));
   testWidgets('notifications ordinateur', (t) => _shot(t, NotificationsSettingsScreen(permission: ({bool ask = false}) async => PermissionStatus.granted), 'notifications-ordinateur', size: const Size(1440, 900), frame: 1280));
+  testWidgets('réglages ordinateur', (t) => _shot(t, const SettingsCenterScreen(), 'reglages-ordinateur', size: const Size(1440, 900), frame: 1280));
+  testWidgets('terrain ordinateur', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-ordinateur', size: const Size(1440, 1000), frame: 1280));
   testWidgets('terrain téléphone', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-telephone'));
   testWidgets('terrain sombre', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-sombre', b: Brightness.dark));
   testWidgets('producteur produits tablette', (t) async {

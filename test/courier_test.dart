@@ -100,6 +100,8 @@ void main() {
       );
       final sw = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
       expect(sw.onChanged, isNull);
+      await tester.ensureVisible(find.text('Livré'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Livré'));
       await tester.pumpAndSettle();
       await tester.enterText(

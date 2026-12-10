@@ -7,7 +7,6 @@
 // n'est comptée qu'une fois par le serveur. Relecture toutes les 30 s et au retour.
 // Les photos de mission arrivent dans une prochaine version.
 import 'dart:async';
-import 'dart:math';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +18,8 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/ids.dart';
+import '../ui/dashboard.dart';
 import 'call_screen.dart' show TeamCallButton;
 import 'notifications_screen.dart' show NotificationBell;
 import 'field_tracking.dart' show FieldTrackingCard;
@@ -36,14 +37,6 @@ const kFieldAlertKinds = [
 ];
 
 
-String newClientId() {
-  final r = Random.secure();
-  final b = List<int>.generate(16, (_) => r.nextInt(256));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
-  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
-}
 
 class FieldSpace extends StatefulWidget {
   const FieldSpace({super.key, this.poll = true, this.locate = true});
@@ -143,7 +136,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
       if (v.$2.isNotEmpty) 'body': v.$2,
       'lat': pos?.latitude,
       'lng': pos?.longitude,
-      'client_id': newClientId(),
+      'client_id': newUuid(),
       'at': DateTime.now().toUtc().toIso8601String(),
     }, done: s.t('fs_alertSent'));
   }
@@ -163,7 +156,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
       'mission_id': m['id'],
       'action': action,
       if (report != null && report.isNotEmpty) 'report': report,
-      'client_id': newClientId(),
+      'client_id': newUuid(),
       'at': DateTime.now().toUtc().toIso8601String(),
     }, done: action == 'start' ? s.t('fs_started') : s.t('fs_ended'));
   }
@@ -173,7 +166,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     if (text.isEmpty) return;
     final ok = await _act('fieldSendMessage', {
       'body': text,
-      'client_id': newClientId(),
+      'client_id': newUuid(),
       'at': DateTime.now().toUtc().toIso8601String(),
     });
     if (ok) _msg.clear();
@@ -220,9 +213,18 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     final alerts = jsonList(d['alerts']);
     final messages = jsonList(d['messages']);
     final sos = '${d['sos_phone'] ?? ''}';
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    final openAlerts = alerts.where((a) => a['resolved_at'] == null).length;
+    // Mise en page (10/12/2026) : chiffres en petites cartes, puis blocs ; sur grand écran, les
+    // missions à gauche, alertes et messages à droite.
+    final kpis = KpiGrid(
+      items: [
+        Kpi(id: 'planned', label: s.t('fs_kPlanned'), value: '${open.where((m) => m['status'] == 'planned').length}', icon: Icons.event),
+        Kpi(id: 'running', label: s.t('fs_kRunning'), value: '${open.where((m) => m['status'] == 'in_progress').length}', icon: Icons.play_circle_outline, urgent: open.any((m) => m['status'] == 'in_progress')),
+        Kpi(id: 'alerts', label: s.t('fs_kAlerts'), value: '$openAlerts', icon: Icons.warning_amber_rounded, urgent: openAlerts > 0),
+        Kpi(id: 'done', label: s.t('fs_kDone'), value: '${past.length}', icon: Icons.check_circle_outline),
+      ],
+    );
+    final top = <Widget>[
         FilledButton.icon(
           key: const Key('fs-sos'),
           style: FilledButton.styleFrom(
@@ -247,6 +249,10 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             label: Text(s.t('fs_callTeam')),
           ),
         ],
+        const SizedBox(height: 12),
+        kpis,
+    ];
+    final follow = <Widget>[
         const SizedBox(height: 16),
         if (d['consented'] != true)
           Card(
@@ -295,8 +301,9 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             onTap: () => context.push('/equipe/diagnostics'),
           ),
         ),
-        const SizedBox(height: 16),
-        Text(s.t('fieldMissions'), style: t.titleMedium),
+    ];
+    final missionsBlock = <Widget>[
+        SectionTitle(s.t('fieldMissions')),
         if (open.isEmpty) Text(s.t('fs_noMissions'), style: t.bodySmall),
         for (final m in open)
           Card(
@@ -373,25 +380,22 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
               ),
             ),
           ),
-        if (past.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(s.t('fs_recent'), style: t.titleSmall),
-          for (final m in past.take(5))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: const Icon(Icons.check_circle_outline),
-              title: Text('${m['title'] ?? ''}'),
-              subtitle: Text(
-                s.has('fld_ms_${m['status']}')
-                    ? s.t('fld_ms_${m['status']}')
-                    : '${m['status']}',
-              ),
-            ),
-        ],
+        if (past.isNotEmpty)
+          ListGroup(
+            title: s.t('fs_recent'),
+            children: [
+              for (final m in past.take(5))
+                CompactTile(
+                  icon: Icons.check_circle_outline,
+                  title: '${m['title'] ?? ''}',
+                  subtitle: s.has('fld_ms_${m['status']}') ? s.t('fld_ms_${m['status']}') : '${m['status']}',
+                ),
+            ],
+          ),
+    ];
+    final side = <Widget>[
         if (alerts.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(s.t('fieldAlerts'), style: t.titleMedium),
+          SectionTitle(s.t('fieldAlerts')),
           for (final a in alerts.take(5))
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -422,8 +426,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
               ),
             ),
         ],
-        const SizedBox(height: 16),
-        Text(s.t('fs_messages'), style: t.titleMedium),
+        SectionTitle(s.t('fs_messages')),
         for (final m in messages)
           Align(
             alignment: m['mine'] == true
@@ -472,7 +475,35 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             ),
           ],
         ),
-      ],
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth >= 900) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...top, ...missionsBlock]),
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    flex: 2,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...follow, ...side]),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [...top, ...follow, ...missionsBlock, ...side],
+        );
+      },
     );
   }
 }

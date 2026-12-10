@@ -13,6 +13,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'ids.dart';
+import 'live_sync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../api.dart' show kServer;
@@ -53,6 +55,12 @@ abstract class AuthService extends ChangeNotifier {
   /// donné avec l'empreinte dans la page de gestion (liaison d'appareil, comme WhatsApp Web).
   Future<void> signInWithTokenHash(String tokenHash);
   Future<void> signOut();
+
+  /// Photo du profil (photo ou couverture) : envoyée dans le dossier de la personne
+  /// (`media/compte/profile/…`), comme le site ; rend l'adresse signée à enregistrer avec
+  /// profileUpdate (le serveur n'accepte que ce dossier).
+  Future<String> uploadProfilePhoto(Uint8List bytes, {required String ext, required String contentType}) =>
+      throw UnsupportedError('upload');
 
   /// Verrouillage par empreinte ou visage (réglage de la personne, gardé sur l'appareil).
   Future<bool> biometricAvailable();
@@ -122,7 +130,12 @@ class SecureSessionStorage extends LocalStorage {
 
 class SupabaseAuthService extends AuthService {
   SupabaseAuthService._(this._client) {
-    _sub = _client.auth.onAuthStateChange.listen((_) => notifyListeners());
+    // Synchronisation instantanée : suit le compte connecté (core/live_sync.dart).
+    LiveSync.instance.attach(_client);
+    _sub = _client.auth.onAuthStateChange.listen((_) {
+      LiveSync.instance.attach(_client);
+      notifyListeners();
+    });
   }
 
   /// Ouvre Supabase (une seule fois au démarrage).
@@ -141,6 +154,17 @@ class SupabaseAuthService extends AuthService {
   late final StreamSubscription<AuthState> _sub;
   final _local = LocalAuthentication();
   static const _bioKey = 'corabeille.biometric';
+
+  @override
+  Future<String> uploadProfilePhoto(Uint8List bytes, {required String ext, required String contentType}) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('signed_out');
+    final path = '$uid/profile/${newUuid()}.$ext';
+    final bucket = _client.storage.from('media');
+    await bucket.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: contentType));
+    // Même durée que le site (10 ans) : l'adresse est gardée sur le profil.
+    return bucket.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+  }
 
   @override
   bool get signedIn => _client.auth.currentSession != null;

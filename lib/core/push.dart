@@ -21,6 +21,7 @@ import 'auth.dart';
 import 'notif_count.dart';
 import 'calls.dart';
 import 'updates.dart';
+import 'live_sync.dart';
 
 /// Canaux Android (mêmes noms que le serveur, src/lib/fcm.server.ts). v2 (08/12/2026) : un canal
 /// déjà créé garde son importance pour toujours ; les anciens (importance normale, sans
@@ -453,6 +454,7 @@ class PushService {
 
   void _onForeground(RemoteMessage m) {
     unawaited(NotificationCount.instance.refresh());
+    LiveSync.instance.emit('notifications');
     if (m.data['kind'] == 'incoming_call') {
       unawaited(showIncomingCall(m.data));
       return;

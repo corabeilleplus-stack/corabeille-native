@@ -33,6 +33,7 @@ import '../ui/dashboard.dart';
 import '../ui/my_space.dart' show firstName;
 import '../ui/voice_command.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
 import 'guide_screen.dart' show HelpButton;
 
 
@@ -80,7 +81,9 @@ class _StaffData {
   final Map<String, dynamic> pulse;
 }
 
-class _StaffSpaceState extends State<StaffSpace> {
+class _StaffSpaceState extends State<StaffSpace>
+    with SyncRefresh {
+  bool _syncStarted = false;
   Future<_StaffData>? _load;
 
   Future<_StaffData> _fetch(Api api) async {
@@ -107,6 +110,10 @@ class _StaffSpaceState extends State<StaffSpace> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => _reload(), scopes: null);
+    }
     _load ??= _fetch(AppScope.of(context).api);
   }
 

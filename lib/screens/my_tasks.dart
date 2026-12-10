@@ -11,6 +11,7 @@ import '../core/push.dart' show routeForServerUrl;
 import '../strings.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
@@ -20,7 +21,9 @@ class MyTasksScreen extends StatefulWidget {
   State<MyTasksScreen> createState() => _MyTasksScreenState();
 }
 
-class _MyTasksScreenState extends State<MyTasksScreen> {
+class _MyTasksScreenState extends State<MyTasksScreen>
+    with SyncRefresh {
+  bool _syncStarted = false;
   List<Map<String, dynamic>>? _items;
   Object? _error;
   bool _started = false;
@@ -29,6 +32,10 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => _load(), scopes: {'tasks'});
+    }
     if (!_started) {
       _started = true;
       unawaited(_load());

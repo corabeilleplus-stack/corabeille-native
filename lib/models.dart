@@ -185,7 +185,13 @@ class Me {
     this.role = 'member',
     this.spaces = const ['membre'],
     this.displayPrefs,
+    this.avatar,
+    this.cover,
   });
+
+  /// Photo de profil et photo de couverture (adresses signées de notre stockage), ou null.
+  final String? avatar;
+  final String? cover;
 
   /// Réglages d'affichage du compte (mêmes que le site), ou null.
   final Object? displayPrefs;
@@ -218,6 +224,8 @@ class Me {
         for (final s in (j['spaces'] as List? ?? const ['membre'])) '$s',
       ],
       displayPrefs: j['display_prefs'],
+      avatar: _o(j['avatar']),
+      cover: _o(j['cover']),
     );
   }
 }

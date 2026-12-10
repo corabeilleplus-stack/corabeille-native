@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/live_sync.dart';
 
 
 /// Notifications passagères : disparaissent une fois lues (même liste que le serveur).
@@ -67,7 +68,9 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen>
+    with SyncRefresh {
+  bool _syncStarted = false;
   final _items = <Map<String, dynamic>>[];
   String? _next;
   bool _loading = false;
@@ -78,6 +81,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_syncStarted) {
+      _syncStarted = true;
+      listenSync(() => _load(reset: true), scopes: {'notifications'});
+    }
     if (!_started) {
       _started = true;
       unawaited(_load(reset: true));

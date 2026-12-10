@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'core/live_sync.dart';
 import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/display.dart';
@@ -205,6 +206,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
 
   /// À la connexion, un livreur arrive directement dans son espace (comme sur le site).
   bool _wasSignedIn = false;
+  StreamSubscription<String>? _liveSub;
   Future<void> _onAuth() async {
     final now = widget.auth.signedIn;
     final justIn = now && !_wasSignedIn;
@@ -236,6 +238,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
   @override
   void dispose() {
     widget.auth.removeListener(_onAuth);
+    unawaited(_liveSub?.cancel());
     _shortcuts?.dispose();
     _push?.dispose();
     _phoneBubble?.dispose();
@@ -249,6 +252,13 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     _wasSignedIn = widget.auth.signedIn;
     widget.auth.addListener(_onAuth);
     _display.onUserChange = (p) => unawaited(_pushDisplay(p));
+    // Changement fait sur un autre appareil ou sur le site : affichage et espace suivent tout
+    // de suite (core/live_sync.dart).
+    _liveSub = LiveSync.instance.signals.listen((scope) {
+      if (!widget.auth.signedIn) return;
+      if (scope == 'profile' || scope == 'display' || scope == 'reconnected') unawaited(_syncDisplay());
+      if (scope == 'roles') unawaited(_landOnProfileHome(atStart: false));
+    });
     if (_wasSignedIn) {
       unawaited(_syncDisplay());
       WidgetsBinding.instance.addPostFrameCallback(

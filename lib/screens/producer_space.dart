@@ -14,6 +14,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../ui/dashboard.dart';
 import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
 
@@ -157,26 +158,11 @@ class _ProducerSpaceState extends State<ProducerSpace>
   Widget _refresh(Widget list) =>
       RefreshIndicator(onRefresh: _load, child: list);
 
-  Widget _figure(String label, String value, Key key) => ConstrainedBox(
-    key: key,
-    constraints: const BoxConstraints(minWidth: 140, maxWidth: 220),
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      ),
-    ),
-  );
-
+  /// Accueil (10/12/2026, règles de mise en page) : chiffres en petites cartes, actions rapides
+  /// vers les onglets, « À traiter » sans les rubriques vides ; sur grand écran, deux colonnes.
   Widget _home(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
+    final t = Theme.of(context).textTheme;
     final products = jsonList(d['products']);
     final pickups = jsonList(d['pickups']);
     final statements = jsonList(d['statements']);
@@ -185,67 +171,105 @@ class _ProducerSpaceState extends State<ProducerSpace>
     final toPay = statements
         .where((x) => x['status'] == 'issued')
         .fold<int>(0, (a, x) => a + ((x['net_xof'] as num?)?.toInt() ?? 0));
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final toPrepare = pickups.where((p) => p['status'] == 'to_prepare').toList();
+    final changes = products.where((p) => p['status'] == 'changes_requested').toList();
+    final pending = products.where((p) => p['status'] == 'proposed' || p['status'] == 'changes_requested').length;
+    void tab(int i) => DefaultTabController.of(context).animateTo(i);
+
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if ('${profile['display_name'] ?? profile['name'] ?? ''}'.isNotEmpty)
-          Text(
-            '${profile['display_name'] ?? profile['name']}',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        Text(
-          s.t('role_producer'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(color: goldText(context)),
-        ),
-        const SizedBox(height: 16),
-        if (!enabled)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(s.t('producerClosed')),
-            ),
-          ),
-        if (profile.isNotEmpty &&
-            profile['status'] != null &&
-            profile['status'] != 'approved')
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.assignment_outlined),
-              title: Text(
-                s.t('pr_dossier', {'status': '${profile['status']}'}),
+          Text('${profile['display_name'] ?? profile['name']}', style: t.headlineSmall),
+        Text(s.t('role_producer'), style: t.titleSmall?.copyWith(color: goldText(context))),
+        if (!enabled) ...[
+          const SizedBox(height: 12),
+          ListGroup(children: [CompactTile(icon: Icons.info_outline, title: s.t('producerClosed'))]),
+        ],
+        if (profile.isNotEmpty && profile['status'] != null && profile['status'] != 'approved') ...[
+          const SizedBox(height: 12),
+          ListGroup(
+            children: [
+              CompactTile(
+                icon: Icons.assignment_outlined,
+                title: s.t('pr_dossier', {'status': '${profile['status']}'}),
+                subtitle: s.t('pr_dossierHint'),
               ),
-              subtitle: Text(s.t('pr_dossierHint')),
-            ),
+            ],
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _figure(
-              s.t('producerProducts'),
-              '${products.where((p) => p['status'] == 'approved').length}',
-              const Key('fig-products'),
-            ),
-            _figure(
-              s.t('producerPending'),
-              '${products.where((p) => p['status'] == 'proposed' || p['status'] == 'changes_requested').length}',
-              const Key('fig-pending'),
-            ),
-            _figure(
-              s.t('producerPickups'),
-              '${pickups.where((p) => p['status'] == 'to_prepare').length}',
-              const Key('fig-pickups'),
-            ),
-            _figure(
-              s.t('producerStatements'),
-              fcfa(context, toPay),
-              const Key('fig-statements'),
-            ),
-          ],
-        ),
+        ],
       ],
+    );
+    final kpis = KpiGrid(
+      items: [
+        Kpi(
+          id: 'products',
+          label: s.t('producerProducts'),
+          value: '${products.where((p) => p['status'] == 'approved').length}',
+          icon: Icons.storefront_outlined,
+          onTap: () => tab(1),
+        ),
+        Kpi(id: 'pending', label: s.t('producerPending'), value: '$pending', icon: Icons.hourglass_top, urgent: changes.isNotEmpty, onTap: () => tab(1)),
+        Kpi(id: 'pickups', label: s.t('producerPickups'), value: '${toPrepare.length}', icon: Icons.inventory_2_outlined, urgent: toPrepare.isNotEmpty, onTap: () => tab(2)),
+        Kpi(id: 'statements', label: s.t('producerStatements'), value: fcfa(context, toPay), icon: Icons.payments_outlined, onTap: () => tab(3)),
+      ],
+    );
+    final actions = ActionGrid(
+      actions: [
+        QuickAction(id: 'pickups', icon: Icons.inventory_2_outlined, label: s.t('pr_pickups'), onTap: () => tab(2)),
+        QuickAction(id: 'products', icon: Icons.storefront_outlined, label: s.t('pr_products'), onTap: () => tab(1)),
+        QuickAction(id: 'money', icon: Icons.account_balance_wallet_outlined, label: s.t('pr_money'), onTap: () => tab(3)),
+        QuickAction(id: 'messages', icon: Icons.forum_outlined, label: s.t('pr_messages'), onTap: () => tab(4)),
+      ],
+    );
+    final todo = (toPrepare.isEmpty && changes.isEmpty)
+        ? ListGroup(children: [CompactTile(key: const Key('pr-todo-empty'), icon: Icons.check_circle_outline, title: s.t('pr_allDone'))])
+        : ListGroup(
+            children: [
+              for (final p in toPrepare.take(5))
+                CompactTile(
+                  key: Key('pr-todo-pickup-${p['id']}'),
+                  icon: Icons.inventory_2_outlined,
+                  title: s.t('pr_todoPickup'),
+                  subtitle: [
+                    for (final it in jsonList(p['items']).take(3)) '${it['qty'] ?? ''} × ${it['name'] ?? ''}',
+                  ].join(', '),
+                  onTap: () => tab(2),
+                ),
+              for (final p in changes.take(5))
+                CompactTile(
+                  icon: Icons.edit_note,
+                  title: s.t('pr_todoChanges'),
+                  subtitle: '${jsonMap(p['product'])['name'] ?? ''}',
+                  onTap: () => tab(1),
+                ),
+            ],
+          );
+    return LayoutBuilder(
+      builder: (context, c) {
+        final left = <Widget>[SectionTitle(s.t('pr_figures')), kpis, SectionTitle(s.t('qa_title')), actions];
+        final right = <Widget>[SectionTitle(s.t('staffTodayTodo')), todo];
+        if (c.maxWidth >= 900) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            children: [
+              header,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
+                ],
+              ),
+            ],
+          );
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [header, left[0], left[1], ...right, left[2], left[3]],
+        );
+      },
     );
   }
 
