@@ -5,7 +5,7 @@
 // (SOS et autres alertes, avec la position si le téléphone la donne), fieldSendMessage (à
 // l'équipe). Chaque action porte un identifiant unique (client_id) : renvoyée deux fois, elle
 // n'est comptée qu'une fois par le serveur. Relecture toutes les 30 s et au retour.
-// Les photos de mission arrivent dans une prochaine version.
+// Photos de mission (0121) : MissionPhotos (lib/ui/mission_photos.dart).
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/phone_call.dart';
 import '../core/device.dart';
 import '../core/haptics.dart';
+import '../ui/mission_photos.dart';
 import '../core/tracking.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -383,6 +384,8 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
                         ),
                     ],
                   ),
+                  // Photos de la mission (0121) : ajoutées sur place, vues par l'équipe.
+                  MissionPhotos(missionId: '${m['id']}', canAdd: m['status'] == 'in_progress'),
                 ],
               ),
             ),

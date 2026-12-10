@@ -1,0 +1,89 @@
+// Envoi de fichiers : photo de mission (emplacement signé, envoi, enregistrement), type refusé.
+import 'dart:convert';
+import 'dart:ui';
+
+import 'package:corabeille/api.dart';
+import 'package:corabeille/core/cart.dart';
+import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/ui/mission_photos.dart';
+import 'package:corabeille/core/media_upload.dart';
+import 'dart:typed_data' show Uint8List;
+import 'package:corabeille/ui/common.dart';
+import 'package:flutter/widgets.dart' show Key, Widget;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, Scaffold;
+
+import 'fakes.dart';
+
+const _json = {'content-type': 'application/json; charset=utf-8'};
+http.Response _ok(Object data) =>
+    http.Response(jsonEncode({'ok': true, 'status': 200, 'data': data}), 200, headers: _json);
+final uploads = <String>[];
+const _id = '11111111-2222-4333-8444-555555555555';
+
+Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home) async {
+  tester.view.physicalSize = const Size(900, 2200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final calls = <(String, Map<String, dynamic>)>[];
+  final api = Api(
+    base: 'https://exemple.test',
+    client: MockClient((req) async {
+      final name = req.url.pathSegments.last;
+      if (req.method == 'PUT') {
+        uploads.add('${req.url.path}|${req.headers['content-type']}|${req.bodyBytes.length}');
+        return http.Response('{}', 200, headers: _json);
+      }
+      calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
+      switch (name) {
+        case 'fieldMissionPhotos':
+          return _ok({'ready': true, 'photos': []});
+        case 'fieldPhotoSlot':
+          return _ok({'ready': true, 'bucket': 'mission-photos', 'path': 'u1/0123456789abcdef0123456789abcdef.jpg', 'token': 'jeton'});
+      }
+      return _ok({'ok': true});
+    }),
+  );
+  await tester.pumpWidget(AppScope(
+    api: api,
+    auth: FakeAuth(signedIn: true),
+    cart: Cart(),
+    messages: ServerMessages(),
+    child: MaterialApp(
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: home,
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return calls;
+}
+
+void main() {
+  tearDown(() => debugPickMedia = null);
+
+  testWidgets('photo de mission : envoyée puis enregistrée sur la mission', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(2000, 1)), 'photo.jpg', 'image/jpeg');
+    uploads.clear();
+    final calls = await _show(tester, const Scaffold(body: MissionPhotos(missionId: _id, canAdd: true)));
+    await tester.tap(find.byKey(const Key('mp-add-$_id')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'fieldPhotoSlot').single.$2, {'type': 'image/jpeg', 'size': 2000});
+    expect(uploads.single, contains('/storage/v1/object/upload/sign/mission-photos/u1/0123456789abcdef0123456789abcdef.jpg|image/jpeg|2000'));
+    final add = calls.where((c) => c.$1 == 'fieldPhotoAdd').single.$2;
+    expect(add['mission_id'], _id);
+    expect(add['file'], 'u1/0123456789abcdef0123456789abcdef.jpg');
+  });
+
+  testWidgets('type non accepté : rien n\'est envoyé', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList([1, 2, 3]), 'photo.png', 'image/png');
+    final calls = await _show(tester, const Scaffold(body: MissionPhotos(missionId: _id, canAdd: true)));
+    await tester.tap(find.byKey(const Key('mp-add-$_id')));
+    await tester.pumpAndSettle();
+    expect(calls.any((c) => c.$1 == 'fieldPhotoSlot'), isFalse);
+    expect(find.text('Ce type de fichier n\'est pas accepté ici.'), findsOneWidget);
+  });
+}
