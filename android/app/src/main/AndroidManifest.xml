@@ -23,10 +23,21 @@
     <!-- Bulle abeille par-dessus les autres applications (accord du propriétaire, 08/12/2026). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Ressources facultatives (10/12/2026) : l'application s'installe aussi sur une télévision,
+         une tablette ou un appareil sans caméra, GPS ni écran tactile ; chaque écran s'adapte
+         (lib/core/capabilities.dart). -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <application
         android:label="CORABEILLE"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:usesCleartextTraffic="false">
@@ -63,6 +74,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- Télévision Android : l'application apparaît sur l'écran d'accueil de la TV. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
             <!-- Retour de la connexion Google (com.corabeille.app://login-callback). -->
             <intent-filter>

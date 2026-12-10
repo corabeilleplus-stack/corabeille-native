@@ -819,6 +819,11 @@ sa propre détection.
   (règle du 05/12) ; ailleurs on suit et on termine une mission commencée.
   `canWorkOnThisDevice` lit maintenant `DeviceCaps` (une seule source).
 
+- Télévision Android (`AndroidManifest.xml`) : l'application apparaît sur l'écran d'accueil de la
+  TV (LEANBACK_LAUNCHER, bannière `drawable-xhdpi/tv_banner.png`) ; caméra, micro, GPS,
+  téléphonie et écran tactile déclarés facultatifs (installable sur TV et tablette sans SIM).
+  Onglets sur TV : Fil, Directs, Moi (`main.dart`, essai dans `widget_test.dart`).
+
 **Ambiguïtés relevées (à trancher, rien n'est changé côté serveur).**
 1. Lot 56 prévoit la caméra native par WebRTC (WHIP). Or la règle 0031 du site exclut l'envoi
    WebRTC : Cloudflare ne l'enregistre pas et ne le relaie pas vers les réseaux. La caméra native

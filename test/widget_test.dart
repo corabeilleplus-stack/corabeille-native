@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/auth.dart';
 import 'package:corabeille/core/messages.dart';
@@ -9,7 +10,7 @@ import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/courier_space.dart';
 import 'package:flutter/widgets.dart' show Key, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show BackButton, TextField;
+import 'package:material_ui/material_ui.dart' show BackButton, NavigationRail, TextField;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -114,6 +115,20 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('WhatsApp'), findsOneWidget);
+  });
+
+  testWidgets('télévision : fil, directs et Moi seulement (ni boutique ni panier)', (tester) async {
+    DeviceCaps.debugOverride = DeviceCaps.tv;
+    addTearDown(() => DeviceCaps.debugOverride = DeviceCaps.phone);
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _open(tester, fakeApi(), FakeAuth());
+    final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+    expect(rail.destinations.length, 3);
+    await tester.tap(find.text('Directs').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 1);
   });
 
   testWidgets('serveur injoignable : message du serveur et bouton Réessayer', (

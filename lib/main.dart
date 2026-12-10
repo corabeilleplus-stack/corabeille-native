@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'core/capabilities.dart';
+import 'core/device.dart';
 import 'core/live_sync.dart';
 import 'ui/legal.dart';
 import 'core/auth.dart';
@@ -717,6 +719,10 @@ class AppShell extends StatelessWidget {
             scope.auth.signedIn ? s.t('me') : s.t('login'),
           ),
         ];
+        // Onglets selon l'appareil (lib/core/capabilities.dart) : la télévision ne garde que
+        // le fil, les directs et Moi (ni boutique ni panier à la télécommande).
+        final shown = DeviceCaps.of(context).form == DeviceForm.tv ? const [0, 2, 4] : const [0, 1, 2, 3, 4];
+        final selected = shown.indexOf(shell.currentIndex).clamp(0, shown.length - 1);
         void go(int i) {
           // Retour par vibration (réglage d'accessibilité, actif par défaut).
           if (DisplayScope.maybeOf(context)?.haptics ?? true) {
@@ -730,8 +736,8 @@ class AppShell extends StatelessWidget {
             body: Row(
               children: [
                 NavigationRail(
-                  selectedIndex: shell.currentIndex,
-                  onDestinationSelected: go,
+                  selectedIndex: selected,
+                  onDestinationSelected: (i) => go(shown[i]),
                   labelType: NavigationRailLabelType.all,
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -742,7 +748,7 @@ class AppShell extends StatelessWidget {
                     ),
                   ),
                   destinations: [
-                    for (final t in tabs)
+                    for (final t in [for (final i in shown) tabs[i]])
                       NavigationRailDestination(
                         icon: t.$1,
                         selectedIcon: t.$2,
@@ -775,10 +781,10 @@ class AppShell extends StatelessWidget {
             ),
           ),
           bottomNavigationBar: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            onDestinationSelected: go,
+            selectedIndex: selected,
+            onDestinationSelected: (i) => go(shown[i]),
             destinations: [
-              for (final t in tabs)
+              for (final t in [for (final i in shown) tabs[i]])
                 NavigationDestination(
                   icon: t.$1,
                   selectedIcon: t.$2,
