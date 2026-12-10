@@ -54,6 +54,7 @@ import 'screens/staff_cosign.dart';
 import 'screens/staff_bee_alerts.dart';
 import 'screens/staff_inbox.dart';
 import 'screens/staff_producers.dart';
+import 'screens/staff_fleet.dart';
 import 'screens/staff_field.dart';
 import 'screens/staff_crm.dart';
 import 'screens/staff_settings.dart';
@@ -598,6 +599,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/urgences', builder: (_, _) => const BeeAlertsStaffScreen()),
     GoRoute(path: '/equipe/boites', builder: (_, _) => const InboxScreen()),
     GoRoute(path: '/equipe/producteurs', builder: (_, _) => const ProducersStaffScreen()),
+    GoRoute(path: '/equipe/livraisons', builder: (_, _) => const FleetStaffScreen()),
     GoRoute(
       path: '/equipe/boites/message/:id',
       redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/boites',

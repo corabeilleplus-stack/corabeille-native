@@ -929,3 +929,29 @@ autres ; ordre : paiements et finances, urgences, boîtes de réception, product
   `NFCReaderUsageDescription` ajouté ; il reste à ajouter le droit « NFC Tag Reading » au profil
   Apple (compte développeur). Essais `test/nfc_test.dart` ; compilation Android passée sur la
   branche `dev-b/nfc`. Publiée en 0.64.0 avec l'accord du propriétaire.
+
+## Lot 62 — session B (10/12/2026) : écrans d'équipe complétés dans l'application (non publiée)
+
+Demande du propriétaire (10/12/2026) : finir les écrans d'équipe encore partiels dans l'application
+(urgences, boîtes de réception, producteurs, flotte), complets sur le site. Mêmes fonctions et
+mêmes règles que le site ; le serveur refait chaque contrôle.
+
+- Urgences abeilles (`/equipe/urgences`, admin et responsable des opérations) : liste en cours /
+  terminées / toutes ; fiche (lieu, photos, personne qui signale, itinéraire), type de lieu,
+  intervenants proches (appeler, désigner), avancement, annuler / fausse alerte, notes, historique,
+  validation de la mission (fait ou déplacement, distance). Restent sur le site : facturation,
+  organismes publics, versements des apiculteurs, réglages.
+- Boîtes de réception (`/equipe/boites`, rôles des boîtes) : boîtes ouvertes et nouveaux
+  messages ; à traiter / en retard / traités / archivés ; recherche ; réponse, note interne,
+  « Je m'en occupe », statut ; pièces jointes. Restent sur le site : réponses types, catégories,
+  transfert, fichiers joints aux réponses.
+- Producteurs (`/equipe/producteurs`, admin, boutique, opérations) : dossiers (valider, refuser,
+  suspendre, rétablir), produits proposés (accepter avec le prix, changements, refus), relevés
+  (émettre, payé avec référence, annuler). Restent sur le site : visites, dépôts, documents,
+  zones, réglages.
+- Livraisons et livreurs (`/equipe/livraisons`, admin, boutique, opérations) : courses (prête,
+  confier, retirer, annuler), livreurs (activer, suspendre, profils à valider), alertes
+  (appeler, position, traitée), versements (préparer, verser par Mobile Money, annuler). Restent
+  sur le site : tarifs et réglages (déjà dans Réglages › Livraison de l'application), pièces.
+- Essais `bee_staff_test`, `inbox_staff_test`, `producers_staff_test`, `fleet_staff_test` ;
+  routes ajoutées au contrôle des écrans.
