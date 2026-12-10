@@ -267,7 +267,12 @@ class _PreparationScreenState extends State<PreparationScreen> {
     return Column(
       children: [
         if (!caps.cameraScan && !_scanning)
-          DeskScanPanel(caps: caps, compact: true, onExternalCamera: widget.camera ? _toggleCamera : null),
+          DeskScanPanel(
+            caps: caps,
+            compact: true,
+            onExternalCamera: widget.camera ? _toggleCamera : null,
+            onCode: (c) => unawaited(_scan(c)),
+          ),
         if (_scanning)
           SizedBox(
             height: 220,

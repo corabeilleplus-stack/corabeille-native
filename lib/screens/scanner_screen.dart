@@ -12,6 +12,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/capabilities.dart';
+import '../core/scan_pair.dart';
 import '../core/scan_target.dart';
 import '../ui/scan_panel.dart';
 import '../strings.dart';
@@ -80,11 +81,38 @@ class _ScannerScreenState extends State<ScannerScreen> {
     if (_busy) return;
     _busy = true;
     try {
+      // Téléphone : QR de jumelage d'un ordinateur, puis envoi des codes à cet ordinateur.
+      if (_caps.cameraScan && (parsePair(raw) != null || PairedSender.instance.active)) {
+        await _pairing(raw);
+        return;
+      }
       final target = understandScan(raw, role: _role);
       await _act(target);
     } finally {
       _busy = false;
     }
+  }
+
+  Future<void> _pairing(String raw) async {
+    final s = S.of(context);
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (parsePair(raw) != null) {
+        await PairedSender.instance.join(api, raw);
+        unawaited(HapticFeedback.mediumImpact());
+        messenger.showSnackBar(SnackBar(content: Text(s.t('pairJoined'))));
+      } else {
+        await PairedSender.instance.send(api, raw);
+        unawaited(HapticFeedback.mediumImpact());
+        messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 1), content: Text(s.t('pairSent'))));
+        // La caméra relit le même code tant qu'il est visé : petite pause entre deux envois.
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      }
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _act(ScanTarget t) async {
@@ -185,6 +213,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     : DeskScanPanel(
                         caps: _caps,
                         onExternalCamera: widget.camera ? () => setState(_startCamera) : null,
+                        onCode: (c) => unawaited(handle(c)),
                       ))
                 : MobileScanner(
                     controller: cam,
@@ -216,6 +245,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (PairedSender.instance.active)
+                    Card(
+                      child: ListTile(
+                        key: const Key('pair-phone-active'),
+                        leading: const Icon(Icons.phonelink_ring),
+                        title: Text(s.t('pairPhoneActive')),
+                        trailing: TextButton(
+                          key: const Key('pair-phone-stop'),
+                          onPressed: () => setState(() => PairedSender.instance.stop(AppScope.of(context).api)),
+                          child: Text(s.t('pairStop')),
+                        ),
+                      ),
+                    ),
                   if (_caps.cameraScan) Text(s.t('scanHelp'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Row(

@@ -89,6 +89,21 @@ class S {
       'en': 'Or scan with the CORABEILLE app on your phone.',
     },
     'scanDeskManual': {'fr': 'Ou tapez le code.', 'en': 'Or type the code.'},
+    'pairStart': {'fr': 'Jumeler mon téléphone', 'en': 'Pair my phone'},
+    'pairTitle': {'fr': 'Jumeler votre téléphone', 'en': 'Pair your phone'},
+    'pairHelp': {
+      'fr': 'Sur votre téléphone, ouvrez Scanner dans l\'application CORABEILLE (même compte) et visez ce code. Ensuite, chaque code scanné arrive ici.',
+      'en': 'On your phone, open Scanner in the CORABEILLE app (same account) and aim at this code. Then every scanned code arrives here.',
+    },
+    'pairActive': {'fr': 'Téléphone jumelé', 'en': 'Phone paired'},
+    'pairCount': {'fr': '{n} code(s) reçu(s) — toucher pour revoir le QR', 'en': '{n} code(s) received — tap to show the QR again'},
+    'pairStop': {'fr': 'Arrêter le jumelage', 'en': 'Stop pairing'},
+    'pairJoined': {
+      'fr': 'Jumelé : les codes scannés partent vers votre ordinateur.',
+      'en': 'Paired: scanned codes are sent to your computer.',
+    },
+    'pairSent': {'fr': 'Envoyé à l\'ordinateur.', 'en': 'Sent to the computer.'},
+    'pairPhoneActive': {'fr': 'Envoi vers votre ordinateur', 'en': 'Sending to your computer'},
     'scanDeskCamera': {'fr': 'Utiliser une caméra branchée', 'en': 'Use a connected camera'},
     'scanSiteTitle': {
       'fr': 'Page CORABEILLE à ouvrir sur le site',

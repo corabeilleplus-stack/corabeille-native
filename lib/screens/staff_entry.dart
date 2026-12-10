@@ -217,6 +217,7 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
                     : DeskScanPanel(
                         caps: _caps,
                         onExternalCamera: widget.camera ? () => setState(_startCamera) : null,
+                        onCode: (c) => unawaited(_scan(c)),
                       ))
                 : MobileScanner(
                     controller: cam,
