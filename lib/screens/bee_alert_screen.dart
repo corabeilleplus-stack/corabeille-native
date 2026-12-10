@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/media_upload.dart';
 import '../core/phone_call.dart';
 import '../api.dart';
 import '../strings.dart';
@@ -31,6 +32,8 @@ const _offlineAdvice = [
   'Piqûres nombreuses, gêne pour respirer, gonflement du visage ou malaise : appelez les secours immédiatement.',
 ];
 
+
+const kBeeMediaTypes = {'image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'};
 
 class BeeAlertScreen extends StatefulWidget {
   const BeeAlertScreen({super.key, this.description});
@@ -59,6 +62,8 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
   Position? _pos;
   bool _locating = false;
   bool _sending = false;
+  bool _uploading = false;
+  final _media = <String>[]; // chemins envoyés (6 au plus)
   String? _error;
   // Suivi
   String? _code;
@@ -119,6 +124,24 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
     if (mounted) setState(() => _locating = false);
   }
 
+  /// Photo ou courte vidéo jointe au signalement (même circuit que le site : emplacement
+  /// signé, envoi direct, chemin ajouté au signalement).
+  Future<void> _addMedia() async {
+    final api = AppScope.of(context).api;
+    final m = await pickMedia(context, allowed: kBeeMediaTypes, maxBytes: 20 * 1024 * 1024);
+    if (m == null || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final slot = await api.bee('fichier', {'type': m.type, 'size': m.bytes.length});
+      final path = await uploadToSlot(api, slot, m);
+      if (mounted) setState(() => _media.add(path));
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _send() async {
     final s = S.of(context);
     final api = AppScope.of(context).api;
@@ -148,6 +171,7 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
           'description': _description.text.trim(),
         if (_name.text.trim().isNotEmpty) 'name': _name.text.trim(),
         'phone': phone,
+        if (_media.isNotEmpty) 'media': _media,
       });
       _code = '${r['code']}';
       _token = '${r['follow_token']}';
@@ -369,6 +393,23 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
           controller: _description,
           maxLines: 3,
           decoration: InputDecoration(labelText: s.t('b_description')),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('bee-media'),
+              onPressed: _uploading || _sending || _media.length >= 6 ? null : _addMedia,
+              icon: _uploading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.add_a_photo_outlined),
+              label: Text(s.t('b_addMedia')),
+            ),
+            if (_media.isNotEmpty) Text(s.t('b_mediaCount', {'n': '${_media.length}'})),
+          ],
         ),
         const SizedBox(height: 8),
         TextField(

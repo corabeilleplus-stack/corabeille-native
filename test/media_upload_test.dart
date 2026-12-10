@@ -7,6 +7,7 @@ import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/ui/mission_photos.dart';
 import 'package:corabeille/screens/courier_docs.dart';
+import 'package:corabeille/screens/producer_docs.dart';
 import 'package:corabeille/core/media_upload.dart';
 import 'dart:typed_data' show Uint8List;
 import 'package:corabeille/ui/common.dart';
@@ -45,6 +46,18 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           return _ok({'path': 'u1/permis-1.pdf', 'token': 'jeton', 'uri': 'courier-docs/u1/permis-1.pdf'});
         case 'courierDocRead':
           return _ok({'available': false, 'reason': 'off'});
+        case 'producerDocsMine':
+          return _ok({
+            'ready': true,
+            'compliance': {'ok': false, 'contract_ok': false, 'missing': ['ifu', 'identite']},
+            'documents': [
+              {'id': 'd1', 'kind': 'identite', 'status': 'rejected', 'review_note': 'Floue', 'file': 'x'},
+            ],
+            'contract_version': 'v2',
+            'contract_text': 'Texte du contrat',
+          });
+        case 'producerDocUpload':
+          return _ok({'path': '$_id/abcdef0123456789.pdf', 'token': 'jeton', 'bucket': 'producer-docs'});
         case 'fieldMissionPhotos':
           return _ok({'ready': true, 'photos': []});
         case 'fieldPhotoSlot':
@@ -109,5 +122,28 @@ void main() {
     expect(uploads.single, contains('/upload/sign/courier-docs/u1/permis-1.pdf|application/pdf|500'));
     expect(calls.where((c) => c.$1 == 'courierDocSubmit').single.$2,
         {'kind': 'permis', 'uri': 'courier-docs/u1/permis-1.pdf', 'expires_on': '2031-05-01', 'no_expiry': false});
+  });
+
+  testWidgets('producteur : pièce IFU envoyée en PDF, contrat accepté', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(700, 3)), 'ifu.pdf', 'application/pdf');
+    uploads.clear();
+    final calls = await _show(tester, const Scaffold(body: SingleChildScrollView(child: ProducerDocsSection())));
+    expect(find.text('Refusée · Floue'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pd-add-ifu')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pd-expires')), '2027-12-31');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pd-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerDocUpload').single.$2, {'type': 'application/pdf', 'size': 700});
+    expect(uploads.single, contains('/upload/sign/producer-docs/$_id/abcdef0123456789.pdf|application/pdf|700'));
+    expect(calls.where((c) => c.$1 == 'producerDocAdd').single.$2,
+        {'kind': 'ifu', 'file': '$_id/abcdef0123456789.pdf', 'expires_at': '2027-12-31'});
+    await tester.tap(find.byKey(const Key('pd-accept')));
+    await tester.pumpAndSettle();
+    expect(find.text('Texte du contrat'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pd-accept-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerAcceptContract').single.$2, {'version': 'v2'});
   });
 }

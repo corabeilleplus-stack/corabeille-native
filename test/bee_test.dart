@@ -4,6 +4,8 @@ import 'dart:ui';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/main.dart';
+import 'package:corabeille/core/media_upload.dart';
+import 'dart:typed_data' show Uint8List;
 import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -36,6 +38,11 @@ Api server({bool enabled = true, List<Map<String, dynamic>>? sent}) => Api(
         body = {
           'ok': true,
           'data': {'code': 'URG-42', 'follow_token': 'tok', 'responders': 2},
+        };
+      case '/api/urgence-abeilles/fichier':
+        body = {
+          'ok': true,
+          'data': {'path': 'pending/11111111-2222-4333-8444-555555555555.jpg', 'token': 'jeton', 'bucket': 'bee-alerts'},
         };
       case '/api/urgence-abeilles/suivi':
         body = {
@@ -103,11 +110,18 @@ void main() {
         '+22901000000',
       );
       await tester.pumpAndSettle();
+      debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(1200, 7)), 'essaim.jpg', 'image/jpeg');
+      addTearDown(() => debugPickMedia = null);
+      await tester.ensureVisible(find.byKey(const Key('bee-media')));
+      await tester.tap(find.byKey(const Key('bee-media')));
+      await tester.pumpAndSettle();
+      expect(find.text('1 fichier(s) joint(s)'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('bee-send')));
       await tester.tap(find.byKey(const Key('bee-send')));
       await tester.pumpAndSettle();
       expect(sent.single, containsPair('city', 'Abomey-Calavi'));
       expect(sent.single['kind'], 'essaim');
+      expect(sent.single['media'], ['pending/11111111-2222-4333-8444-555555555555.jpg']);
       expect(find.text('Signalement URG-42 reçu'), findsOneWidget);
       expect(find.textContaining("recherche d'un apiculteur"), findsOneWidget);
     },

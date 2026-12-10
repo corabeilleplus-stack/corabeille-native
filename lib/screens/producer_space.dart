@@ -12,12 +12,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/haptics.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../ui/chat_files.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
 import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
+import 'producer_docs.dart';
 
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
@@ -251,7 +253,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
     return LayoutBuilder(
       builder: (context, c) {
         final left = <Widget>[SectionTitle(s.t('pr_figures')), kpis, SectionTitle(s.t('qa_title')), actions];
-        final right = <Widget>[SectionTitle(s.t('staffTodayTodo')), todo];
+        final right = <Widget>[SectionTitle(s.t('staffTodayTodo')), todo, const ProducerDocsSection()];
         if (c.maxWidth >= 900) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -788,12 +790,12 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
     }
   }
 
-  Future<void> _send() async {
+  Future<void> _send({List<String> files = const []}) async {
     final text = _c.text.trim();
-    if (text.isEmpty || _sending) return;
+    if ((text.isEmpty && files.isEmpty) || _sending) return;
     setState(() => _sending = true);
     try {
-      await AppScope.of(context).api.fn('producerMessagePost', {'body': text});
+      await AppScope.of(context).api.fn('producerMessagePost', {'body': text, 'files': files});
       _c.clear();
       await _load();
     } catch (e) {
@@ -884,6 +886,24 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: Row(
               children: [
+                IconButton(
+                  key: const Key('pr-attach'),
+                  tooltip: s.t('up_addPhoto'),
+                  onPressed: _sending
+                      ? null
+                      : () async {
+                          final api = AppScope.of(context).api;
+                          try {
+                            final path = await attachChatPhoto(context, api, 'producerChatUpload');
+                            if (path != null) await _send(files: [path]);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                ),
                 Expanded(
                   child: TextField(
                     key: const Key('pr-msg-input'),

@@ -10,7 +10,9 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ids.dart';
 import '../core/json.dart';
+import '../core/media_upload.dart';
 import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -140,10 +142,36 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
     }
   }
 
+  final _report = TextEditingController();
+  bool _reportLoaded = false;
+
   @override
   void dispose() {
     _note.dispose();
+    _report.dispose();
     super.dispose();
+  }
+
+  /// Preuve photo ou vidéo de l'équipe d'intervention (emplacement signé, envoi, enregistrement
+  /// rejouable sans doublon grâce à l'identifiant choisi ici).
+  Future<void> _addProof() async {
+    final api = AppScope.of(context).api;
+    final m = await pickMedia(context,
+        allowed: const {'image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'},
+        maxBytes: 20 * 1024 * 1024);
+    if (m == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final slot = jsonMap(await api.fn('beeAlertProofUpload', {'id': widget.id, 'type': m.type, 'size': m.bytes.length}));
+      final path = await uploadToSlot(api, slot, m);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await _run('beeAlertProofAdd', {'id': widget.id, 'proof_id': newUuid(), 'path': path});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _load() async {
@@ -245,6 +273,13 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
     final responders = jsonList(d['responders']);
     final events = jsonList(d['events']);
     final lat = a['lat'] as num?, lng = a['lng'] as num?;
+    final lot3 = d['lot3'] == true;
+    final proofs = jsonList(d['proofs']);
+    final onSite = ['sur_place', 'termine'].contains(a['status']) && a['validated_at'] == null;
+    if (!_reportLoaded) {
+      _reportLoaded = true;
+      _report.text = '${a['responder_report'] ?? ''}';
+    }
     return Scaffold(
       appBar: AppBar(title: Text('${a['code'] ?? s.t('bs_title')}')),
       body: RefreshIndicator(
@@ -349,6 +384,65 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
                       onSelected: _busy ? null : (_) => _act('statut', value: st),
                     ),
                 ],
+              ),
+            ],
+            if (lot3 && (proofs.isNotEmpty || onSite)) ...[
+              SectionTitle(s.t('bs_proofs')),
+              if (proofs.isEmpty)
+                Text(s.t('bs_noProofs'), style: t.bodySmall)
+              else
+                SizedBox(
+                  height: 120,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final p in proofs)
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: p['kind'] == 'video' || !'${p['url'] ?? ''}'.startsWith('https://')
+                              ? const SizedBox(width: 112, height: 112, child: Icon(Icons.videocam_outlined))
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network('${p['url']}', width: 140, height: 112, fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => const SizedBox(width: 140, child: Icon(Icons.broken_image_outlined))),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+              if (onSite) ...[
+                Text(s.t('bs_proofDays', {'n': '${d['proof_days'] ?? 7}'}), style: t.bodySmall),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const Key('bs-proof'),
+                    onPressed: _busy ? null : _addProof,
+                    icon: const Icon(Icons.add_a_photo_outlined),
+                    label: Text(s.t('bs_addProof')),
+                  ),
+                ),
+              ],
+            ],
+            if (lot3 && onSite && (d['is_lead'] == true || staff)) ...[
+              SectionTitle(s.t('bs_report')),
+              TextField(
+                key: const Key('bs-report'),
+                controller: _report,
+                minLines: 2,
+                maxLines: 6,
+                maxLength: 4000,
+                decoration: InputDecoration(hintText: s.t('bs_reportHint')),
+                onChanged: (_) => setState(() {}),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonal(
+                  key: const Key('bs-report-save'),
+                  onPressed: _busy || _report.text.trim().length < 20
+                      ? null
+                      : () => _run('beeAlertReportSet', {'id': widget.id, 'text': _report.text.trim()}),
+                  child: Text(s.t('bs_reportSave')),
+                ),
               ),
             ],
             if (staff && ['sur_place', 'termine'].contains(a['status']) && d['payout'] == null)

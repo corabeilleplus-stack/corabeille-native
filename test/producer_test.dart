@@ -6,6 +6,8 @@ import 'dart:ui';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/core/media_upload.dart';
+import 'dart:typed_data' show Uint8List;
 import 'package:corabeille/screens/my_tasks.dart';
 import 'package:corabeille/screens/producer_space.dart';
 import 'package:corabeille/ui/common.dart';
@@ -38,6 +40,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(
     base: 'https://exemple.test',
     client: MockClient((req) async {
       final name = req.url.pathSegments.last;
+      if (req.method == 'PUT') return http.Response('{}', 200);
       calls.add((
         name,
         req.body.isEmpty
@@ -93,6 +96,8 @@ Future<List<(String, Map<String, dynamic>)>> _show(
           return _ok({'ok': true});
         case 'producerPickupHandover':
           return _ok({'code': '482913'});
+        case 'producerChatUpload':
+          return _ok({'path': 'p1/abc.jpg', 'token': 'jeton', 'bucket': 'producer-chat'});
         case 'producerThread':
           return _ok({'ready': true, 'messages': [], 'announcements': []});
         case 'myTasks':
@@ -199,6 +204,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'producerMessagePost').single.$2, {
       'body': 'Bonjour, colis prêt demain.',
+      'files': [],
+    });
+  });
+
+  testWidgets('messages : envoyer une photo à l\'équipe', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(900, 4)), 'miel.jpg', 'image/jpeg');
+    addTearDown(() => debugPickMedia = null);
+    final calls = await _show(tester, const ProducerSpace(poll: false));
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Messages')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pr-attach')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerChatUpload').single.$2, {'type': 'image/jpeg', 'size': 900});
+    expect(calls.where((c) => c.$1 == 'producerMessagePost').single.$2, {
+      'body': '',
+      'files': ['p1/abc.jpg'],
     });
   });
 
