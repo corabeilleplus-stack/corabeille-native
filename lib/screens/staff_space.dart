@@ -16,6 +16,7 @@ import 'staff_refunds.dart' show kRefundRoles;
 import 'staff_emcf.dart' show kEmcfRoles;
 import 'staff_cosign.dart' show kCosignRoles;
 import 'staff_bee_alerts.dart' show kBeeStaffRoles;
+import 'staff_inbox.dart' show kInboxRoles;
 import '../core/capabilities.dart';
 import 'staff_field.dart' show kFieldManagerRoles;
 import 'staff_crm.dart' show kCrmRoles;
@@ -251,6 +252,7 @@ final _kGroups = [
     _Module('preparation', kPreparationRoles, Icons.inventory_2_outlined, 'prep_title', '/equipe/preparation', ['orders_to_prepare']),
     _Module('stock', kStockRoles, Icons.inventory, 'stk_title', '/equipe/stock', ['low_stock']),
     _Module('crm', kCrmRoles, Icons.contacts, 'crm_title', '/equipe/clients', ['contacts_new']),
+    _Module('inbox', kInboxRoles, Icons.inbox_outlined, 'ib_title', '/equipe/boites', []),
     _Module('articles', kArticleRoles, Icons.article_outlined, 'ar_title', '/equipe/articles', ['blog_drafts']),
   ]),
   ('grp_operations', [

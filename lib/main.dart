@@ -52,6 +52,7 @@ import 'screens/staff_refunds.dart';
 import 'screens/staff_emcf.dart';
 import 'screens/staff_cosign.dart';
 import 'screens/staff_bee_alerts.dart';
+import 'screens/staff_inbox.dart';
 import 'screens/staff_field.dart';
 import 'screens/staff_crm.dart';
 import 'screens/staff_settings.dart';
@@ -594,6 +595,17 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/factures', builder: (_, _) => const EmcfScreen()),
     GoRoute(path: '/equipe/contre-signatures', builder: (_, _) => const CosignScreen()),
     GoRoute(path: '/equipe/urgences', builder: (_, _) => const BeeAlertsStaffScreen()),
+    GoRoute(path: '/equipe/boites', builder: (_, _) => const InboxScreen()),
+    GoRoute(
+      path: '/equipe/boites/message/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/boites',
+      builder: (_, st) => InboxMessageScreen(id: st.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/equipe/boites/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/boites',
+      builder: (_, st) => InboxBoxScreen(boxId: st.pathParameters['id']!, title: st.uri.queryParameters['nom'] ?? ''),
+    ),
     GoRoute(
       path: '/equipe/urgences/:id',
       redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/urgences',
