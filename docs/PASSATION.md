@@ -878,7 +878,7 @@ payées, écran d'équipe, écran de vitrine.
 - Essais : `test/tv_login_test.dart`. Publiée en 0.62.0 avec l'accord du propriétaire
   (« oui publie la 0.62.0 »).
 
-## Lot 60 — session B (10/12/2026) : norme de design sur chaque appareil (non publiée)
+## Lot 60 — 0.63.0, session B (10/12/2026) : norme de design sur chaque appareil
 
 Demande du propriétaire (10/12/2026) : vérifier chaque écran pour l'administrateur et chaque
 profil, sur chaque appareil ; plus de logo en double ; taille et espacement des boutons ; aucun
