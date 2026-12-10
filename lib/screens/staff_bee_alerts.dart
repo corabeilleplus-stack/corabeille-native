@@ -216,7 +216,8 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
       ),
     );
     final distance = double.tryParse(km.text.replaceAll(',', '.'));
-    km.dispose();
+    // Le champ sert encore pendant la fermeture animée de la fenêtre : libéré après.
+    Future<void>.delayed(const Duration(seconds: 1), km.dispose);
     if (ok != true || distance == null || !mounted) return;
     await _run('beeAlertValidate', {
       'id': widget.id,
