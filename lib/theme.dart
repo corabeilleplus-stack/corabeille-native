@@ -1,19 +1,26 @@
-// Charte CORABEILLE (mêmes valeurs que le site, src/styles.css) : Or Miel mat, noir profond,
-// blanc cire, vert forêt ; titres Playfair Display, texte Inter. Le texte doré utilise la
-// teinte « or lisible » (contraste ≥ 4,5:1), jamais l'or brut.
+// Charte officielle CORABEILLE v1.0 (septembre 2025), appliquée strictement (propriétaire,
+// 10/12/2026) : Or Miel #D4AF37, Noir profond #000000, Blanc crème #F8F8F8 ; secondaires Vert
+// Sauge #A0B099 et Brun Terre / Grège #B5A595 ; titres Playfair Display, texte Open Sans
+// (14 points minimum) ; lignes fines dorées, motif d'alvéoles discret (lib/ui/honeycomb.dart).
+// Lisibilité (contrastes vérifiés) : l'or pur ne sert jamais de texte sur fond clair (1,98:1) ;
+// le texte doré y prend l'or miel foncé #7A5C0B (5,88:1). Sur noir, l'or de la charte se lit
+// (9,99:1). Texte noir sur bouton or : 9,99:1 ; noir sur sauge : 9,16:1.
 import 'package:material_ui/material_ui.dart';
 
 import 'core/display.dart' show Density, FontChoice;
 
 class Brand {
-  static const gold = Color(0xFFC49A4A); // hsl(41 49% 55%) Or mat
-  static const goldTextLight = Color(0xFF745016); // hsl(36 75% 26%)
-  static const goldTextDark = Color(0xFFD6B260); // hsl(41 60% 62%)
-  static const wax = Color(0xFFF5EBD3); // hsl(40 65% 90%) Blanc cire
-  static const black = Color(0xFF0A0A0A); // hsl(0 0% 4%)
-  static const ink = Color(0xFF141414); // hsl(0 0% 8%)
-  static const forest = Color(0xFF2E4C3F); // hsl(155 25% 24%)
-  static const iconBg = Color(0xFF191912);
+  static const gold = Color(0xFFD4AF37); // Or Miel
+  static const goldTextLight = Color(0xFF7A5C0B); // or lisible sur crème (5,88:1)
+  static const goldTextDark = Color(0xFFD4AF37); // or de la charte sur noir (9,99:1)
+  static const wax = Color(0xFFF8F8F8); // Blanc crème
+  static const black = Color(0xFF000000); // Noir profond
+  static const ink = Color(0xFF000000); // texte sur crème
+  static const sage = Color(0xFFA0B099); // Vert Sauge
+  static const greige = Color(0xFFB5A595); // Brun Terre / Grège
+  static const muted = Color(0xFF5E5A52); // texte secondaire sur crème (6,46:1)
+  static const forest = Color(0xFF4F6148); // sauge foncée (texte ou icône sur crème)
+  static const iconBg = Color(0xFF000000);
 }
 
 /// [highContrast] : bords et textes secondaires renforcés (réglage d'accessibilité).
@@ -33,7 +40,7 @@ ThemeData buildTheme(
   bool strongFocus = false,
 }) {
   final bodyFamily = switch (font) {
-    FontChoice.brand => 'Inter',
+    FontChoice.brand => 'Open Sans',
     FontChoice.readable => 'Atkinson Hyperlegible',
     FontChoice.device => null,
   };
@@ -48,24 +55,25 @@ ThemeData buildTheme(
     brightness: b,
     primary: Brand.gold,
     onPrimary: Brand.black,
-    secondary: dark ? const Color(0xFF3D6553) : Brand.forest,
-    onSecondary: Colors.white,
+    secondary: Brand.sage,
+    onSecondary: Brand.black,
+    tertiary: Brand.greige,
+    onTertiary: Brand.black,
     error: dark ? const Color(0xFFEB6060) : const Color(0xFFB01C1C),
     onError: Colors.white,
     surface: dark ? Brand.black : Brand.wax,
     onSurface: dark ? Brand.wax : Brand.ink,
-    surfaceContainerLowest: dark ? Brand.ink : Colors.white,
-    surfaceContainerLow: dark
-        ? const Color(0xFF181818)
-        : const Color(0xFFFAF4E6),
-    surfaceContainer: dark ? const Color(0xFF1F1F1F) : const Color(0xFFF2E9D2),
+    surfaceContainerLowest: dark ? const Color(0xFF0D0D0D) : Colors.white,
+    surfaceContainerLow: dark ? const Color(0xFF141414) : const Color(0xFFF3F1EC),
+    surfaceContainer: dark ? const Color(0xFF1B1B1B) : const Color(0xFFEDEAE3),
+    surfaceContainerHigh: dark ? const Color(0xFF222222) : const Color(0xFFE6E2D9),
     outline: highContrast
         ? (dark ? Brand.wax : Brand.ink)
-        : (dark ? const Color(0xFF2A2A2A) : const Color(0xFFDCD2BE)),
-    outlineVariant: dark ? const Color(0xFF242424) : const Color(0xFFE6DDCB),
+        : (dark ? const Color(0xFF3A352C) : Brand.greige),
+    outlineVariant: dark ? const Color(0xFF2A2721) : const Color(0xFFE2DCD0),
     onSurfaceVariant: highContrast
         ? (dark ? Brand.wax : Brand.ink)
-        : (dark ? const Color(0xFFBFB39C) : const Color(0xFF575757)),
+        : (dark ? const Color(0xFFC9C0AE) : Brand.muted),
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -99,12 +107,18 @@ ThemeData buildTheme(
   return base.copyWith(
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: dark ? Brand.gold : Brand.goldTextLight,
         textStyle: linkStyle,
         minimumSize: Size(target, target),
       ).copyWith(side: focusSide),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: Size(target, target)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: Size(target, target),
+        foregroundColor: dark ? Brand.gold : Brand.goldTextLight,
+        side: BorderSide(color: Brand.gold.withValues(alpha: 0.8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(minimumSize: Size(target, target)),
@@ -119,6 +133,8 @@ ThemeData buildTheme(
         fontWeight: FontWeight.w700,
       ),
       titleLarge: heading.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: heading.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      titleSmall: spaced.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -150,6 +166,67 @@ ThemeData buildTheme(
           color: scheme.onSurface,
         ),
       ),
+    ),
+    dividerTheme: DividerThemeData(
+      color: Brand.gold.withValues(alpha: dark ? 0.35 : 0.45),
+      thickness: 0.8,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerLowest,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Brand.gold, width: 2),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      selectedColor: Brand.gold.withValues(alpha: 0.30),
+      side: BorderSide(color: scheme.outlineVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      indicatorColor: Brand.gold,
+      labelColor: scheme.onSurface,
+      unselectedLabelColor: scheme.onSurfaceVariant,
+      dividerColor: scheme.outlineVariant,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Brand.gold.withValues(alpha: 0.35)),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLowest,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xFF1B1B1B) : Brand.black,
+      contentTextStyle: TextStyle(fontFamily: bodyFamily, color: Brand.wax, fontSize: 14),
+      actionTextColor: Brand.gold,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: Brand.gold.withValues(alpha: 0.30),
+      selectedIconTheme: IconThemeData(color: dark ? Brand.gold : Brand.black),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: Brand.gold,
+      foregroundColor: Brand.black,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

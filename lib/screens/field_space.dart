@@ -12,6 +12,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/haptics.dart';
 import '../core/tracking.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -113,11 +114,15 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     setState(() => _busy = true);
     try {
       await AppScope.of(context).api.fn(fn, body);
+      if (mounted) Haptics.success(context);
       if (done != null && mounted) _say(done);
       unawaited(_load());
       return true;
     } catch (e) {
-      if (mounted) _say(errorText(context, e));
+      if (mounted) {
+        Haptics.error(context);
+        _say(errorText(context, e));
+      }
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -125,6 +130,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
   }
 
   Future<void> _alert() async {
+    Haptics.alert();
     final s = S.of(context);
     final v = await showModalBottomSheet<(String, String)>(
       context: context,
@@ -224,13 +230,14 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             backgroundColor: const Color(0xFFC62828),
             foregroundColor: Colors.white,
             minimumSize: const Size.fromHeight(64),
-            textStyle: const TextStyle(
-              fontSize: 20,
+            textStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontSize: 22,
               fontWeight: FontWeight.w800,
+              letterSpacing: 2,
             ),
           ),
           onPressed: _busy ? null : _alert,
-          icon: const Icon(Icons.sos, size: 30),
+          icon: const Icon(Icons.warning_rounded, size: 30),
           label: Text(s.t('fs_alertButton')),
         ),
         if (sos.isNotEmpty) ...[

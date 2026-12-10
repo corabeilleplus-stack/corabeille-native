@@ -1,0 +1,116 @@
+// Aperçus réels des écrans (téléphone, tablette, sombre) avec les polices de la charte.
+// À lancer à la main : flutter test test_apercu --update-goldens ; images dans test_apercu/png.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:corabeille/api.dart';
+import 'package:corabeille/core/cart.dart';
+import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/screens/field_space.dart';
+import 'package:corabeille/screens/producer_space.dart';
+import 'package:corabeille/screens/staff_settings.dart';
+import 'package:corabeille/theme.dart';
+import 'package:corabeille/ui/common.dart';
+import 'package:corabeille/ui/frame.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../test/fakes.dart';
+
+Future<void> _font(String family, List<String> files) async {
+  final l = FontLoader(family);
+  for (final f in files) {
+    l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+  }
+  await l.load();
+}
+
+http.Response _ok(Object? d) => http.Response(
+  jsonEncode({'ok': true, 'status': 200, 'data': d}),
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+final _data = <String, Object?>{
+  'fieldHome': {
+    'is_agent': true,
+    'consented': true,
+    'mode': 'off',
+    'in_work_hours': true,
+    'sos_phone': '+22969927070',
+    'missions': [
+      {'id': 'm1', 'title': 'Visite du rucher d\'Allada', 'status': 'planned', 'site_label': 'Allada, Atlantique', 'description': 'Contrôle des hausses et relevé du poids.'},
+      {'id': 'm2', 'title': 'Récolte Zè', 'status': 'done'},
+    ],
+    'alerts': [],
+    'messages': [
+      {'id': 1, 'mine': false, 'body': 'Bonjour, la hausse 3 est à surveiller.', 'created_at': '2026-12-10T08:00:00Z'},
+      {'id': 2, 'mine': true, 'body': 'Bien reçu, j\'y vais à 10 h.', 'created_at': '2026-12-10T08:05:00Z'},
+    ],
+  },
+  'producerHome': {
+    'settings': {'enabled': true, 'commission': {'ruche': 20}, 'statement_days': 7},
+    'profile': {'status': 'approved', 'display_name': 'Rucher de Zè'},
+    'products': [
+      {'product_id': 'p1', 'status': 'approved', 'category': 'ruche', 'stock_location': 'producteur', 'product': {'name': 'Miel de karité 500 g', 'price_xof': 5000, 'stock': 12}},
+      {'product_id': 'p2', 'status': 'proposed', 'category': 'ruche', 'stock_location': 'depot', 'proposed_price_xof': 3500, 'product': {'name': 'Cire d\'abeille'}},
+    ],
+    'pickups': [
+      {'id': 'k1', 'status': 'to_prepare', 'created_at': '2026-12-10T07:00:00Z', 'items': [{'name': 'Miel de karité 500 g', 'qty': 6}]},
+    ],
+    'sales': [],
+    'statements': [
+      {'id': 's1', 'code': 'REL-2026-48', 'net_xof': 48000, 'status': 'issued', 'issued_at': '2026-12-01T00:00:00Z', 'lines_count': 12},
+    ],
+    'moves': [],
+  },
+};
+
+Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(412, 915), Brightness b = Brightness.light, String role = 'admin'}) async {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final api = Api(
+    base: 'https://exemple.test',
+    client: MockClient((req) async {
+      if (req.url.path == '/api/app/v1/moi') {
+        return http.Response(jsonEncode({'id': 'u1', 'full_name': 'Corneille', 'role': role}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      }
+      return _ok(_data[req.url.pathSegments.last] ?? {});
+    }),
+  );
+  await tester.pumpWidget(AppScope(
+    api: api,
+    auth: FakeAuth(signedIn: true),
+    cart: Cart(),
+    messages: ServerMessages(),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(b),
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: WideFrame(child: home),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
+}
+
+void main() {
+  setUpAll(() async {
+    await _font('Open Sans', ['assets/fonts/OpenSans.ttf']);
+    await _font('Playfair Display', ['assets/fonts/PlayfairDisplay.ttf']);
+    await _font('MaterialIcons', ['/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  });
+
+  testWidgets('terrain téléphone', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-telephone'));
+  testWidgets('terrain sombre', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-sombre', b: Brightness.dark));
+  testWidgets('producteur produits tablette', (t) async {
+    await _shot(t, const ProducerSpace(poll: false), 'producteur-tablette', size: const Size(1280, 800));
+  });
+  testWidgets('réglages téléphone', (t) => _shot(t, const SettingsCenterScreen(), 'reglages-telephone'));
+}

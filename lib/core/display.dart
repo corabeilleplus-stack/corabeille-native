@@ -24,7 +24,7 @@ const fontFactors = {
   FontScale.huge: 2.0,
 };
 
-/// Police : celle de la charte (Inter et Playfair Display), une police très lisible (Atkinson
+/// Police : celle de la charte (Open Sans et Playfair Display), une police très lisible (Atkinson
 /// Hyperlegible, pensée pour la basse vision) ou celle de l'appareil.
 enum FontChoice { brand, readable, device }
 

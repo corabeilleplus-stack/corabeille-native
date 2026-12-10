@@ -628,3 +628,19 @@ S'ajoute au lot 9 de la session B (sans le doubler).
   page publique du site, appel vidéo sur ordinateur.
 - Règle de formatage : ne jamais lancer `dart format` sur un fichier existant (style du dépôt
   différent) ; seulement sur les fichiers créés dans le lot.
+
+## Lot 45 — 0.48.0 (10/12/2026) : socle du design (charte officielle stricte), appareils, retours tactiles
+- Décision du propriétaire (10/12/2026) : charte officielle v1.0 stricte ; fonctions du téléphone
+  prioritaires : appareil photo, biométrie et sécurité, hors ligne, vibrations / sons / widgets ;
+  mise à jour instantanée ; plus aucun écran vers le site, même pour l'administration.
+- `theme.dart` : Or Miel #D4AF37, Noir #000000, Crème #F8F8F8, Sauge #A0B099, Grège #B5A595 ;
+  Playfair Display (titres, titleMedium compris), Open Sans (texte ; police ajoutée, OFL ;
+  Inter retirée). Texte doré sur fond clair : #7A5C0B (5,88:1) ; or pur jamais en texte sur
+  crème (1,98:1). Séparateurs dorés fins, champs, puces, onglets, dialogues, feuilles,
+  messages flottants, barre latérale.
+- `ui/honeycomb.dart` (motif d'alvéoles 10–20 %), `ui/frame.dart` (WideFrame : pages
+  centrées et encadrées sur tablette / ordinateur, appliqué à toutes les pages hors onglets par
+  `_framed` dans main.dart), `core/haptics.dart` (tap, succès, erreur, alerte SOS toujours).
+- `test_apercu/` : aperçus réels (polices chargées) — `flutter test test_apercu --update-goldens`,
+  images dans test_apercu/png (hors suite habituelle).
+- Note : l'or du site (#C49A4A) diffère de la charte stricte de l'application (#D4AF37).

@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/haptics.dart';
 import '../core/identity.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -427,11 +428,13 @@ Future<bool> saveWithIdentity(
   final api = AppScope.of(context).api;
   final messenger = ScaffoldMessenger.of(context);
   if (!await confirmIdentity(context)) {
+    if (context.mounted) Haptics.error(context);
     messenger.showSnackBar(SnackBar(content: Text(s.t('id_refused'))));
     return false;
   }
   try {
     await api.fn(fn, body);
+    if (context.mounted) Haptics.success(context);
     messenger.showSnackBar(SnackBar(content: Text(s.t('set_saved'))));
     return true;
   } catch (e) {

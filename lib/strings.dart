@@ -1616,8 +1616,8 @@ class S {
     },
     'd_fontBrand': {'fr': "CORABEILLE", 'en': "CORABEILLE"},
     'd_fontBrandHelp': {
-      'fr': "Les polices de la marque (Playfair Display et Inter).",
-      'en': "The brand fonts (Playfair Display and Inter).",
+      'fr': "Les polices de la charte (Playfair Display et Open Sans).",
+      'en': "The brand fonts (Playfair Display and Open Sans).",
     },
     'd_fontReadable': {'fr': "Très lisible", 'en': "Highly legible"},
     'd_fontReadableHelp': {

@@ -46,6 +46,7 @@ import 'screens/staff_settings.dart';
 import 'screens/my_tasks.dart';
 import 'screens/producer_space.dart';
 import 'screens/field_space.dart';
+import 'ui/frame.dart';
 import 'screens/notifications_screen.dart';
 import 'core/notif_count.dart';
 import 'screens/scanner_screen.dart';
@@ -394,7 +395,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     return null;
   },
   errorBuilder: (_, _) => const _UnknownPage(),
-  routes: [
+  routes: _framed([
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell),
       branches: [
@@ -559,8 +560,24 @@ GoRouter buildRouter(Api api) => GoRouter(
         body: AboutScreen(api: api),
       ),
     ),
-  ],
+  ]),
 );
+
+/// Pages ouvertes par-dessus les onglets : centrées et encadrées sur tablette et ordinateur
+/// (WideFrame). Les onglets (StatefulShellRoute) gardent leur propre mise en page.
+List<RouteBase> _framed(List<RouteBase> routes) => [
+  for (final r in routes)
+    if (r is GoRoute && r.builder != null)
+      GoRoute(
+        path: r.path,
+        name: r.name,
+        redirect: r.redirect,
+        routes: r.routes,
+        builder: (c, s) => WideFrame(child: r.builder!(c, s)),
+      )
+    else
+      r,
+];
 
 /// Onglets en bas sur téléphone et tablette, rail à gauche sur grand écran (comme le web
 /// installé). Toucher l'onglet ouvert revient à son premier écran.

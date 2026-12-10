@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/haptics.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -96,6 +97,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
     setState(() => _busy = true);
     try {
       final r = await AppScope.of(context).api.fn(fn, body);
+      if (mounted) Haptics.success(context);
       if (done != null && mounted) _say(done);
       unawaited(_load());
       return r ?? true;
