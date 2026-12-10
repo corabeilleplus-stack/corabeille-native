@@ -12,6 +12,7 @@ import 'staff_finance.dart' show kFinanceRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
 import 'staff_studio.dart' show kStudioRoles;
+import 'staff_refunds.dart' show kRefundRoles;
 import '../core/capabilities.dart';
 import 'staff_field.dart' show kFieldManagerRoles;
 import 'staff_crm.dart' show kCrmRoles;
@@ -257,6 +258,7 @@ final _kGroups = [
   ]),
   ('grp_admin', [
     _Module('finance', kFinanceRoles, Icons.account_balance, 'fin_title', '/equipe/finances', []),
+    _Module('refunds', kRefundRoles, Icons.currency_exchange, 'rf_title', '/equipe/remboursements', []),
     _Module('formations', kFormationRoles, Icons.school, 'frm_title', '/equipe/formations', ['formations_draft']),
     _Module('accounts', {'admin'}, Icons.manage_accounts_outlined, 'ta_title', '/equipe/comptes',
         ['invitations_pending', 'place_requests', 'mandates_ending', 'task_requests']),

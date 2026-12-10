@@ -896,3 +896,23 @@ mot ni signe d'une autre plateforme (pas d'Android ou d'iPhone sur Windows) ; au
   (thème commun) ; barre de rubriques d'Affichage ; icônes de téléphone neutres.
 - Limite : le contrôle tourne avec un serveur simulé (listes vides) ; les écrans remplis de
   données restent à revoir sur appareils réels.
+
+## Lot 61 — session B (10/12/2026) : remboursements natifs, paiements au mauvais montant (non publiée)
+
+Demande du propriétaire (10/12/2026) : corriger webhooks, paiement, caisse, API comptable, écrans
+pas encore natifs, portefeuille et paiement NFC. Choix : portefeuille = points et avoirs + gains à
+verser + vrai portefeuille d'argent (ce dernier seulement avec un partenaire agréé BCEAO et l'avis
+du juriste) ; NFC = carte CORABEILLE, téléphone contre téléphone, étiquettes des pots, cartes
+bancaires plus tard ; caisse = panier et paiement, caisse de boutique, encaissement à la porte,
+autres ; ordre : paiements et finances, urgences, boîtes de réception, producteurs et flotte.
+
+- Site (lot-3a) : un débit pawaPay réel au mauvais montant n'est plus ignoré par le rappel :
+  commande marquée `amount_mismatch` (file des remboursements) et administration + comptabilité
+  prévenues (`prod_notify_roles`) ; `src/lib/payment-anomaly.server.ts`.
+- Application : écran « Remboursements » (`/equipe/remboursements`, admin et responsable
+  boutique) : dossiers à étudier / acceptés / refusés, accepter avec la faute (montant calculé par
+  la base), refuser avec motif, remboursement effectué avec référence, ouvrir un dossier pour un
+  débit sans dossier, preuves lues par lien court. Essais `test/refunds_test.dart` ; route ajoutée
+  au contrôle des écrans.
+- Suite prévue : factures e-MCF, virements pawaPay, contre-signatures, caisse de boutique,
+  portefeuille (points, avoirs, gains), NFC, puis urgences, boîtes, producteurs et flotte.
