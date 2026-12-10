@@ -779,7 +779,7 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 
 **Parité** : `docs/PARITE-NATIF.md` (relevé automatique, à relancer après chaque lot).
 
-## Lot 57 — session B (10/12/2026) : l'application s'adapte aux ressources de l'appareil
+## Lot 57 — 0.60.0, session B (10/12/2026) : l'application s'adapte aux ressources de l'appareil
 
 **Règle du propriétaire (10/12/2026).** L'application native s'adapte aux ressources de chaque
 appareil, pour chaque profil : un écran ne montre jamais une action que l'appareil ne sait pas
@@ -819,4 +819,4 @@ sa propre détection.
 2. « Téléphone jumelé » pour scanner depuis un ordinateur : affiché comme moyen, mais l'envoi du
    code du téléphone vers l'ordinateur n'existe pas encore (demande un circuit serveur).
 3. Partage d'écran pendant un direct (téléphone, tablette) : demande le même module que (1).
-4. Version non augmentée (pubspec 0.59.0) : la publication reste à la session A.
+4. Publiée en 0.60.0 (accord du propriétaire, 10/12/2026).
