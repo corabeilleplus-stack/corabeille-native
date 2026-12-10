@@ -1,3 +1,6 @@
+// Ouverture animée et bienvenue (propriétaire, 10/12/2026) : jouées une seule fois à la première
+// installation ; après une mise à jour, seule l'ouverture animée, une fois ; ensuite plus jamais,
+// sauf données de l'application effacées ou réinstallation. On garde la version vue.
 // Écran de bienvenue vu ou non (aucun module en plus) : coffre de l'appareil sur téléphone et
 // tablette, petit fichier dans le dossier de l'application sur ordinateur (sous Linux, le coffre
 // du système peut manquer et son module arrête alors l'application). En cas d'erreur, l'écran
@@ -35,62 +38,68 @@ class FileWelcomeStore implements WelcomeStore {
   File get _file => File('$dir${Platform.pathSeparator}welcome_seen_v1');
 
   @override
-  Future<bool> seen() async {
+  Future<String?> seenVersion() async {
     try {
-      return await _file.exists();
+      if (!await _file.exists()) return null;
+      final v = (await _file.readAsString()).trim();
+      // Ancien fichier (« 1 ») : bienvenue vue sur une version plus ancienne.
+      return v.isEmpty || v == '1' ? 'old' : v;
     } catch (_) {
-      return true;
+      return 'unknown';
     }
   }
 
   @override
-  Future<void> setSeen(bool value) async {
+  Future<void> markSeen(String version) async {
     try {
-      if (value) {
-        await Directory(dir).create(recursive: true);
-        await _file.writeAsString('1');
-      } else if (await _file.exists()) {
-        await _file.delete();
-      }
+      await Directory(dir).create(recursive: true);
+      await _file.writeAsString(version);
     } catch (_) {}
   }
 }
 
 abstract class WelcomeStore {
-  Future<bool> seen();
-  Future<void> setSeen(bool value);
+  /// Version de l'application à laquelle l'ouverture a été vue ; null = jamais (installation).
+  Future<String?> seenVersion();
+  Future<void> markSeen(String version);
 }
 
 class SecureWelcomeStore implements WelcomeStore {
-  static const _key = 'welcome_seen_v1';
+  static const _legacy = 'welcome_seen_v1';
+  static const _key = 'welcome_seen_version';
   final _vault = const FlutterSecureStorage();
 
   @override
-  Future<bool> seen() async {
+  Future<String?> seenVersion() async {
     try {
-      return await _vault.read(key: _key) == '1';
+      final v = await _vault.read(key: _key);
+      if (v != null && v.isNotEmpty) return v;
+      return await _vault.read(key: _legacy) == '1' ? 'old' : null;
     } catch (_) {
-      return true;
+      // Coffre illisible : on n'impose rien (l'ouverture ne bloque jamais l'application).
+      return 'unknown';
     }
   }
 
   @override
-  Future<void> setSeen(bool value) async {
+  Future<void> markSeen(String version) async {
     try {
-      if (value) {
-        await _vault.write(key: _key, value: '1');
-      } else {
-        await _vault.delete(key: _key);
-      }
+      await _vault.write(key: _key, value: version);
     } catch (_) {}
   }
 }
 
 class MemoryWelcomeStore implements WelcomeStore {
-  MemoryWelcomeStore({this.value = false});
+  MemoryWelcomeStore({this.value = false, this.version});
+
+  /// Vue (sur n'importe quelle version) ; [version] : version vue, si connue.
   bool value;
+  String? version;
   @override
-  Future<bool> seen() async => value;
+  Future<String?> seenVersion() async => version ?? (value ? 'same' : null);
   @override
-  Future<void> setSeen(bool v) async => value = v;
+  Future<void> markSeen(String v) async {
+    value = true;
+    version = v;
+  }
 }

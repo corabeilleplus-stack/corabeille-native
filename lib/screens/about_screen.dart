@@ -5,7 +5,7 @@ import '../api.dart';
 import '../core/updates.dart';
 import '../strings.dart';
 import '../ui/update_banner.dart';
-import 'welcome_screen.dart';
+import 'package:go_router/go_router.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key, required this.api});
@@ -63,12 +63,9 @@ class _AboutScreenState extends State<AboutScreen> {
                 const UpdateTile(),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.slideshow_outlined),
-                  title: Text(s.t('replayWelcome')),
-                  onTap: () {
-                    WelcomeGate.replay(context);
-                    Navigator.of(context).maybePop();
-                  },
+                  leading: const Icon(Icons.auto_stories),
+                  title: Text(s.t('g_openGuide')),
+                  onTap: () => context.push('/guide'),
                 ),
                 const Divider(height: 1),
                 ListTile(

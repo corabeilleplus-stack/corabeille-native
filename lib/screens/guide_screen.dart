@@ -12,6 +12,7 @@ import '../core/haptics.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/brand_video.dart';
 import '../ui/hive_art.dart';
 import 'staff_crm.dart' show kCrmRoles;
 import 'staff_entry.dart' show kEntryRoles;
@@ -181,7 +182,7 @@ class _GuideScreenState extends State<GuideScreen> {
       child: Scaffold(
         backgroundColor: Brand.black,
         appBar: AppBar(
-          backgroundColor: Brand.black,
+          backgroundColor: Colors.transparent,
           title: Text(s.t('g_title', {'role': s.t('role_$role')})),
           actions: [
             if (!last)
@@ -192,7 +193,11 @@ class _GuideScreenState extends State<GuideScreen> {
               ),
           ],
         ),
-        body: SafeArea(
+        extendBodyBehindAppBar: true,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: BrandVideoBackground(film: BrandFilm.savanna, veil: 0.66)),
+            SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: wide ? 980 : 560),
@@ -299,6 +304,8 @@ class _GuideScreenState extends State<GuideScreen> {
               ),
             ),
           ),
+        ),
+          ],
         ),
       ),
     );

@@ -3,58 +3,74 @@
 // aux notifications, à la caméra, au stockage… »). Fond noir de la charte avec alvéoles dorées qui
 // dérivent, abeille vivante, illustrations qui entrent en douceur, puis une page d'autorisations
 // (téléphone et tablette) avant d'ouvrir l'application. « Revoir le guide » dans À propos.
+import 'dart:async';
 import 'dart:io' show Platform;
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/updates.dart' show kAppVersion;
 import '../core/welcome.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../core/display.dart' show DisplayScope;
 import '../ui/bee.dart';
+import '../ui/brand_video.dart';
 import '../ui/hive_art.dart';
 
-/// Affiche le guide tant qu'il n'a pas été vu sur cet appareil.
+/// Ouverture : première installation → animation puis bienvenue ; mise à jour → animation seule,
+/// une fois ; ensuite plus jamais (sauf données effacées ou réinstallation). Les guides des
+/// profils, eux, restent à revoir (Moi › Guide et assistante).
 class WelcomeGate extends StatefulWidget {
   const WelcomeGate({super.key, required this.store, required this.child});
   final WelcomeStore store;
   final Widget child;
 
-  /// Rejoue le guide (depuis À propos).
-  static void replay(BuildContext context) =>
-      context.findAncestorStateOfType<_WelcomeGateState>()?._show();
-
   @override
   State<WelcomeGate> createState() => _WelcomeGateState();
 }
 
+enum _Opening { loading, full, intro, none }
+
 class _WelcomeGateState extends State<WelcomeGate> {
-  bool? _seen;
+  _Opening _mode = _Opening.loading;
 
   @override
   void initState() {
     super.initState();
-    widget.store.seen().then((v) {
-      if (mounted) setState(() => _seen = v);
+    widget.store.seenVersion().then((v) {
+      if (!mounted) return;
+      setState(() {
+        _mode = v == null
+            ? _Opening.full
+            : (v == kAppVersion || v == 'same' || v == 'unknown')
+            ? _Opening.none
+            : _Opening.intro;
+      });
     });
   }
 
-  void _show() => setState(() => _seen = false);
-
   Future<void> _done() async {
-    setState(() => _seen = true);
-    await widget.store.setSeen(true);
+    setState(() => _mode = _Opening.none);
+    await widget.store.markSeen(kAppVersion);
   }
 
   @override
   Widget build(BuildContext context) {
+    var mode = _mode;
+    // Mouvement réduit : pas d'animation de mise à jour (on la compte comme vue).
+    if (mode == _Opening.intro && stillMotion(context)) {
+      mode = _Opening.none;
+      unawaited(widget.store.markSeen(kAppVersion));
+    }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
-      child: _seen == false
-          ? WelcomeScreen(key: const ValueKey('welcome'), onDone: _done)
-          : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
+      child: switch (mode) {
+        _Opening.full => WelcomeScreen(key: const ValueKey('welcome'), onDone: _done),
+        _Opening.intro => IntroAnimation(key: const ValueKey('intro'), onDone: _done),
+        _Opening.loading => const ColoredBox(key: ValueKey('loading'), color: Brand.black),
+        _Opening.none => KeyedSubtree(key: const ValueKey('app'), child: widget.child),
+      },
     );
   }
 }
@@ -79,15 +95,10 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen>
-    with SingleTickerProviderStateMixin {
+class _WelcomeScreenState extends State<WelcomeScreen> {
   final _pages = PageController();
   int _i = 0;
   bool? _intro;
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 30),
-  );
 
   static const _slides = [
     (null, 'w1Title', 'w1Text'),
@@ -106,22 +117,11 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     super.didChangeDependencies();
     // Ouverture animée une fois, avant les vues (pas en mouvement réduit).
     _intro ??= !stillMotion(context);
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (!still && !_drift.isAnimating && !_isTest) _drift.repeat();
   }
-
-  static final bool _isTest = () {
-    try {
-      return Platform.environment.containsKey('FLUTTER_TEST');
-    } catch (_) {
-      return false;
-    }
-  }();
 
   @override
   void dispose() {
     _pages.dispose();
-    _drift.dispose();
     super.dispose();
   }
 
@@ -188,36 +188,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         backgroundColor: Brand.black,
         body: Stack(
           children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _drift,
-                builder: (context, _) => CustomPaint(
-                  painter: HoneycombPainter(
-                    color: Brand.gold.withValues(alpha: 0.10),
-                    cell: 26,
-                    phase: _drift.value * 26 * math.sqrt(3) * 2,
-                  ),
-                ),
-              ),
-            ),
-            // Halo doré derrière l'illustration.
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.35),
-                      radius: 1.1,
-                      colors: [
-                        Brand.gold.withValues(alpha: 0.20),
-                        Brand.gold.withValues(alpha: 0.07),
-                        Brand.gold.withValues(alpha: 0),
-                      ],
-                      stops: const [0, 0.45, 1],
-                    ),
-                  ),
-                ),
-              ),
+            // Film réaliste de la marque (coulée de miel), sous un voile sombre.
+            const Positioned.fill(
+              child: BrandVideoBackground(film: BrandFilm.honey, veil: 0.62),
             ),
             SafeArea(
               child: Center(

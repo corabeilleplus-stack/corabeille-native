@@ -664,3 +664,19 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Essais : `test/flutter_test_config.dart` (guide déjà vu partout), `test/guide_test.dart`,
   profile_test (guide après connexion). Aperçus : test_apercu (ouverture, bienvenue, guide,
   assistante).
+
+## Lot 47 — 0.50.0 (10/12/2026) : ouverture une seule fois, films réalistes, finitions douces
+- Ouverture (propriétaire, 10/12/2026) : première installation → animation puis bienvenue ;
+  mise à jour → animation seule, une fois ; ensuite jamais (sauf données effacées ou
+  réinstallation). `core/welcome.dart` garde la VERSION vue (`welcome_seen_version` ;
+  l'ancien `welcome_seen_v1` = vue sur une ancienne version). « Revoir le guide de bienvenue »
+  retiré d'À propos (remplacé par le guide du profil) ; seuls les guides de profil se revoient.
+- `ui/brand_video.dart` : films réalistes du site (public/media/fonds, ~2,5 Mo dans
+  assets/media) en fond, muets, en boucle, voile sombre ; image fixe pendant le chargement, en
+  mouvement réduit, dans les essais et sous Windows / Linux. Ouverture : pollen doré ;
+  bienvenue : coulée de miel ; guides : savane du matin.
+- Thème : échelle 32 / 24 / 20 / 16 / 14 / 12, interlignes aérés, boutons plus généreux
+  (rayon 16, marges 24×14), cartes rayon 20, champs 14, toucher InkSparkle, transitions
+  FadeForwards (Android, Windows, Linux) et Cupertino (iPhone, Mac) — dépendance cupertino_ui.
+- Abeilles photoréalistes : aucun film ni photo d'abeille réelle dans le projet ; à fournir par
+  le propriétaire (son rucher) ou sous licence, puis à intégrer comme les films.

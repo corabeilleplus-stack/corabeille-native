@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'bee.dart' show BeePainter;
+import 'brand_video.dart';
 
 bool get _isTest {
   try {
@@ -312,8 +313,9 @@ class _IntroAnimationState extends State<IntroAnimation>
         _c.value = 1;
         _finish();
       },
-      child: ColoredBox(
-        color: Brand.black,
+      child: BrandVideoBackground(
+        film: BrandFilm.pollen,
+        veil: 0.35,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {

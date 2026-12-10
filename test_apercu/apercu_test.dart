@@ -173,5 +173,11 @@ Future<void> _shotRouter(WidgetTester tester, GoRouter router, String name, {Str
     ),
   ));
   await tester.pumpAndSettle();
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
 }

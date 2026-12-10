@@ -5,6 +5,7 @@
 // Lisibilité (contrastes vérifiés) : l'or pur ne sert jamais de texte sur fond clair (1,98:1) ;
 // le texte doré y prend l'or miel foncé #7A5C0B (5,88:1). Sur noir, l'or de la charte se lit
 // (9,99:1). Texte noir sur bouton or : 9,99:1 ; noir sur sauge : 9,16:1.
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import 'core/display.dart' show Density, FontChoice;
@@ -86,11 +87,37 @@ ThemeData buildTheme(
       Density.comfortable => const VisualDensity(horizontal: 2, vertical: 2),
     },
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    // Toucher doux (scintillement léger) et transitions d'écran fondues de 200–300 ms.
+    splashFactory: InkSparkle.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
     focusColor: strongFocus ? Brand.gold.withValues(alpha: 0.55) : null,
   );
+  // Échelle (propriétaire, 10/12/2026) : titre 32, sous-titre 24, section 20, texte 16,
+  // légende 14, micro 12 (jamais moins) ; interligne aéré pour une lecture douce.
+  final scaled = base.textTheme.copyWith(
+    displaySmall: base.textTheme.displaySmall?.copyWith(fontSize: 32, height: 1.2),
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(fontSize: 28, height: 1.2),
+    headlineSmall: base.textTheme.headlineSmall?.copyWith(fontSize: 24, height: 1.25),
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontSize: 20, height: 1.3),
+    titleMedium: base.textTheme.titleMedium?.copyWith(fontSize: 18, height: 1.3),
+    titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 15, height: 1.35),
+    bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 16, height: 1.5),
+    bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
+    bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 13, height: 1.4),
+    labelLarge: base.textTheme.labelLarge?.copyWith(fontSize: 15, letterSpacing: 0.2),
+    labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
+  );
   final spaced = wideSpacing
-      ? base.textTheme.apply(letterSpacingDelta: 0.6, heightFactor: 1.2)
-      : base.textTheme;
+      ? scaled.apply(letterSpacingDelta: 0.6, heightFactor: 1.2)
+      : scaled;
   final heading = headingFamily == null
       ? spaced
       : spaced.apply(fontFamily: headingFamily);
@@ -114,10 +141,11 @@ ThemeData buildTheme(
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: Size(target, target),
+        minimumSize: Size(target, target + 4),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         foregroundColor: dark ? Brand.gold : Brand.goldTextLight,
         side: BorderSide(color: Brand.gold.withValues(alpha: 0.8)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -152,7 +180,7 @@ ThemeData buildTheme(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
@@ -175,15 +203,15 @@ ThemeData buildTheme(
       filled: true,
       fillColor: scheme.surfaceContainerLowest,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: scheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Brand.gold, width: 2),
       ),
     ),
@@ -233,8 +261,11 @@ ThemeData buildTheme(
         textStyle: TextStyle(fontFamily: bodyFamily, fontSize: 15, fontWeight: FontWeight.w600),
         backgroundColor: Brand.gold,
         foregroundColor: Brand.black,
-        minimumSize: Size(44, target),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: Size(44, target + 4),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        elevation: 0,
+        animationDuration: const Duration(milliseconds: 150),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ).copyWith(side: focusSide),
     ),
   );

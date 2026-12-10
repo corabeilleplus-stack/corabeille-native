@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:corabeille/core/updates.dart';
 import 'package:corabeille/core/welcome.dart';
 import 'package:corabeille/main.dart';
+import 'package:corabeille/screens/welcome_screen.dart';
 import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -257,5 +258,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Passer'), findsNothing);
     expect(find.text('Fil'), findsWidgets);
+  });
+
+  testWidgets('mise à jour : ouverture comptée une fois pour la nouvelle version, plus jamais ensuite', (
+    tester,
+  ) async {
+    final store = MemoryWelcomeStore(version: '0.1.0');
+    await tester.pumpWidget(
+      CorabeilleApp(api: serverWith(), auth: FakeAuth(), welcome: store),
+    );
+    await tester.pumpAndSettle();
+    // Mouvement réduit (essais) : pas d'animation, l'application s'ouvre et la version est notée.
+    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.text('Fil'), findsWidgets);
+    expect(store.version, kAppVersion);
   });
 }
