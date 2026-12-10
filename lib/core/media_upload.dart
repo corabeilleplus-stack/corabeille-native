@@ -35,8 +35,14 @@ String mimeOf(String name) {
   if (n.endsWith('.mov')) return 'video/quicktime';
   if (n.endsWith('.webm')) return 'video/webm';
   if (n.endsWith('.pdf')) return 'application/pdf';
+  if (n.endsWith('.docx')) return kDocx;
+  if (n.endsWith('.xlsx')) return kXlsx;
   return 'application/octet-stream';
 }
+
+const kDocx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const kXlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const _docExt = {'application/pdf': 'pdf', kDocx: 'docx', kXlsx: 'xlsx'};
 
 enum _Source { camera, gallery, video, cameraVideo, document }
 
@@ -56,7 +62,8 @@ Future<PickedMedia?> pickMedia(
   final caps = DeviceCaps.of(context);
   final images = allowed.any((t) => t.startsWith('image/'));
   final videos = allowed.any((t) => t.startsWith('video/'));
-  final docs = allowed.contains('application/pdf');
+  final docExt = [for (final t in allowed) ?_docExt[t]];
+  final docs = docExt.isNotEmpty;
   PickedMedia? picked;
   final testPick = debugPickMedia;
   if (testPick != null) {
@@ -114,7 +121,7 @@ Future<PickedMedia?> pickMedia(
           );
           if (x != null) picked = PickedMedia(await x.readAsBytes(), x.name, mimeOf(x.name));
         case _Source.document:
-          final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf']);
+          final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: docExt);
           if (files.isNotEmpty) {
             final f = files.first;
             picked = PickedMedia(await f.readAsBytes(), f.name, mimeOf(f.name));

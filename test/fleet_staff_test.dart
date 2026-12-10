@@ -42,6 +42,14 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           });
         case 'courierAlertsBoard':
           return _ok({'ready': true, 'alerts': [{'id': '22222222-3333-4444-8555-666666666666', 'kind': 'panne', 'courier_name': 'Koffi', 'created_at': '2026-12-10T10:00:00Z'}]});
+        case 'staffCourierThreads':
+          return _ok({'ready': true, 'threads': [
+            {'courier_id': 'c9', 'name': 'Koffi', 'last_message_at': '2026-12-10T09:00:00Z', 'unread': 'courier', 'preview': 'Pneu crevé'},
+          ]});
+        case 'staffCourierRead':
+          return _ok({'ready': true, 'open': true, 'messages': [
+            {'id': 'm1', 'mine': false, 'author': 'Koffi', 'body': 'Pneu crevé', 'files': [], 'created_at': '2026-12-10T09:00:00Z'},
+          ]});
         case 'staffCourierDocs':
           return _ok({
             'ready': true,
@@ -90,6 +98,8 @@ void main() {
     await tester.tap(find.byKey(const Key('fl-reason-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'courierAlertHandle').single.$2, {'alert_id': '22222222-3333-4444-8555-666666666666'});
+    await tester.ensureVisible(find.byKey(const Key('fl-tab-versements')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fl-tab-versements')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fl-prepare-c1')));
@@ -115,5 +125,21 @@ void main() {
       {'id': 'doc-1', 'status': 'validated'},
       {'id': 'doc-2', 'status': 'rejected', 'note': 'Attestation illisible'},
     ]);
+  });
+
+  testWidgets('messages des livreurs : discussion ouverte et réponse', (tester) async {
+    final calls = await _show(tester, const FleetStaffScreen());
+    expect(find.text('Messages (1)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fl-tab-messages')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fl-thread-c9')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pneu crevé'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('ch-input')), 'Un autre livreur prend la course.');
+    await tester.tap(find.byKey(const Key('ch-send')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls.where((c) => c.$1 == 'staffCourierPost').single.$2,
+        {'courier_id': 'c9', 'body': 'Un autre livreur prend la course.', 'files': []});
   });
 }

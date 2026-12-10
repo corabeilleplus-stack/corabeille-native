@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/json.dart';
+import '../core/media_upload.dart';
 import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -287,9 +288,36 @@ class _InboxMessageScreenState extends State<InboxMessageScreen> {
     final s = S.of(context);
     final text = _body.text.trim();
     if (text.isEmpty) return;
-    await _run('inboxReply', {'message_id': widget.id, 'kind': _kind, 'body': text, 'attachments': <Object>[]},
+    await _run('inboxReply', {'message_id': widget.id, 'kind': _kind, 'body': text, 'attachments': [..._files]},
         s.t(_kind == 'reponse' ? 'ib_sent' : 'ib_noted'));
-    if (mounted) _body.clear();
+    if (mounted) {
+      setState(() {
+        _body.clear();
+        _files.clear();
+      });
+    }
+  }
+
+  /// Fichier joint à la réponse : emplacement signé (seau inbox-attachments), envoi, puis la
+  /// réponse le cite ({path, name, type, size}) ; le serveur vérifie le contenu réel.
+  final _files = <Map<String, dynamic>>[];
+  Future<void> _attach() async {
+    final api = AppScope.of(context).api;
+    final m = await pickMedia(context,
+        allowed: const {'application/pdf', kDocx, kXlsx, 'image/jpeg', 'image/png', 'image/webp'}, maxBytes: 10 * 1024 * 1024);
+    if (m == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final name = m.name.length > 120 ? m.name.substring(m.name.length - 120) : m.name;
+      final slot = jsonMap(await api.fn('inboxReplyUploadSlot',
+          {'message_id': widget.id, 'name': name, 'type': m.type, 'size': m.bytes.length}));
+      final path = await uploadToSlot(api, {'bucket': 'inbox-attachments', 'path': slot['path'], 'token': slot['token']}, m);
+      if (mounted) setState(() => _files.add({'path': path, 'name': name, 'type': m.type, 'size': m.bytes.length}));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _takeIt() async {
@@ -414,6 +442,26 @@ class _InboxMessageScreenState extends State<InboxMessageScreen> {
             maxLength: 8000,
             decoration: InputDecoration(labelText: s.t(_kind == 'reponse' ? 'ib_replyHint' : 'ib_noteHint')),
           ),
+          if (_kind == 'reponse')
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final f in _files)
+                  InputChip(
+                    label: Text('${f['name']}'),
+                    onDeleted: _busy ? null : () => setState(() => _files.remove(f)),
+                  ),
+                if (_files.length < 5)
+                  TextButton.icon(
+                    key: const Key('ib-attach'),
+                    onPressed: _busy ? null : _attach,
+                    icon: const Icon(Icons.attach_file),
+                    label: Text(s.t('ib_attach')),
+                  ),
+              ],
+            ),
           FilledButton.icon(
             key: const Key('ib-send'),
             onPressed: _busy ? null : _send,

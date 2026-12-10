@@ -27,6 +27,7 @@ class ChatKind {
   static const orderStaff = ChatKind._('orderChatStaff', _orderTypes, 'ch_order');
   static const deliveryMember = ChatKind._('deliveryChatMember', kChatImageTypes, 'ch_delivery');
   static const deliveryStaff = ChatKind._('deliveryChatStaff', kChatImageTypes, 'ch_delivery');
+  static const courierStaff = ChatKind._('staffCourier', kChatImageTypes, 'ch_courier', idKey: 'courier_id');
   static const deliveryCourier = ChatKind._('deliveryChatCourier', kChatImageTypes, 'ch_delivery', idKey: 'delivery_id');
 }
 

@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
+import 'chat_thread.dart';
 import 'staff_field.dart' show openMap;
 
 const kFleetRoles = {'admin', 'shop_manager', 'operations_manager'};
@@ -35,6 +36,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
   Map<String, dynamic> _alerts = const {};
   List<Map<String, dynamic>> _payouts = const [];
   List<Map<String, dynamic>> _docs = const [];
+  List<Map<String, dynamic>> _threads = const [];
   Object? _error;
   bool _started = false;
   bool _busy = false;
@@ -54,7 +56,10 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       final b = jsonMap(await api.fn('fleetBoard', {}));
       Map<String, dynamic> rev = const {}, al = const {};
       Object? pay;
-      Map<String, dynamic> docs = const {};
+      Map<String, dynamic> docs = const {}, threads = const {};
+      try {
+        threads = jsonMap(await api.fn('staffCourierThreads', {}));
+      } catch (_) {}
       try {
         docs = jsonMap(await api.fn('staffCourierDocs', {}));
       } catch (_) {}
@@ -74,6 +79,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
         _alerts = al;
         _payouts = jsonList(pay);
         _docs = jsonList(docs['pending']);
+        _threads = jsonList(threads['threads']);
         _error = null;
       });
     } catch (e) {
@@ -146,8 +152,10 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       );
     }
     final alerts = jsonList(_alerts['alerts']).where((a) => a['handled_at'] == null).toList();
-    final tabs = ['courses', 'livreurs', 'pieces', 'alertes', 'versements'];
+    final tabs = ['courses', 'livreurs', 'messages', 'pieces', 'alertes', 'versements'];
+    final unread = _threads.where((t) => t['unread'] == 'courier').length;
     final Widget body = switch (_tab) {
+      'messages' => _threadsView(context),
       'pieces' => _docsView(context),
       'livreurs' => _couriers(context, jsonList(b['couriers'])),
       'alertes' => _alertsView(context, alerts),
@@ -160,10 +168,11 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
         children: [
           SizedBox(
             height: 64,
-            child: ListView(
+            // Tous les onglets construits (défilement horizontal) : aucun onglet n'est hors d'atteinte.
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              children: [
+              child: Row(children: [
                 for (final t in tabs)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -173,19 +182,52 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
                           ? '${s.t('fl_tab_$t')} (${alerts.length})'
                           : t == 'livreurs' && _reviews.isNotEmpty
                               ? '${s.t('fl_tab_$t')} (${_reviews.length})'
-                              : t == 'pieces' && _docs.isNotEmpty
+                              : t == 'messages' && unread > 0
+                                  ? '${s.t('fl_tab_$t')} ($unread)'
+                                  : t == 'pieces' && _docs.isNotEmpty
                                   ? '${s.t('fl_tab_$t')} (${_docs.length})'
                                   : s.t('fl_tab_$t')),
                       selected: _tab == t,
                       onSelected: (_) => setState(() => _tab = t),
                     ),
                   ),
-              ],
+              ]),
             ),
           ),
           Expanded(child: RefreshIndicator(onRefresh: _load, child: body)),
         ],
       ),
+    );
+  }
+
+  /// Messages avec chaque livreur (photos jointes) : même discussion que sur le site.
+  Widget _threadsView(BuildContext context) {
+    final s = S.of(context);
+    if (_threads.isEmpty) return ListView(children: [EmptyState(s.t('fl_noThreads'))]);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+      children: [
+        ListGroup(
+          children: [
+            for (final t in _threads)
+              CompactTile(
+                key: Key('fl-thread-${t['courier_id']}'),
+                icon: t['unread'] == 'courier' ? Icons.mark_chat_unread_outlined : Icons.chat_outlined,
+                title: '${t['name'] ?? ''}',
+                subtitle: [
+                  if ('${t['preview'] ?? ''}'.isNotEmpty) '${t['preview']}',
+                  dateTime(context, DateTime.tryParse('${t['last_message_at'] ?? ''}')),
+                ].where((x) => x.isNotEmpty).join(' · '),
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => ChatThreadScreen(kind: ChatKind.courierStaff, id: '${t['courier_id']}', label: '${t['name'] ?? ''}'),
+                  ));
+                  await _load();
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 

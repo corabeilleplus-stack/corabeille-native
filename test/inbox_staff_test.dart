@@ -5,6 +5,8 @@ import 'dart:ui';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/core/media_upload.dart';
+import 'dart:typed_data' show Uint8List;
 import 'package:corabeille/screens/staff_inbox.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, Widget;
@@ -29,6 +31,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
     base: 'https://exemple.test',
     client: MockClient((req) async {
       final name = req.url.pathSegments.last;
+      if (req.method == 'PUT') return http.Response('{}', 200, headers: _json);
       calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
       switch (name) {
         case 'inboxOverview':
@@ -37,6 +40,8 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
               {'id': _id, 'label': 'Contact', 'address': 'contact@corabeille.com', 'unread': 3},
             ],
           });
+        case 'inboxReplyUploadSlot':
+          return _ok({'path': 'pending/11111111-2222-4333-8444-555555555555.pdf', 'token': 'jeton'});
         case 'inboxMessage':
           return _ok({
             'message': {'id': _id, 'sender_name': 'Awa', 'sender_email': 'awa@exemple.bj', 'subject': 'Commande en retard', 'body': 'Bonjour', 'status': 'nouveau', 'attachments': []},
@@ -88,5 +93,28 @@ void main() {
       {'message_id': _id, 'kind': 'note', 'body': 'Client prévenu par téléphone.', 'attachments': []},
     ]);
     expect(calls.where((c) => c.$1 == 'inboxSetStatus').single.$2, {'id': _id, 'status': 'traite'});
+  });
+
+  testWidgets('réponse avec un devis PDF joint', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(500, 3)), 'devis.pdf', 'application/pdf');
+    addTearDown(() => debugPickMedia = null);
+    final calls = await _show(tester, const InboxMessageScreen(id: _id));
+    await tester.tap(find.byKey(const Key('ib-attach')));
+    await tester.pumpAndSettle();
+    expect(find.text('devis.pdf'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('ib-body')), 'Voici le devis.');
+    await tester.tap(find.byKey(const Key('ib-send')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'inboxReplyUploadSlot').single.$2,
+        {'message_id': _id, 'name': 'devis.pdf', 'type': 'application/pdf', 'size': 500});
+    expect(calls.where((c) => c.$1 == 'inboxReply').single.$2, {
+      'message_id': _id,
+      'kind': 'reponse',
+      'body': 'Voici le devis.',
+      'attachments': [
+        {'path': 'pending/11111111-2222-4333-8444-555555555555.pdf', 'name': 'devis.pdf', 'type': 'application/pdf', 'size': 500},
+      ],
+    });
+    expect(find.text('devis.pdf'), findsNothing);
   });
 }

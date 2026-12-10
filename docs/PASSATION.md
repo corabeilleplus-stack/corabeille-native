@@ -955,3 +955,38 @@ mêmes règles que le site ; le serveur refait chaque contrôle.
   sur le site : tarifs et réglages (déjà dans Réglages › Livraison de l'application), pièces.
 - Essais `bee_staff_test`, `inbox_staff_test`, `producers_staff_test`, `fleet_staff_test` ;
   routes ajoutées au contrôle des écrans.
+
+## Lot 63 — session B (10/12/2026, pas encore publié) : envois de fichiers dans l'application (C et D)
+
+Demande du propriétaire (10/12/2026) : tout ce qui demande d'ajouter une photo, une vidéo ou un
+fichier sur le site existe aussi dans l'application, dans l'ordre C (preuves et documents), D
+(pièces jointes des discussions), puis B (médias de l'équipe) et A (publicité, communication).
+Module `file_picker` approuvé. Circuit unique (`lib/core/media_upload.dart`) : choix selon
+l'appareil (appareil photo seulement s'il en a un, galerie, vidéo, document PDF / Word / Excel),
+type et taille vérifiés, emplacement signé demandé à la fonction du site, envoi direct, puis la
+fonction d'enregistrement du site (le serveur refait chaque contrôle).
+
+C — preuves et documents :
+- terrain : photos de mission (`MissionPhotos`) ;
+- livreur : pièces (identité, permis, assurance, visite technique), photo du profil public ;
+- producteur : pièces (IFU, identité, attestation, autre) et contrat à accepter, vente directe
+  (photo du produit + étiquette du lot, analyses en PDF ou photo), photo dans les messages ;
+- urgences abeilles : photos et vidéos du signalement public, preuves de l'équipe
+  d'intervention, compte rendu ;
+- client : remboursements (`/remboursements`, motif + preuves), diagnostics de ruches
+  (`/mes-diagnostics`, demande avec photos, rapports), « J'ai un rucher » (`/mon-rucher`,
+  photos, document, position) ;
+- équipe : vérification des pièces des livreurs (Livraisons › Pièces) et des producteurs
+  (Producteurs › dossier › Mes documents).
+
+D — discussions :
+- commande et livraison (`lib/screens/chat_thread.dart`) : client (fiche commande), équipe
+  (fiche commande), livreur (course en cours) ; photos, PDF pour la commande ;
+- équipe ↔ livreurs (Livraisons › Messages), livreur → équipe (photo), producteur → équipe ;
+- boîtes de réception : fichiers joints aux réponses (PDF, Word, Excel, images).
+
+Restent sur le site (pas encore d'écran dans l'application) : photos des ruchers et des prêts du
+membre, preuves des services vendus, photos du contrôle qualité à la réception, formulaire de
+contact public avec pièces jointes, rapport PDF des urgences. Essais `media_upload_test`,
+`chat_thread_test`, `producer_test`, `bee_test`, `bee_staff_test`, `fleet_staff_test`,
+`producers_staff_test`, `inbox_staff_test`.
