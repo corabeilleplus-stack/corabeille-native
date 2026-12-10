@@ -930,7 +930,7 @@ autres ; ordre : paiements et finances, urgences, boîtes de réception, product
   Apple (compte développeur). Essais `test/nfc_test.dart` ; compilation Android passée sur la
   branche `dev-b/nfc`. Publiée en 0.64.0 avec l'accord du propriétaire.
 
-## Lot 62 — session B (10/12/2026) : écrans d'équipe complétés dans l'application (non publiée)
+## Lot 62 — 0.65.0, session B (10/12/2026) : écrans d'équipe complétés dans l'application
 
 Demande du propriétaire (10/12/2026) : finir les écrans d'équipe encore partiels dans l'application
 (urgences, boîtes de réception, producteurs, flotte), complets sur le site. Mêmes fonctions et
