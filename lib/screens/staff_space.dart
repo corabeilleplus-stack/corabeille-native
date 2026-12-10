@@ -15,6 +15,7 @@ import 'staff_studio.dart' show kStudioRoles;
 import 'staff_refunds.dart' show kRefundRoles;
 import 'staff_emcf.dart' show kEmcfRoles;
 import 'staff_cosign.dart' show kCosignRoles;
+import 'staff_bee_alerts.dart' show kBeeStaffRoles;
 import '../core/capabilities.dart';
 import 'staff_field.dart' show kFieldManagerRoles;
 import 'staff_crm.dart' show kCrmRoles;
@@ -255,6 +256,7 @@ final _kGroups = [
   ('grp_operations', [
     _Module('entry', kEntryRoles, Icons.confirmation_number, 'ent_title', '/equipe/entrees', []),
     _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
+    _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('diagnostics', kDiagnosticRoles, Icons.biotech_outlined, 'dg_title', '/equipe/diagnostics', ['diagnostics_new']),
   ]),

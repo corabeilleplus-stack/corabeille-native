@@ -51,6 +51,7 @@ import 'screens/tv_login.dart';
 import 'screens/staff_refunds.dart';
 import 'screens/staff_emcf.dart';
 import 'screens/staff_cosign.dart';
+import 'screens/staff_bee_alerts.dart';
 import 'screens/staff_field.dart';
 import 'screens/staff_crm.dart';
 import 'screens/staff_settings.dart';
@@ -592,6 +593,12 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/remboursements', builder: (_, _) => const RefundsScreen()),
     GoRoute(path: '/equipe/factures', builder: (_, _) => const EmcfScreen()),
     GoRoute(path: '/equipe/contre-signatures', builder: (_, _) => const CosignScreen()),
+    GoRoute(path: '/equipe/urgences', builder: (_, _) => const BeeAlertsStaffScreen()),
+    GoRoute(
+      path: '/equipe/urgences/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/urgences',
+      builder: (_, st) => BeeAlertStaffDetail(id: st.pathParameters['id']!),
+    ),
     GoRoute(path: '/equipe/stock', builder: (_, _) => const StockListScreen()),
     GoRoute(
       path: '/equipe/stock/:id',
