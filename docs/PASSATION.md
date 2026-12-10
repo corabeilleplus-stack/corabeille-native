@@ -914,5 +914,10 @@ autres ; ordre : paiements et finances, urgences, boîtes de réception, product
   la base), refuser avec motif, remboursement effectué avec référence, ouvrir un dossier pour un
   débit sans dossier, preuves lues par lien court. Essais `test/refunds_test.dart` ; route ajoutée
   au contrôle des écrans.
-- Suite prévue : factures e-MCF, virements pawaPay, contre-signatures, caisse de boutique,
+- Factures e-MCF (`/equipe/factures`, admin et boutique) : suivi par état, mode et IFU, relance
+  d'une facture en échec, envoi immédiat, vérification de la DGI (admin).
+- Contre-signatures (`/equipe/contre-signatures`, admin et comptable) : signer, refuser avec
+  motif ; jamais sa propre demande ; l'administrateur qui signe à la place du comptable donne un
+  motif. Remboursement accepté : « Rembourser par Mobile Money » (`pawapaySend` source refund).
+- Suite prévue : caisse de boutique,
   portefeuille (points, avoirs, gains), NFC, puis urgences, boîtes, producteurs et flotte.

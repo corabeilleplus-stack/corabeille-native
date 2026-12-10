@@ -195,11 +195,27 @@ class _RefundsScreenState extends State<RefundsScreen> {
             else if (status == 'submitted')
               Text(s.t('rf_ownClaim'), style: t.bodySmall)
             else if (status == 'validated' && o['refund_done_at'] == null)
-              FilledButton.icon(
-                key: Key('rf-done-${c['id']}'),
-                onPressed: _busy ? null : () => _done('${c['order_id']}'),
-                icon: const Icon(Icons.check),
-                label: Text(s.t('rf_markDone')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  // Remboursement sur le paiement Mobile Money d'origine (administrateur ; au-delà du
+                  // seuil, la contre-signature d'une autre personne est exigée par le serveur).
+                  FilledButton.icon(
+                    key: Key('rf-send-${c['id']}'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run('pawapaySend', {'source': 'refund', 'ref': '${c['order_id']}'}, s.t('rf_sent')),
+                    icon: const Icon(Icons.send_to_mobile),
+                    label: Text(s.t('rf_sendMomo')),
+                  ),
+                  OutlinedButton.icon(
+                    key: Key('rf-done-${c['id']}'),
+                    onPressed: _busy ? null : () => _done('${c['order_id']}'),
+                    icon: const Icon(Icons.check),
+                    label: Text(s.t('rf_markDone')),
+                  ),
+                ],
               )
             else if (o['refund_done_at'] != null)
               Text(s.t('rf_doneRef', {'ref': '${o['refund_reference'] ?? ''}'}), style: t.bodySmall),
