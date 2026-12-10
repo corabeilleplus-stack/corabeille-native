@@ -14,13 +14,13 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/capabilities.dart';
 import '../core/json.dart';
+import 'live_camera_screen.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
 import 'studio_more.dart';
@@ -335,17 +335,11 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
   }
 
   Future<void> _camera() async {
-    try {
-      final r = jsonMap(await AppScope.of(context).api.fn('studioCameraLink', {'id': widget.streamId}));
-      final url = '${r['url'] ?? ''}';
-      if (url.startsWith('https://')) {
-        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
-      }
-    }
+    // Caméra de cet appareil, dans l'application (lib/screens/live_camera_screen.dart).
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => LiveCameraScreen(streamId: widget.streamId, profile: '${_s['obs_profile'] ?? 'mobile'}'),
+    ));
+    if (mounted) await _sync();
   }
 
   Future<void> _edit() async {

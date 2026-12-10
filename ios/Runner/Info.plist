@@ -24,9 +24,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>CORABEILLE utilise votre position, à votre demande, pour calculer la livraison jusqu'à chez vous.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scanner les QR codes CORABEILLE et photographier un essaim pour l'Urgence abeilles.</string>
+	<string>Scanner les QR codes CORABEILLE, photographier un essaim pour l'Urgence abeilles et diffuser les directs.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Dicter vos messages et vos recherches.</string>
+	<string>Dicter vos messages et vos recherches, et parler pendant les directs.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Joindre des photos à un signalement ou à votre profil.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
