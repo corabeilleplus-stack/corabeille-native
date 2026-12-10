@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/courier_space.dart';
@@ -87,6 +88,8 @@ void main() {
   testWidgets(
     'hors téléphone : pas de mise en ligne, mais la course commencée peut être livrée',
     (tester) async {
+      DeviceCaps.debugOverride = DeviceCaps.desktop;
+      addTearDown(() => DeviceCaps.debugOverride = DeviceCaps.phone);
       final calls = <(String, Map<String, dynamic>)>[];
       final auth = FakeAuth(signedIn: true);
       final api = courierServer(calls)..useToken(auth.token);

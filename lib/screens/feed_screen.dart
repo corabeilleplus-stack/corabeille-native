@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -170,7 +171,7 @@ class _Contact extends StatelessWidget {
                   if (company.phone.isNotEmpty)
                     OutlinedButton.icon(
                       onPressed: () =>
-                          launchUrl(Uri.parse('tel:${company.phone}')),
+                          callNumber(context, company.phone),
                       icon: const Icon(Icons.call_outlined),
                       label: Text(company.phoneLabel),
                     ),

@@ -812,6 +812,13 @@ sa propre détection.
 - Essais : `test/capabilities_test.dart` ; par défaut les essais jouent un téléphone
   (`test/flutter_test_config.dart`). 140 essais passent, `flutter analyze` propre.
 
+- Appels (`lib/core/phone_call.dart`, `callNumber`) : le téléphone compose ; ordinateur,
+  tablette et télévision montrent le numéro à recopier ou copier (urgences abeilles, fil,
+  terrain, livreur, relation client, formations, équipe terrain).
+- Terrain (`field_space.dart`) : une mission planifiée ne se démarre que sur le téléphone
+  (règle du 05/12) ; ailleurs on suit et on termine une mission commencée.
+  `canWorkOnThisDevice` lit maintenant `DeviceCaps` (une seule source).
+
 **Ambiguïtés relevées (à trancher, rien n'est changé côté serveur).**
 1. Lot 56 prévoit la caméra native par WebRTC (WHIP). Or la règle 0031 du site exclut l'envoi
    WebRTC : Cloudflare ne l'enregistre pas et ne le relaie pas vers les réseaux. La caméra native

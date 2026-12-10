@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
 import '../api.dart';
 import '../strings.dart';
 import '../ui/bee.dart';
@@ -30,11 +31,6 @@ const _offlineAdvice = [
   'Piqûres nombreuses, gêne pour respirer, gonflement du visage ou malaise : appelez les secours immédiatement.',
 ];
 
-Future<void> _call(String number) async {
-  try {
-    await launchUrl(Uri(scheme: 'tel', path: number));
-  } catch (_) {}
-}
 
 class BeeAlertScreen extends StatefulWidget {
   const BeeAlertScreen({super.key, this.description});
@@ -240,14 +236,14 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () =>
-                            _call('${numbers['pompiers'] ?? '118'}'),
+                            callNumber(context, '${numbers['pompiers'] ?? '118'}'),
                         icon: const Icon(Icons.local_fire_department),
                         label: Text(
                           '${s.t('b_firefighters')} ${numbers['pompiers'] ?? '118'}',
                         ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => _call('${numbers['police'] ?? '117'}'),
+                        onPressed: () => callNumber(context, '${numbers['police'] ?? '117'}'),
                         icon: const Icon(Icons.local_police_outlined),
                         label: Text(
                           '${s.t('b_police')} ${numbers['police'] ?? '117'}',
@@ -255,7 +251,7 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
                       ),
                       if ((teamPhone ?? _companyPhone) != null)
                         OutlinedButton.icon(
-                          onPressed: () => _call((teamPhone ?? _companyPhone)!),
+                          onPressed: () => callNumber(context, (teamPhone ?? _companyPhone)!),
                           icon: const Icon(Icons.call),
                           label: Text(s.t('b_callTeam')),
                         ),

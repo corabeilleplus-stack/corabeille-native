@@ -5,6 +5,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
+import 'capabilities.dart';
+
 enum DeviceForm { phone, tablet, desktop, tv, watch }
 
 DeviceForm deviceForm(BuildContext context) {
@@ -27,4 +29,4 @@ DeviceForm deviceForm(BuildContext context) {
 /// Le livreur (et le technicien terrain) ne TRAVAILLE que sur l'application native d'un
 /// téléphone ; ailleurs : consultation, et terminer une course déjà commencée.
 bool canWorkOnThisDevice(BuildContext context) =>
-    deviceForm(context) == DeviceForm.phone;
+    DeviceCaps.of(context).form == DeviceForm.phone;

@@ -30,6 +30,7 @@ class DeviceCaps {
     required this.liveScreenShare,
     required this.liveEncoder,
     required this.liveStudio,
+    required this.phoneCalls,
   });
 
   final DeviceForm form;
@@ -61,6 +62,9 @@ class DeviceCaps {
   /// Gérer les directs (créer, suivre, modérer, relais vers les réseaux).
   final bool liveStudio;
 
+  /// Composer un numéro (sinon : le numéro est montré à recopier).
+  final bool phoneCalls;
+
   /// Un moyen de scanner existe sur cet appareil.
   bool get canScan => cameraScan || externalCameraScan || keyboardScanner || pairedPhoneScan;
 
@@ -91,6 +95,7 @@ class DeviceCaps {
           liveScreenShare: true,
           liveEncoder: false,
           liveStudio: true,
+          phoneCalls: form == DeviceForm.phone,
         );
       case DeviceForm.desktop:
         return DeviceCaps(
@@ -104,6 +109,7 @@ class DeviceCaps {
           liveScreenShare: false,
           liveEncoder: true,
           liveStudio: true,
+          phoneCalls: false,
         );
       case DeviceForm.tv:
       case DeviceForm.watch:
@@ -118,6 +124,7 @@ class DeviceCaps {
           liveScreenShare: false,
           liveEncoder: false,
           liveStudio: false,
+          phoneCalls: false,
         );
     }
   }

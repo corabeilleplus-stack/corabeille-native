@@ -8,8 +8,8 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -245,7 +245,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
                   dense: true,
                   leading: const Icon(Icons.phone),
                   title: Text('${r['phone'] ?? ''}'),
-                  onTap: () => launchUrl(Uri(scheme: 'tel', path: '${r['phone'] ?? ''}')),
+                  onTap: () => callNumber(context, '${r['phone'] ?? ''}'),
                 ),
                 ListTile(dense: true, leading: const Icon(Icons.email_outlined), title: Text('${r['email'] ?? ''}')),
                 ListTile(dense: true, leading: const Icon(Icons.payments_outlined), title: Text(s.t('frm_plan_${r['plan']}'))),

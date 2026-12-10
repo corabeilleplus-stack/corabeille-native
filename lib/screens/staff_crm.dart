@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -551,7 +552,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
           children: [
             if (phone.isNotEmpty)
               OutlinedButton.icon(
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+                onPressed: () => callNumber(context, phone),
                 icon: const Icon(Icons.phone),
                 label: Text(s.t('fld_call')),
               ),

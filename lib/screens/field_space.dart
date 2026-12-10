@@ -12,6 +12,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
+import '../core/device.dart';
 import '../core/haptics.dart';
 import '../core/tracking.dart';
 import '../strings.dart';
@@ -247,7 +249,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
         if (sos.isNotEmpty) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: () => launchUrl(Uri(scheme: 'tel', path: sos)),
+            onPressed: () => callNumber(context, sos),
             icon: const Icon(Icons.phone),
             label: Text(s.t('fs_callTeam')),
           ),
@@ -365,12 +367,14 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
                           icon: const Icon(Icons.directions),
                           label: Text(s.t('fs_route')),
                         ),
-                      if (m['status'] == 'planned')
+                      if (m['status'] == 'planned' && canWorkOnThisDevice(context))
                         FilledButton(
                           key: Key('fs-start-${m['id']}'),
                           onPressed: _busy ? null : () => _mission(m, 'start'),
                           child: Text(s.t('fs_start')),
                         )
+                      else if (m['status'] == 'planned')
+                        Text(s.t('fs_phoneOnly'), key: Key('fs-phone-only-${m['id']}'))
                       else
                         FilledButton(
                           key: Key('fs-end-${m['id']}'),

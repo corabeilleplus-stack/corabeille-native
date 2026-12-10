@@ -1253,6 +1253,11 @@ class S {
     'std_outKey': {'fr': 'Clé de diffusion du réseau', 'en': 'Network stream key'},
     'std_outKeyHelp': {'fr': 'Copiée depuis le réseau ; gardée par le serveur, jamais réaffichée.', 'en': 'Copied from the network; kept by the server, never shown again.'},
     'close': {'fr': 'Fermer', 'en': 'Close'},
+    'callFromPhone': {'fr': 'Appelez ce numéro depuis un téléphone', 'en': 'Call this number from a phone'},
+    'fs_phoneOnly': {
+      'fr': 'Les missions se démarrent sur le téléphone ; ici, vous pouvez suivre et terminer une mission commencée.',
+      'en': 'Missions start on the phone; here you can follow and finish a mission already started.',
+    },
     'set_l_destAdd': {'fr': 'Ajouter un relais permanent', 'en': 'Add a permanent relay'},
     'set_l_destEdit': {'fr': 'Modifier le relais', 'en': 'Edit relay'},
     'set_l_destArchive': {'fr': 'Archiver ce relais', 'en': 'Archive this relay'},

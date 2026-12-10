@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/phone_call.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -319,7 +320,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                     IconButton(
                       tooltip: s.t('fld_call'),
                       onPressed: () =>
-                          launchUrl(Uri(scheme: 'tel', path: '${a['phone']}')),
+                          callNumber(context, '${a['phone']}'),
                       icon: const Icon(Icons.phone),
                     ),
                   IconButton(

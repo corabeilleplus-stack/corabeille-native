@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'call_screen.dart';
+import '../core/phone_call.dart';
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
@@ -496,7 +497,7 @@ class _JobsTabState extends State<_JobsTab> {
                   ),
                 if (j['customer_phone'] != null)
                   OutlinedButton.icon(
-                    onPressed: () => _open('tel:${j['customer_phone']}'),
+                    onPressed: () => callNumber(context, '${j['customer_phone']}'),
                     icon: const Icon(Icons.call_outlined),
                     label: Text(s.t('c_call')),
                   ),

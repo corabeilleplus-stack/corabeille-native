@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
@@ -84,6 +85,14 @@ void main() {
     expect(b['mission_id'], _m);
     expect(b['action'], 'start');
     expect(_uuid.hasMatch('${b['client_id']}'), isTrue);
+  });
+
+  testWidgets('hors téléphone : une mission planifiée ne se démarre pas', (tester) async {
+    DeviceCaps.debugOverride = DeviceCaps.desktop;
+    addTearDown(() => DeviceCaps.debugOverride = DeviceCaps.phone);
+    await _show(tester, const FieldSpace(poll: false, locate: false), consented: true);
+    expect(find.byKey(const Key('fs-start-$_m')), findsNothing);
+    expect(find.byKey(const Key('fs-phone-only-$_m')), findsOneWidget);
   });
 
   testWidgets('terminer une mission avec compte rendu', (tester) async {
