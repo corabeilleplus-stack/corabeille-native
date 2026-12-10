@@ -18,7 +18,7 @@ import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
-import 'staff_settings.dart' show jsonMap, jsonList;
+import '../core/json.dart';
 
 const kAccountTabs = ['invitations', 'mandats', 'taches', 'lieux'];
 const kInvitableRoles = [

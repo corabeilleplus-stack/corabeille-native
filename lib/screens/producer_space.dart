@@ -13,14 +13,10 @@ import '../core/haptics.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
 ({num pct, int fee, int net}) producerShare(
@@ -74,7 +70,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('producerHome'));
+      final d = jsonMap(await AppScope.of(context).api.fn('producerHome'));
       if (mounted) {
         setState(() {
           _d = d;
@@ -114,7 +110,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
   Widget build(BuildContext context) {
     final s = S.of(context);
     final d = _d;
-    final toPrepare = _list(
+    final toPrepare = jsonList(
       d?['pickups'],
     ).where((p) => p['status'] == 'to_prepare').length;
     return DefaultTabController(
@@ -181,11 +177,11 @@ class _ProducerSpaceState extends State<ProducerSpace>
 
   Widget _home(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
-    final products = _list(d['products']);
-    final pickups = _list(d['pickups']);
-    final statements = _list(d['statements']);
-    final enabled = _map(d['settings'])['enabled'] == true;
-    final profile = _map(d['profile']);
+    final products = jsonList(d['products']);
+    final pickups = jsonList(d['pickups']);
+    final statements = jsonList(d['statements']);
+    final enabled = jsonMap(d['settings'])['enabled'] == true;
+    final profile = jsonMap(d['profile']);
     final toPay = statements
         .where((x) => x['status'] == 'issued')
         .fold<int>(0, (a, x) => a + ((x['net_xof'] as num?)?.toInt() ?? 0));
@@ -255,8 +251,8 @@ class _ProducerSpaceState extends State<ProducerSpace>
 
   Widget _products(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
-    final items = _list(d['products']);
-    final commission = _map(_map(d['settings'])['commission']);
+    final items = jsonList(d['products']);
+    final commission = jsonMap(jsonMap(d['settings'])['commission']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -274,10 +270,10 @@ class _ProducerSpaceState extends State<ProducerSpace>
 
   Widget _pickups(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
-    final items = _list(
+    final items = jsonList(
       d['pickups'],
     ).where((p) => p['status'] != 'collected').toList();
-    final done = _list(
+    final done = jsonList(
       d['pickups'],
     ).where((p) => p['status'] == 'collected').take(10).toList();
     return ListView(
@@ -298,7 +294,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
               leading: const Icon(Icons.check_circle_outline),
               title: Text(
                 [
-                  for (final i in _list(p['items']))
+                  for (final i in jsonList(p['items']))
                     '${i['name'] ?? ''} × ${i['qty'] ?? 0}',
                 ].join(', '),
               ),
@@ -319,9 +315,9 @@ class _ProducerSpaceState extends State<ProducerSpace>
   Widget _money(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
-    final statements = _list(d['statements']);
-    final sales = _list(d['sales']);
-    final every = _map(d['settings'])['statement_days'] ?? 7;
+    final statements = jsonList(d['statements']);
+    final sales = jsonList(d['sales']);
+    final every = jsonMap(d['settings'])['statement_days'] ?? 7;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -388,9 +384,9 @@ class _ProducerSpaceState extends State<ProducerSpace>
   }
 
   String _nameOf(Map<String, dynamic> d, String productId) {
-    for (final p in _list(d['products'])) {
+    for (final p in jsonList(d['products'])) {
       if ('${p['product_id']}' == productId) {
-        return '${_map(p['product'])['name'] ?? ''}';
+        return '${jsonMap(p['product'])['name'] ?? ''}';
       }
     }
     return '';
@@ -422,7 +418,7 @@ class _ProductCard extends StatefulWidget {
 class _ProductCardState extends State<_ProductCard> {
   late final _qty = TextEditingController(
     text:
-        '${_map(widget.p['product'])['stock'] ?? widget.p['declared_qty'] ?? 0}',
+        '${jsonMap(widget.p['product'])['stock'] ?? widget.p['declared_qty'] ?? 0}',
   );
 
   @override
@@ -435,7 +431,7 @@ class _ProductCardState extends State<_ProductCard> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = widget.p;
-    final prod = _map(p['product']);
+    final prod = jsonMap(p['product']);
     final status = '${p['status']}';
     final price = (prod['price_xof'] ?? p['proposed_price_xof']) as num?;
     final share = producerShare(price, '${p['category']}', widget.commission);
@@ -595,13 +591,13 @@ class _PickupCardState extends State<_PickupCard> {
       'code': code,
     });
     if (!mounted || r == null) return;
-    final m = _map(r);
+    final m = jsonMap(r);
     if (m['ok'] == true || r == true) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(s.t('pr_handed'))));
       try {
-        final h = _map(
+        final h = jsonMap(
           await AppScope.of(
             context,
           ).api.fn('producerPickupHandover', {'pickup_id': widget.p['id']}),
@@ -626,7 +622,7 @@ class _PickupCardState extends State<_PickupCard> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = widget.p;
-    final c = _map(p['collector']);
+    final c = jsonMap(p['collector']);
     final status = '${p['status']}';
     return Card(
       child: Padding(
@@ -647,7 +643,7 @@ class _PickupCardState extends State<_PickupCard> {
               }),
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            for (final i in _list(p['items']))
+            for (final i in jsonList(p['items']))
               Text('${i['name'] ?? ''} × ${i['qty'] ?? 0}'),
             if (c.isNotEmpty)
               Padding(
@@ -758,7 +754,7 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('producerThread', {}));
+      final d = jsonMap(await AppScope.of(context).api.fn('producerThread', {}));
       if (mounted) setState(() => _d = d);
     } catch (_) {
       if (mounted) setState(() => _d = const {'messages': []});
@@ -789,8 +785,8 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
     final s = S.of(context);
     final d = _d;
     if (d == null) return const Center(child: CircularProgressIndicator());
-    final msgs = _list(d['messages']);
-    final ann = _list(d['announcements']);
+    final msgs = jsonList(d['messages']);
+    final ann = jsonList(d['announcements']);
     return Column(
       children: [
         Expanded(
@@ -829,7 +825,7 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
                           children: [
                             if ('${m['body'] ?? ''}'.isNotEmpty)
                               Text('${m['body']}'),
-                            for (final f in _list(m['files']))
+                            for (final f in jsonList(m['files']))
                               if (f['url'] != null && f['pdf'] != true)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 6),

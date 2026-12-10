@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 
 const kCrmRoles = {'admin', 'commercial_manager', 'marketing_manager'};
 const kCrmStages = ['discovery', 'interest', 'negotiation', 'client', 'loyal'];
@@ -22,11 +23,6 @@ const kProspectStatuses = ['nouveau', 'contacte', 'inscrit', 'forme', 'perdu'];
 const kConsentStatuses = ['unknown', 'given', 'refused', 'withdrawn'];
 const kConsentChannels = ['email', 'whatsapp', 'sms', 'phone'];
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 
 /// Relance permise seulement avec l'accord de la personne pour ce canal (même règle que le site).
 bool canContact(Map<String, dynamic> c, String channel) =>
@@ -87,7 +83,7 @@ class _CrmScreenState extends State<CrmScreen> {
     });
     final page = reset ? 0 : _page + 1;
     try {
-      final d = _map(
+      final d = jsonMap(
         await AppScope.of(context).api.fn('contactsSearch', {
           if (_q.text.trim().length >= 2) 'q': _q.text.trim(),
           if (_stageFilter != null) 'stage': _stageFilter,
@@ -98,11 +94,11 @@ class _CrmScreenState extends State<CrmScreen> {
       if (!mounted) return;
       setState(() {
         if (reset) _items.clear();
-        _items.addAll(_list(d['items']));
+        _items.addAll(jsonList(d['items']));
         _page = page;
         _total = (d['total'] as num?)?.toInt() ?? _items.length;
         _more = d['has_more'] == true;
-        _stages = _map(d['stages']);
+        _stages = jsonMap(d['stages']);
         _canWrite = d['can_write'] == true;
       });
       if (reset && widget.startNew && !_openedNew && _canWrite) {
@@ -125,7 +121,7 @@ class _CrmScreenState extends State<CrmScreen> {
     );
     if (v == null || !mounted) return;
     try {
-      final r = _map(
+      final r = jsonMap(
         await AppScope.of(context).api.fn('contactSave', {'values': v}),
       );
       if (!mounted) return;
@@ -438,10 +434,10 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
   Future<void> _load() async {
     final api = AppScope.of(context).api;
     try {
-      final c = _map(await api.fn('contactGet', {'id': widget.id}));
+      final c = jsonMap(await api.fn('contactGet', {'id': widget.id}));
       Map<String, dynamic>? h;
       try {
-        h = _map(await api.fn('contactHistory', {'id': widget.id}));
+        h = jsonMap(await api.fn('contactHistory', {'id': widget.id}));
       } catch (_) {}
       if (mounted) {
         setState(() {
@@ -461,7 +457,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
   Future<void> _save(Map<String, dynamic> values) async {
     final s = S.of(context);
     try {
-      final r = _map(
+      final r = jsonMap(
         await AppScope.of(
           context,
         ).api.fn('contactSave', {'id': widget.id, 'values': values}),
@@ -674,7 +670,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
         if (h != null) ...[
           const Divider(height: 28),
           Text(s.t('crm_history'), style: t.titleMedium),
-          for (final o in _list(h['orders']))
+          for (final o in jsonList(h['orders']))
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.receipt_long_outlined),
@@ -696,7 +692,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
                       ).toString(),
                     ),
             ),
-          for (final r in _list(h['registrations']))
+          for (final r in jsonList(h['registrations']))
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.school_outlined),
@@ -705,7 +701,7 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
                 '${fcfa(context, (r['paid_xof'] as num?)?.toInt())} / ${fcfa(context, (r['total_xof'] as num?)?.toInt())} · ${dateTime(context, DateTime.tryParse('${r['created_at'] ?? ''}'))}',
               ),
             ),
-          for (final m in _list(h['messages']))
+          for (final m in jsonList(h['messages']))
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.mail_outline),
@@ -717,13 +713,13 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
                 ),
               ),
             ),
-          if (_list(h['orders']).isEmpty &&
-              _list(h['registrations']).isEmpty &&
-              _list(h['messages']).isEmpty)
+          if (jsonList(h['orders']).isEmpty &&
+              jsonList(h['registrations']).isEmpty &&
+              jsonList(h['messages']).isEmpty)
             Text(s.t('crm_noHistory'), style: t.bodySmall),
           const SizedBox(height: 8),
           Text(s.t('crm_journal'), style: t.titleSmall),
-          for (final e in _list(h['events']))
+          for (final e in jsonList(h['events']))
             Text(
               '${dateTime(context, DateTime.tryParse('${e['created_at'] ?? ''}'))} · ${s.has('crm_ev_${e['kind']}') ? s.t('crm_ev_${e['kind']}') : e['kind']}',
               style: t.bodySmall,

@@ -10,9 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/push.dart' show routeForServerUrl;
 import '../strings.dart';
 import '../ui/common.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+import '../core/json.dart';
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
@@ -42,7 +40,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
       final r = await AppScope.of(context).api.fn('myTasks');
       if (mounted) {
         setState(() {
-          _items = [for (final x in (r as List? ?? const [])) _map(x)];
+          _items = [for (final x in (r as List? ?? const [])) jsonMap(x)];
           _error = null;
         });
       }

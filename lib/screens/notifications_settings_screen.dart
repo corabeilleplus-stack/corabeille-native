@@ -15,21 +15,6 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 
-/// Familles d'alertes (mêmes identifiants que src/lib/notification-categories.js du site).
-const kNotifFamilies = [
-  'commandes',
-  'livraisons',
-  'paiements',
-  'prets',
-  'terrain',
-  'formations',
-  'messages',
-  'diffusion',
-  'app',
-  'annonces',
-  'compte',
-  'autres',
-];
 const kLockedFamilies = {'compte'};
 
 class NotificationsSettingsScreen extends StatefulWidget {

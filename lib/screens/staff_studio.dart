@@ -16,15 +16,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key});
@@ -48,7 +44,7 @@ class _StudioScreenState extends State<StudioScreen> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('studioBoard'));
+      final d = jsonMap(await AppScope.of(context).api.fn('studioBoard'));
       if (mounted) setState(() => _board = d);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -79,7 +75,7 @@ class _StudioScreenState extends State<StudioScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final b = _board;
-    final streams = _list(b?['streams']);
+    final streams = jsonList(b?['streams']);
     final live = streams.where((x) => x['status'] == 'live').toList();
     final coming = streams.where((x) => x['status'] == 'scheduled' || x['status'] == 'draft').toList();
     final ended = streams.where((x) => x['status'] == 'ended').take(20).toList();
@@ -294,15 +290,15 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
 
   Future<void> _sync() async {
     try {
-      final r = _map(await AppScope.of(context).api.fn('studioSync', {'id': widget.streamId}));
+      final r = jsonMap(await AppScope.of(context).api.fn('studioSync', {'id': widget.streamId}));
       if (mounted) setState(() => _s = {..._s, ...r});
     } catch (_) {}
   }
 
   Future<void> _loadComments() async {
     try {
-      final r = _map(await AppScope.of(context).api.fn('studioComments', {'id': widget.streamId}));
-      if (mounted) setState(() => _comments = _list(r['comments']));
+      final r = jsonMap(await AppScope.of(context).api.fn('studioComments', {'id': widget.streamId}));
+      if (mounted) setState(() => _comments = jsonList(r['comments']));
     } catch (_) {}
   }
 
@@ -323,7 +319,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
 
   Future<void> _camera() async {
     try {
-      final r = _map(await AppScope.of(context).api.fn('studioCameraLink', {'id': widget.streamId}));
+      final r = jsonMap(await AppScope.of(context).api.fn('studioCameraLink', {'id': widget.streamId}));
       final url = '${r['url'] ?? ''}';
       if (url.startsWith('https://')) {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);

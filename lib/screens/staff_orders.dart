@@ -10,13 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int? _int(dynamic v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
+import '../core/json.dart';
 
 /// Filtres de la liste (ORDER_FILTERS du site).
 const kOrderFilters = [
@@ -32,7 +26,7 @@ const kOrderFilters = [
 ];
 
 int? orderTotal(Map<String, dynamic> o) =>
-    _int(o['total_xof']) ?? _int(o['total']);
+    asIntOrNull(o['total_xof']) ?? asIntOrNull(o['total']);
 
 class StaffOrdersScreen extends StatefulWidget {
   const StaffOrdersScreen({super.key, this.query});
@@ -81,7 +75,7 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
       _error = null;
     });
     try {
-      final d = _map(
+      final d = jsonMap(
         await AppScope.of(context).api.fn('ordersList', {
           'status': _filter,
           if (_q.trim().length >= 2) 'q': _q.trim(),
@@ -90,10 +84,10 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen> {
       );
       if (!mounted || gen != _generation) return;
       setState(() {
-        _items.addAll(_list(d['items']));
+        _items.addAll(jsonList(d['items']));
         _more = d['has_more'] == true;
-        _total = _int(d['total']) ?? _items.length;
-        _toRefund = _int(d['to_refund']) ?? 0;
+        _total = asIntOrNull(d['total']) ?? _items.length;
+        _toRefund = asIntOrNull(d['to_refund']) ?? 0;
         _page++;
       });
     } catch (e) {
@@ -285,7 +279,7 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
     _events ??= _loadEvents();
   }
 
-  Future<List<Map<String, dynamic>>> _loadEvents() async => _list(
+  Future<List<Map<String, dynamic>>> _loadEvents() async => jsonList(
     await AppScope.of(context).api.fn('orderEvents', {'id': '${_o['id']}'}),
   );
 
@@ -340,9 +334,9 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final o = _o;
-    final lines = _list(o['lines']);
+    final lines = jsonList(o['lines']);
     final next = [for (final x in (o['next_states'] as List? ?? const [])) '$x'];
-    final address = _map(o['shipping_address']);
+    final address = jsonMap(o['shipping_address']);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -391,12 +385,12 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
                 title: Text('${l['product_name'] ?? l['name'] ?? ''}'),
                 subtitle: Text('× ${l['quantity'] ?? 1}'),
                 trailing: Text(
-                  fcfa(context, _int(l['line_total_xof']) ?? _int(l['unit_price_xof'])),
+                  fcfa(context, asIntOrNull(l['line_total_xof']) ?? asIntOrNull(l['unit_price_xof'])),
                 ),
               ),
             const Divider(),
-            _Line(s.t('subtotal'), fcfa(context, _int(o['subtotal_xof']))),
-            _Line(s.t('shipping'), fcfa(context, _int(o['shipping_xof']) ?? _int(o['delivery_fee_xof']))),
+            _Line(s.t('subtotal'), fcfa(context, asIntOrNull(o['subtotal_xof']))),
+            _Line(s.t('shipping'), fcfa(context, asIntOrNull(o['shipping_xof']) ?? asIntOrNull(o['delivery_fee_xof']))),
             _Line(s.t('total'), fcfa(context, orderTotal(o)), bold: true),
             if ('${o['notes'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 12),

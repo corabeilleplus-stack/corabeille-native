@@ -15,10 +15,9 @@ import '../core/push.dart' show routeForServerUrl;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show openOnSite;
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
 /// Notifications passagères : disparaissent une fois lues (même liste que le serveur).
 const kEphemeralKinds = {'app_update', 'app', 'push_test'};
@@ -93,7 +92,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _error = null;
     });
     try {
-      final d = _map(
+      final d = jsonMap(
         await AppScope.of(context).api.fn('notificationsPage', {
           if (!reset && _next != null) 'before': _next,
           if (_onlyUnread) 'unread': true,
@@ -103,7 +102,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       setState(() {
         if (reset) _items.clear();
         _items.addAll([
-          for (final x in (d['items'] as List? ?? const [])) _map(x),
+          for (final x in (d['items'] as List? ?? const [])) jsonMap(x),
         ]);
         _next = d['next'] as String?;
       });

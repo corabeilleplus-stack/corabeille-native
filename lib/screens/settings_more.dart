@@ -15,6 +15,7 @@ import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show openOnSite;
 
 const kProducerCategories = ['ruche', 'agricole', 'transforme', 'intrants'];
@@ -390,14 +391,6 @@ class _ProducerSettingsState extends _SettingsState<ProducerSettings> {
 
 // ───────────────────────────── Communication ─────────────────────────────
 
-const kPayMessageKeys = [
-  'deposit_completed',
-  'deposit_failed',
-  'payout_completed',
-  'payout_failed',
-  'refund_completed',
-  'refund_failed',
-];
 const kReferralEvents = ['signup', 'first_order', 'formation_paid'];
 const kReferralProfiles = [
   'membre',

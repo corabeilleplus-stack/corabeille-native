@@ -14,7 +14,7 @@ import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
-import 'staff_settings.dart' show jsonMap, jsonList;
+import '../core/json.dart';
 
 const kDiagnosticRoles = {'admin', 'field_technician'};
 const kDiagScopes = ['a_traiter', 'mine', 'unassigned', 'all'];

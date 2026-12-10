@@ -22,12 +22,16 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Bulle abeille par-dessus les autres applications (accord du propriétaire, 08/12/2026). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <application
         android:label="CORABEILLE"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false">
+        <!-- Sécurité (10/12/2026) : pas de sauvegarde Android des données de l'application (session,
+             réglages chiffrés) ; aucune connexion non chiffrée (http). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

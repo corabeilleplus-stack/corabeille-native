@@ -7,16 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'honeycomb.dart';
 
-/// Classes de largeur (mêmes seuils que Material 3).
-enum ScreenClass { phone, tablet, desktop }
-
-ScreenClass screenClassOf(BuildContext context) {
-  final w = MediaQuery.sizeOf(context).width;
-  if (w >= 1200) return ScreenClass.desktop;
-  if (w >= 700) return ScreenClass.tablet;
-  return ScreenClass.phone;
-}
-
 class WideFrame extends StatelessWidget {
   const WideFrame({super.key, required this.child, this.maxWidth = 920});
   final Widget child;

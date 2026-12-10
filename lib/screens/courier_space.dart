@@ -19,14 +19,9 @@ import '../core/tracking.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'guide_screen.dart' show HelpButton;
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int? _int(dynamic v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
 
 String _uuid() {
   final r = Random.secure();
@@ -197,9 +192,9 @@ class _JobsTabState extends State<_JobsTab> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await _api.fn('courierJobs'));
+      final d = jsonMap(await _api.fn('courierJobs'));
       if (!mounted) return;
-      final offers = {for (final o in _list(d['offers'])) '${o['id']}'};
+      final offers = {for (final o in jsonList(d['offers'])) '${o['id']}'};
       // Nouvelle course proposée : vibration et son de l'appareil (sonnerie complète avec les
       // notifications natives, lot suivant).
       if (offers.difference(_seenOffers).isNotEmpty && _seenOffers.isNotEmpty) {
@@ -207,8 +202,8 @@ class _JobsTabState extends State<_JobsTab> {
         SystemSound.play(SystemSoundType.alert);
       }
       _seenOffers = offers;
-      final profile = _map(d['profile']);
-      widget.tracker.busy = _list(d['active']).isNotEmpty;
+      final profile = jsonMap(d['profile']);
+      widget.tracker.busy = jsonList(d['active']).isNotEmpty;
       if (profile['is_online'] == true && canWorkOnThisDevice(context)) {
         final s = S.of(context);
         widget.tracker.start(
@@ -295,7 +290,7 @@ class _JobsTabState extends State<_JobsTab> {
       final type = photo.name.toLowerCase().endsWith('.png')
           ? 'image/png'
           : 'image/jpeg';
-      final slot = _map(
+      final slot = jsonMap(
         await _api.fn('courierProofUpload', {
           'delivery_id': id,
           'kind': 'fail',
@@ -346,9 +341,9 @@ class _JobsTabState extends State<_JobsTab> {
         icon: Icons.badge_outlined,
       );
     }
-    final profile = _map(d['profile']);
-    final active = _list(d['active']);
-    final offers = _list(d['offers']);
+    final profile = jsonMap(d['profile']);
+    final active = jsonList(d['active']);
+    final offers = jsonList(d['offers']);
     final canWork = canWorkOnThisDevice(context);
     final online = profile['is_online'] == true;
     final t = Theme.of(context).textTheme;
@@ -421,7 +416,7 @@ class _JobsTabState extends State<_JobsTab> {
                         ? null
                         : () => _action('${o['id']}', 'accept'),
                     child: Text(
-                      '${s.t('c_accept')}\n${fcfa(context, _int(o['earning_xof']))}',
+                      '${s.t('c_accept')}\n${fcfa(context, asIntOrNull(o['earning_xof']))}',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -438,7 +433,7 @@ class _JobsTabState extends State<_JobsTab> {
     final picked = j['status'] == 'picked_up';
     final lat = picked ? j['dropoff_lat'] : j['pickup_lat'];
     final lng = picked ? j['dropoff_lng'] : j['pickup_lng'];
-    final balance = _int(j['balance_due_xof']) ?? 0;
+    final balance = asIntOrNull(j['balance_due_xof']) ?? 0;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -543,8 +538,8 @@ class _MessagesTabState extends State<_MessagesTab> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('courierTeamRead'));
-      if (mounted) setState(() => _messages = _list(d['messages']));
+      final d = jsonMap(await AppScope.of(context).api.fn('courierTeamRead'));
+      if (mounted) setState(() => _messages = jsonList(d['messages']));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -695,7 +690,7 @@ class _EarningsTabState extends State<_EarningsTab> {
             ),
           );
         }
-        final d = _map(snap.data);
+        final d = jsonMap(snap.data);
         final t = Theme.of(context).textTheme;
         Widget box(String label, dynamic v) => Expanded(
           child: Card(
@@ -705,7 +700,7 @@ class _EarningsTabState extends State<_EarningsTab> {
                 children: [
                   Text(label, style: t.labelMedium),
                   Text(
-                    fcfa(context, _int(v) ?? 0),
+                    fcfa(context, asIntOrNull(v) ?? 0),
                     style: t.titleMedium?.copyWith(color: goldText(context)),
                   ),
                 ],
@@ -724,14 +719,14 @@ class _EarningsTabState extends State<_EarningsTab> {
               ],
             ),
             const SizedBox(height: 12),
-            for (final e in _list(d['entries']))
+            for (final e in jsonList(d['entries']))
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('${e['note'] ?? e['kind'] ?? ''}'),
                 subtitle: Text(
                   dateTime(context, DateTime.tryParse('${e['at'] ?? ''}')),
                 ),
-                trailing: Text(fcfa(context, _int(e['amount_xof']))),
+                trailing: Text(fcfa(context, asIntOrNull(e['amount_xof']))),
               ),
           ],
         );
@@ -774,8 +769,8 @@ class _ProfileTabState extends State<_ProfileTab> {
             ),
           );
         }
-        final d = _map(snap.data);
-        final p = d['profile'] is Map ? _map(d['profile']) : d;
+        final d = jsonMap(snap.data);
+        final p = d['profile'] is Map ? jsonMap(d['profile']) : d;
         String v(String k) => '${p[k] ?? '—'}';
         return ListView(
           padding: const EdgeInsets.all(16),

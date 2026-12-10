@@ -32,14 +32,9 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/my_space.dart' show firstName;
 import '../ui/voice_command.dart';
+import '../core/json.dart';
 import 'guide_screen.dart' show HelpButton;
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int? _int(dynamic v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
 
 /// Rôles qui traitent les commandes (ORDER_READERS du site).
 const kOrderRoles = {'admin', 'shop_manager'};
@@ -137,7 +132,7 @@ class _StaffSpaceState extends State<StaffSpace> {
       soft(api.fn('myTasks'), const []),
       soft(api.fn('dashboardPulse', {'days': 7}), const {}),
     ]);
-    return _StaffData(me, _list(r[0]), _list(r[1]), _map(r[2]));
+    return _StaffData(me, jsonList(r[0]), jsonList(r[1]), jsonMap(r[2]));
   }
 
   @override
@@ -293,13 +288,13 @@ class _StaffBody extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final role = data.me.role;
     final name = firstName(data.me.fullName);
-    final todo = {for (final x in data.todo) '${x['key']}': _int(x['count']) ?? 0};
-    int pulse(String scope, String metric) => _int(_map(_map(data.pulse[scope])[metric])['value']) ?? 0;
+    final todo = {for (final x in data.todo) '${x['key']}': asIntOrNull(x['count']) ?? 0};
+    int pulse(String scope, String metric) => asIntOrNull(jsonMap(jsonMap(data.pulse[scope])[metric])['value']) ?? 0;
 
     // 1. Chiffres (seulement ceux que le serveur donne pour ce rôle).
     final kpis = <Kpi>[];
     for (final (scope, metric, key, money) in kPulseTiles) {
-      final v = _int(_map(_map(data.pulse[scope])[metric])['value']);
+      final v = asIntOrNull(jsonMap(jsonMap(data.pulse[scope])[metric])['value']);
       if (v == null) continue;
       final id = '$scope-$metric';
       kpis.add(
@@ -360,7 +355,7 @@ class _StaffBody extends StatelessWidget {
     }
 
     // 4. À traiter aujourd'hui : seulement ce qui n'est pas à zéro.
-    final pending = [for (final x in data.todo) if ((_int(x['count']) ?? 0) > 0) x];
+    final pending = [for (final x in data.todo) if ((asIntOrNull(x['count']) ?? 0) > 0) x];
     final todoCard = pending.isEmpty
         ? ListGroup(
             children: [
@@ -378,7 +373,7 @@ class _StaffBody extends StatelessWidget {
                   key: Key('todo-${x['key']}'),
                   icon: _kTodoIcons['${x['key']}'] ?? Icons.label_important_outline,
                   title: s.t('todo_${x['key']}'),
-                  trailing: CountBadge(_int(x['count']) ?? 0),
+                  trailing: CountBadge(asIntOrNull(x['count']) ?? 0),
                   onTap: todoRoute('${x['key']}', role) == null
                       ? null
                       : () => context.push(todoRoute('${x['key']}', role)!),
@@ -497,7 +492,7 @@ class _SecurityBlockState extends State<_SecurityBlock> {
 
   Future<void> _status() async {
     try {
-      final r = _map(await AppScope.of(context).api.fn('staffSecStatus'));
+      final r = jsonMap(await AppScope.of(context).api.fn('staffSecStatus'));
       if (!mounted) return;
       setState(() => _st = r);
       if (r['blocked'] == false) widget.onRetry();
@@ -532,7 +527,7 @@ class _SecurityBlockState extends State<_SecurityBlock> {
     final pos = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 30)),
     );
-    final r = _map(await api.fn('staffPlaceCheck', {
+    final r = jsonMap(await api.fn('staffPlaceCheck', {
       'lat': pos.latitude,
       'lng': pos.longitude,
       'accuracy': pos.accuracy.clamp(0, 100000).toDouble(),

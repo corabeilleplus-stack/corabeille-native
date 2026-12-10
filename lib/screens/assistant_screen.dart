@@ -12,9 +12,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/bee.dart' show LiveBee;
 import '../ui/common.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+import '../core/json.dart';
 
 class _Msg {
   _Msg(this.mine, this.text, {this.route, this.handoff = false});
@@ -47,14 +45,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _started = true;
     unawaited(() async {
       try {
-        final d = _map(await AppScope.of(context).api.fn('appGuideStatus'));
+        final d = jsonMap(await AppScope.of(context).api.fn('appGuideStatus'));
         if (!mounted) return;
         setState(() {
           _available = d['available'] == true;
           _role = '${d['role'] ?? 'member'}';
           _labels = {
             for (final x in (d['screens'] as List? ?? const []))
-              '${_map(x)['route']}': '${_map(x)['label']}',
+              '${jsonMap(x)['route']}': '${jsonMap(x)['label']}',
           };
         });
       } catch (_) {
@@ -100,7 +98,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _c.clear();
     _down();
     try {
-      final d = _map(
+      final d = jsonMap(
         await AppScope.of(context).api.fn('appGuideAsk', {
           'question': text.length > 500 ? text.substring(0, 500) : text,
           'locale': Localizations.localeOf(context).languageCode == 'en'

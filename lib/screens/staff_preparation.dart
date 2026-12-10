@@ -14,16 +14,11 @@ import '../core/scan_target.dart' show formatSerial;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 class PreparationListScreen extends StatefulWidget {
   const PreparationListScreen({super.key});
@@ -49,7 +44,7 @@ class _PreparationListScreenState extends State<PreparationListScreen> {
     setState(() => _error = null);
     try {
       final d = await AppScope.of(context).api.fn('listPreparableOrders');
-      if (mounted) setState(() => _orders = _list(d));
+      if (mounted) setState(() => _orders = jsonList(d));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -144,7 +139,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('orderAllocation', {'order_id': widget.orderId}));
+      final d = jsonMap(await AppScope.of(context).api.fn('orderAllocation', {'order_id': widget.orderId}));
       if (mounted) {
         setState(() {
           _d = d;
@@ -161,7 +156,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
     if (code.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
-      final r = _map(await AppScope.of(context).api.fn('allocateUnit', {
+      final r = jsonMap(await AppScope.of(context).api.fn('allocateUnit', {
         'order_id': widget.orderId,
         'scanned': code,
       }));
@@ -237,7 +232,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final order = _map(_d?['order']);
+    final order = jsonMap(_d?['order']);
     return Scaffold(
       appBar: AppBar(title: Text(order['order_number'] == null ? s.t('prep_title') : '${order['order_number']}')),
       body: _body(context),
@@ -250,10 +245,10 @@ class _PreparationScreenState extends State<PreparationScreen> {
     final d = _d;
     if (d == null) return const Center(child: CircularProgressIndicator());
     final t = Theme.of(context).textTheme;
-    final order = _map(d['order']);
-    final items = _list(d['items']);
-    final advice = _map(d['advice']);
-    final lotOf = _map(d['lot_of_serial']);
+    final order = jsonMap(d['order']);
+    final items = jsonList(d['items']);
+    final advice = jsonMap(d['advice']);
+    final lotOf = jsonMap(d['lot_of_serial']);
     final complete = d['complete'] == true;
     final finish = '${d['finish'] ?? 'none'}';
     final cam = _cam;
@@ -304,7 +299,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
                     child: Text('${s.t('prep_note')} ${order['notes']}', style: t.bodySmall),
                   ),
                 const SizedBox(height: 12),
-                for (final it in items) _item(context, it, _list(advice[it['product_id']]), lotOf),
+                for (final it in items) _item(context, it, jsonList(advice[it['product_id']]), lotOf),
                 const SizedBox(height: 12),
                 if (complete) _finish(context, finish) else Text(s.t('prep_scanAll'), style: t.bodySmall),
               ],
@@ -354,8 +349,8 @@ class _PreparationScreenState extends State<PreparationScreen> {
     Map<String, dynamic> lotOf,
   ) {
     final s = S.of(context);
-    final qty = _int(it['quantity']);
-    final done = _int(it['allocated']);
+    final qty = asInt(it['quantity']);
+    final done = asInt(it['allocated']);
     final tracked = it['tracked'] == true;
     final serials = [for (final x in (it['serials'] as List? ?? const [])) '$x'];
     final full = !tracked || done >= qty;
@@ -389,7 +384,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(formatSerial(serial)),
-                subtitle: _map(lotOf[serial])['code'] == null ? null : Text('${s.t('verifyLot')} ${_map(lotOf[serial])['code']}'),
+                subtitle: jsonMap(lotOf[serial])['code'] == null ? null : Text('${s.t('verifyLot')} ${jsonMap(lotOf[serial])['code']}'),
                 trailing: IconButton(
                   tooltip: s.t('prep_remove'),
                   onPressed: () => _remove(serial),

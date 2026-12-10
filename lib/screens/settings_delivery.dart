@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import 'staff_settings.dart';
+import '../core/json.dart';
 
 const kVehicles = [
   'pied',

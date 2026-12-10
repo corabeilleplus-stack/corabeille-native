@@ -19,13 +19,9 @@ import '../ui/common.dart';
 import 'settings_delivery.dart';
 import 'settings_management.dart';
 import 'settings_more.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show openOnSite;
 
-Map<String, dynamic> jsonMap(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> jsonList(dynamic v) => [
-  for (final x in (v as List? ?? const [])) jsonMap(x),
-];
 
 enum SettingsKind { native, sensitive, later }
 
@@ -903,7 +899,6 @@ class _FinanceLink extends StatelessWidget {
 
 // ───────────────────────────── Modules ─────────────────────────────
 
-const kModuleKeys = ['directs', 'ruchers', 'prets', 'api'];
 
 class _ModuleSettings extends StatefulWidget {
   const _ModuleSettings({required this.poll});

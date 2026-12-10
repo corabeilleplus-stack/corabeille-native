@@ -18,9 +18,10 @@ import '../core/tracking.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'call_screen.dart' show TeamCallButton;
 import 'notifications_screen.dart' show NotificationBell;
-import 'work_spaces.dart' show FieldTrackingCard;
+import 'field_tracking.dart' show FieldTrackingCard;
 import 'guide_screen.dart' show HelpButton;
 
 const kFieldNoticeVersion = '2026-11-08';
@@ -34,11 +35,6 @@ const kFieldAlertKinds = [
   'autre',
 ];
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 
 String newClientId() {
   final r = Random.secure();
@@ -93,7 +89,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('fieldHome'));
+      final d = jsonMap(await AppScope.of(context).api.fn('fieldHome'));
       if (mounted) {
         setState(() {
           _d = d;
@@ -214,15 +210,15 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
         ],
       );
     }
-    final missions = _list(d['missions']);
+    final missions = jsonList(d['missions']);
     final open = missions
         .where((m) => m['status'] == 'planned' || m['status'] == 'in_progress')
         .toList();
     final past = missions
         .where((m) => m['status'] != 'planned' && m['status'] != 'in_progress')
         .toList();
-    final alerts = _list(d['alerts']);
-    final messages = _list(d['messages']);
+    final alerts = jsonList(d['alerts']);
+    final messages = jsonList(d['messages']);
     final sos = '${d['sos_phone'] ?? ''}';
     return ListView(
       padding: const EdgeInsets.all(16),

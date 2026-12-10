@@ -15,14 +15,10 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'catalogue_screen.dart' show CatalogueList;
 import 'staff_space.dart' show openOnSite;
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse('$v');
 
 /// Étiquette d'un direct : en direct, programmé, rediffusion.
@@ -97,8 +93,8 @@ class _LiveProgramListState extends State<LiveProgramList>
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final d = _map(await AppScope.of(context).api.fn('directsProgram'));
-      if (mounted) setState(() => _items = _list(d['items']));
+      final d = jsonMap(await AppScope.of(context).api.fn('directsProgram'));
+      if (mounted) setState(() => _items = jsonList(d['items']));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -238,10 +234,10 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final d = _map(await AppScope.of(context).api.fn('directWatch', {'id': widget.id}));
+      final d = jsonMap(await AppScope.of(context).api.fn('directWatch', {'id': widget.id}));
       if (!mounted) return;
       setState(() => _data = d);
-      final hls = '${_map(d['player'])['hls'] ?? ''}';
+      final hls = '${jsonMap(d['player'])['hls'] ?? ''}';
       if (hls.startsWith('https://')) await _play(hls);
       if (d['can_watch'] == true) {
         unawaited(_feed());
@@ -288,12 +284,12 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
 
   Future<void> _feed() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('liveFeed', {
+      final d = jsonMap(await AppScope.of(context).api.fn('liveFeed', {
         'id': widget.id,
         if (_after > 0) 'after': _after,
       }));
       if (!mounted || d['ready'] != true) return;
-      final rows = _list(d['comments']);
+      final rows = jsonList(d['comments']);
       if (rows.isEmpty) return;
       setState(() {
         final known = {for (final c in _comments) c['id']};
@@ -352,7 +348,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
                 ? const SizedBox.shrink()
                 : _Controls(
                     controller: c,
-                    live: _map(_data?['player'])['live'] == true,
+                    live: jsonMap(_data?['player'])['live'] == true,
                     pip: _pipPossible ? () => Pip.instance.enter() : null,
                   ),
           ),
@@ -372,7 +368,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
           return ColoredBox(color: Colors.black, child: Center(child: _player(context)));
         }
         return Scaffold(
-          appBar: AppBar(title: Text('${_map(_data?['stream'])['title'] ?? s.t('lives')}')),
+          appBar: AppBar(title: Text('${jsonMap(_data?['stream'])['title'] ?? s.t('lives')}')),
           body: _body(context),
         );
       },
@@ -384,7 +380,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
     if (_error != null) return Center(child: ErrorState(_error!, onRetry: _load));
     final d = _data;
     if (d == null) return const Center(child: CircularProgressIndicator());
-    final stream = _map(d['stream']);
+    final stream = jsonMap(d['stream']);
     if (d['can_watch'] != true) {
       final reason = '${d['reason'] ?? 'login'}';
       return ListView(
@@ -412,7 +408,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
         ],
       );
     }
-    final hasVideo = _map(d['player'])['hls'] != null;
+    final hasVideo = jsonMap(d['player'])['hls'] != null;
     final canPost = AppScope.of(context).auth.signedIn && stream['comments_mode'] != 'off';
     return Column(
       children: [

@@ -13,16 +13,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kFormationRoles = {'admin', 'academic_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 class FormationsStaffScreen extends StatefulWidget {
   const FormationsStaffScreen({super.key});
@@ -47,7 +42,7 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
   Future<void> _load() async {
     try {
       final d = await AppScope.of(context).api.fn('formationStaffList');
-      if (mounted) setState(() => _items = _list(d));
+      if (mounted) setState(() => _items = jsonList(d));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -73,10 +68,10 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final f = items[i];
-                        final r = _map(f['registrations']);
+                        final r = jsonMap(f['registrations']);
                         final active = r.entries
                             .where((e) => e.key != 'cancelled')
-                            .fold<int>(0, (a, e) => a + _int(e.value));
+                            .fold<int>(0, (a, e) => a + asInt(e.value));
                         return Card(
                           child: ListTile(
                             key: Key('frm-${f['id']}'),
@@ -85,7 +80,7 @@ class _FormationsStaffScreenState extends State<FormationsStaffScreen> {
                             subtitle: Text([
                               if (f['is_published'] != true) s.t('stk_unpublished'),
                               s.t('frm_regs', {'n': '$active'}),
-                              if (_int(r['paid']) > 0) s.t('frm_paidCount', {'n': '${_int(r['paid'])}'}),
+                              if (asInt(r['paid']) > 0) s.t('frm_paidCount', {'n': '${asInt(r['paid'])}'}),
                             ].join(' · ')),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => context.push(
@@ -126,7 +121,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('formationStaffBoard', {'formation_id': widget.formationId}));
+      final d = jsonMap(await AppScope.of(context).api.fn('formationStaffBoard', {'formation_id': widget.formationId}));
       if (mounted) setState(() => _d = d);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -135,7 +130,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
 
   Future<void> _pay(Map<String, dynamic> r) async {
     final s = S.of(context);
-    final rest = _int(r['total_xof']) - _int(r['paid_xof']);
+    final rest = asInt(r['total_xof']) - asInt(r['paid_xof']);
     final v = await showDialog<(int, String, String)>(
       context: context,
       builder: (_) => _PaymentDialog(rest: rest),
@@ -175,12 +170,12 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final d = _d!;
-    final sessions = _list(d['sessions']);
-    final regs = _list(d['registrations']);
+    final sessions = jsonList(d['sessions']);
+    final regs = jsonList(d['registrations']);
     final shown = regs.where((r) {
       switch (_filter) {
         case 'owing':
-          return r['status'] != 'cancelled' && _int(r['paid_xof']) < _int(r['total_xof']);
+          return r['status'] != 'cancelled' && asInt(r['paid_xof']) < asInt(r['total_xof']);
         case 'paid':
           return r['status'] == 'paid';
         default:
@@ -193,7 +188,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.payments, color: Brand.gold),
-            title: Text(fcfa(context, _int(d['collected_xof'])), key: const Key('frm-collected')),
+            title: Text(fcfa(context, asInt(d['collected_xof'])), key: const Key('frm-collected')),
             subtitle: Text(s.t('frm_collected')),
           ),
         ),
@@ -209,7 +204,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
             subtitle: Text([
               dateTime(context, DateTime.tryParse('${x['starts_at'] ?? ''}')),
               if ('${x['location'] ?? ''}'.isNotEmpty) '${x['location']}',
-              if (x['seats_left'] != null) s.t('frm_seatsLeft', {'n': '${_int(x['seats_left'])}'}),
+              if (x['seats_left'] != null) s.t('frm_seatsLeft', {'n': '${asInt(x['seats_left'])}'}),
             ].join(' · ')),
           ),
         const SizedBox(height: 12),
@@ -234,7 +229,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
               title: Text('${r['full_name'] ?? ''}'),
               subtitle: Text([
                 s.t('frm_status_${r['status']}'),
-                '${fcfa(context, _int(r['paid_xof']))} / ${fcfa(context, _int(r['total_xof']))}',
+                '${fcfa(context, asInt(r['paid_xof']))} / ${fcfa(context, asInt(r['total_xof']))}',
               ].join(' · ')),
               children: [
                 ListTile(
@@ -245,7 +240,7 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
                 ),
                 ListTile(dense: true, leading: const Icon(Icons.email_outlined), title: Text('${r['email'] ?? ''}')),
                 ListTile(dense: true, leading: const Icon(Icons.payments_outlined), title: Text(s.t('frm_plan_${r['plan']}'))),
-                if (r['status'] != 'cancelled' && _int(r['paid_xof']) < _int(r['total_xof']))
+                if (r['status'] != 'cancelled' && asInt(r['paid_xof']) < asInt(r['total_xof']))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: FilledButton.icon(

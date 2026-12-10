@@ -12,14 +12,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 
 const kFieldManagerRoles = {'admin', 'operations_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
 
 Future<void> openMap(num lat, num lng) => launchUrl(
   Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
@@ -63,7 +59,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('fieldBoard'));
+      final d = jsonMap(await AppScope.of(context).api.fn('fieldBoard'));
       if (mounted) {
         setState(() {
           _b = d;
@@ -112,7 +108,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
 
   Future<void> _newMission() async {
     final s = S.of(context);
-    final agents = _list(_b?['agents']);
+    final agents = jsonList(_b?['agents']);
     if (agents.isEmpty) {
       _say(s.t('fld_noAgents'));
       return;
@@ -151,7 +147,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final open = _list(
+    final open = jsonList(
       _b?['alerts'],
     ).where((a) => a['resolved_at'] == null).length;
     return DefaultTabController(
@@ -190,11 +186,11 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
   }
 
   String _agentName(String? id) =>
-      '${_list(_b?['agents']).where((a) => a['user_id'] == id).firstOrNull?['name'] ?? ''}';
+      '${jsonList(_b?['agents']).where((a) => a['user_id'] == id).firstOrNull?['name'] ?? ''}';
 
   Widget _alerts(BuildContext context) {
     final s = S.of(context);
-    final items = _list(_b?['alerts']);
+    final items = jsonList(_b?['alerts']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -269,7 +265,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
 
   Widget _team(BuildContext context) {
     final s = S.of(context);
-    final agents = _list(_b?['agents']);
+    final agents = jsonList(_b?['agents']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -349,7 +345,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
 
   Widget _missions(BuildContext context) {
     final s = S.of(context);
-    final items = _list(_b?['missions']);
+    final items = jsonList(_b?['missions']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -617,7 +613,7 @@ class _FieldThreadScreenState extends State<FieldThreadScreen> {
       final d = await AppScope.of(
         context,
       ).api.fn('fieldThread', {'agent_id': widget.agentId});
-      if (mounted) setState(() => _msgs = _list(d));
+      if (mounted) setState(() => _msgs = jsonList(d));
     } catch (_) {
       if (mounted) setState(() => _msgs = const []);
     }

@@ -1,5 +1,4 @@
 // Partage de position du technicien terrain (carte de l'espace terrain, field_space.dart).
-// Les espaces producteur et terrain sont dans producer_space.dart et field_space.dart.
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -8,12 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/tracking.dart';
 import '../strings.dart';
 import '../ui/common.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
+import '../core/json.dart';
 
 /// Partage de position du technicien terrain (comme /terrain du site) : seulement avec le cadre
 /// accepté, pendant une mission ou les heures de travail ; continue application fermée
@@ -39,7 +33,7 @@ class _FieldTrackingCardState extends State<FieldTrackingCard> {
 
   bool get _consented => widget.home['consented'] == true;
   bool get _mission =>
-      _list(widget.home['missions']).any((m) => m['status'] == 'in_progress');
+      jsonList(widget.home['missions']).any((m) => m['status'] == 'in_progress');
   bool get _inFrame => _mission || widget.home['in_work_hours'] == true;
 
   @override

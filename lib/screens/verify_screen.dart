@@ -8,9 +8,7 @@ import '../core/scan_target.dart' show formatSerial;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+import '../core/json.dart';
 
 class VerifyScreen extends StatefulWidget {
   const VerifyScreen({super.key, required this.code});
@@ -36,7 +34,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final r = _map(await AppScope.of(context).api.fn('verifyUnit', {'code': widget.code}));
+      final r = jsonMap(await AppScope.of(context).api.fn('verifyUnit', {'code': widget.code}));
       if (mounted) setState(() => _r = r);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -58,8 +56,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
     final r = _r;
     if (r == null) return const Center(child: CircularProgressIndicator());
     final t = Theme.of(context).textTheme;
-    final lot = _map(r['lot']);
-    final product = _map(r['product']);
+    final lot = jsonMap(r['lot']);
+    final product = jsonMap(r['product']);
     final recalled = lot['recalled'] == true;
     final voided = r['status'] == 'void';
     if (r['valid'] != true && !voided) {

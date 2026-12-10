@@ -709,3 +709,12 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Équipe bloquée par la sécurité : vérification du lieu dans l'application (position GPS → `staffPlaceCheck`, demande `staffPlaceRequest`, code de secours `staffPlaceRecovery`). Reste hors application : l'activation de la connexion sécurisée par clé d'accès (WebAuthn), à faire dans un prochain lot.
 - Notifications : les liens `/admin/...` ouvrent l'écran natif correspondant (`routeForServerUrl`).
 - Reste à rendre natif (liens administrateur) : traçabilité (stock), studio /admin/directs, formations, préparation, réglages sensibles, scanner (liens inconnus), directs publics, appel vidéo sur ordinateur.
+
+## Lot 51 — 0.54.0 (10/12/2026) : nettoyage, doublons, sécurité
+
+- Demande : « optimise, sécurise, arrange, nettoie et supprime les doublons et les pages vides ».
+- Doublons : `lib/core/json.dart` (`jsonMap`, `jsonList`, `asInt`, `asIntOrNull`) remplace les petites fonctions `_map`/`_list`/`_int` recopiées dans 21 écrans (et `jsonMap`/`jsonList` qui vivaient dans staff_settings.dart). `models.dart` garde sa variante (elle ignore les éléments non objets).
+- Supprimé car inutilisé : `BeePainter` (ancienne abeille dessinée, remplacée par l'abeille 3D), le film `FV-01_alveoles-lumiere` (1,6 Mo, jamais affiché), `screenClassOf`/`ScreenClass`, `kModuleKeys`, `kPayMessageKeys`, `kNotifFamilies`, 33 textes jamais affichés (dont l'ancien « Ouvrir le back-office », « Espace bientôt natif », « Faire la vérification sur le site »).
+- `work_spaces.dart` renommé `field_tracking.dart` (il ne contient que la carte de partage de position du technicien).
+- Sécurité Android : `allowBackup="false"` et `fullBackupContent="false"` (pas de sauvegarde des données de l'application : session et réglages chiffrés ; l'animation d'ouverture ne revient donc qu'après effacement des données ou réinstallation, comme demandé), `usesCleartextTraffic="false"` (aucune connexion http), permission FOREGROUND_SERVICE déclarée deux fois → une.
+- Publication : APK et AAB compilés avec `--obfuscate --split-debug-info=build/symboles` (code Dart illisible une fois décompilé ; les symboles restent dans la construction, jamais publiés).

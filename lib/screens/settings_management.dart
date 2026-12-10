@@ -12,6 +12,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import 'settings_extras.dart';
 import 'staff_settings.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show openOnSite;
 
 const _salesInts = {

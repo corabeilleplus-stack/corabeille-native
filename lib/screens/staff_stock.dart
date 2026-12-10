@@ -12,17 +12,12 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kStockRoles = {'admin', 'shop_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
-bool isLow(Map<String, dynamic> p) => _int(p['stock']) <= _int(p['threshold']);
+bool isLow(Map<String, dynamic> p) => asInt(p['stock']) <= asInt(p['threshold']);
 
 class StockListScreen extends StatefulWidget {
   const StockListScreen({super.key});
@@ -50,7 +45,7 @@ class _StockListScreenState extends State<StockListScreen> {
     setState(() => _error = null);
     try {
       final d = await AppScope.of(context).api.fn('staffStockOverview');
-      if (mounted) setState(() => _items = _list(d));
+      if (mounted) setState(() => _items = jsonList(d));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -150,7 +145,7 @@ class _StockBadge extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Text(
-          '${_int(p['stock'])}',
+          '${asInt(p['stock'])}',
           style: TextStyle(
             fontWeight: FontWeight.w700,
             color: low ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
@@ -196,9 +191,9 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _p = _list(results[0]).where((x) => x['id'] == widget.productId).firstOrNull ?? _p;
-        _history = _map(results[1]);
-        _lots = _list(results[2]);
+        _p = jsonList(results[0]).where((x) => x['id'] == widget.productId).firstOrNull ?? _p;
+        _history = jsonMap(results[1]);
+        _lots = jsonList(results[2]);
         _error = null;
       });
     } catch (e) {
@@ -245,8 +240,8 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     final t = Theme.of(context).textTheme;
     final p = _p ?? const <String, dynamic>{};
     final tracked = p['tracked'] == true;
-    final moves = _list(_history?['movements']);
-    final sales = _list(_history?['sales']);
+    final moves = jsonList(_history?['movements']);
+    final sales = jsonList(_history?['sales']);
     final lots = _lots ?? const [];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -259,14 +254,14 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                 children: [
                   Text(s.t('stk_inStock'), style: t.bodySmall),
                   Text(
-                    '${_int(p['stock'])}',
+                    '${asInt(p['stock'])}',
                     key: const Key('stk-count'),
                     style: t.displaySmall?.copyWith(
                       color: isLow(p) ? const Color(0xFFC62828) : null,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(s.t('stk_threshold', {'n': '${_int(p['threshold'])}'}), style: t.bodySmall),
+                  Text(s.t('stk_threshold', {'n': '${asInt(p['threshold'])}'}), style: t.bodySmall),
                 ],
               ),
             ),
@@ -311,7 +306,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
               if (l['status'] == 'recalled') s.t('stk_recalled'),
               if ('${l['best_before'] ?? ''}'.isNotEmpty)
                 '${s.t('verifyBestBefore')} ${dateTime(context, DateTime.tryParse('${l['best_before']}'), time: false)}',
-              if (_int(l['quantity']) > 0) '${_int(l['quantity'])} ${l['unit_label'] ?? ''}'.trim(),
+              if (asInt(l['quantity']) > 0) '${asInt(l['quantity'])} ${l['unit_label'] ?? ''}'.trim(),
             ].join(' · ')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
@@ -327,21 +322,21 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: Text(
-              _int(m['delta']) > 0 ? '+${_int(m['delta'])}' : '${_int(m['delta'])}',
+              asInt(m['delta']) > 0 ? '+${asInt(m['delta'])}' : '${asInt(m['delta'])}',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: _int(m['delta']) < 0 ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
+                color: asInt(m['delta']) < 0 ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
               ),
             ),
             title: Text('${m['note'] ?? m['reason'] ?? ''}'),
             subtitle: Text(dateTime(context, DateTime.tryParse('${m['created_at'] ?? ''}'))),
-            trailing: m['stock_after'] == null ? null : Text('→ ${_int(m['stock_after'])}'),
+            trailing: m['stock_after'] == null ? null : Text('→ ${asInt(m['stock_after'])}'),
           ),
         for (final x in sales)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            leading: Text('−${_int(x['quantity'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            leading: Text('−${asInt(x['quantity'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
             title: Text(s.t('stk_sale', {'order': '${x['order_number'] ?? ''}'})),
             subtitle: Text(dateTime(context, DateTime.tryParse('${x['created_at'] ?? ''}'))),
           ),
@@ -446,7 +441,7 @@ class _LotScreenState extends State<LotScreen> {
 
   Future<void> _load() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('getLot', {'id': widget.lotId}));
+      final d = jsonMap(await AppScope.of(context).api.fn('getLot', {'id': widget.lotId}));
       if (mounted) setState(() => _d = d);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -474,14 +469,14 @@ class _LotScreenState extends State<LotScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final d = _d;
-    final lot = _map(d?['lot']);
+    final lot = jsonMap(d?['lot']);
     return Scaffold(
       appBar: AppBar(title: Text(lot['code'] == null ? s.t('stk_lots') : '${lot['code']}')),
       body: _error != null
           ? Center(child: ErrorState(_error!, onRetry: _load))
           : d == null
           ? const Center(child: CircularProgressIndicator())
-          : _body(context, lot, _list(d['units'])),
+          : _body(context, lot, jsonList(d['units'])),
     );
   }
 
@@ -499,7 +494,7 @@ class _LotScreenState extends State<LotScreen> {
     }
 
     final rows = <(String, String?)>[
-      (s.t('verifyProduct'), '${_map(lot['products'])['name'] ?? ''}'),
+      (s.t('verifyProduct'), '${jsonMap(lot['products'])['name'] ?? ''}'),
       (s.t('verifyOrigin'), [lot['apiary'], lot['region']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
       (s.t('verifyHarvest'), date('harvest_date')),
       (s.t('verifyPackaged'), date('packaged_date')),

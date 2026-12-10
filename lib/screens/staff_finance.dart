@@ -12,16 +12,11 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 import 'staff_space.dart' show AdminOnly, openOnSite;
 
 const kFinanceRoles = {'admin', 'accountant'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 String financeErrorText(BuildContext context, Object e) {
   final s = S.of(context);
@@ -77,8 +72,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _board = _map(r[0]);
-        _journal = _list(r[1]);
+        _board = jsonMap(r[0]);
+        _journal = jsonList(r[1]);
         _error = null;
       });
     } catch (e) {
@@ -126,7 +121,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final pending = _list(_board?['proposals']).where((p) => p['status'] == 'pending').length;
+    final pending = jsonList(_board?['proposals']).where((p) => p['status'] == 'pending').length;
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -166,11 +161,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final b = _board!;
-    final settings = _map(b['settings']);
+    final settings = jsonMap(b['settings']);
     final mode = '${settings['engine_mode'] ?? 'off'}';
     final killed = settings['kill_switch'] == true;
     final byLedger = <String, List<Map<String, dynamic>>>{};
-    for (final a in _list(b['accounts'])) {
+    for (final a in jsonList(b['accounts'])) {
       (byLedger['${a['ledger'] ?? ''}'] ??= []).add(a);
     }
     final en = Localizations.localeOf(context).languageCode == 'en';
@@ -188,8 +183,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
             subtitle: Text([
               if (killed) s.t('fin_killed'),
               s.t('fin_events', {
-                'posted': '${_int(_map(b['events'])['posted'])}',
-                'rejected': '${_int(_map(b['events'])['rejected'])}',
+                'posted': '${asInt(jsonMap(b['events'])['posted'])}',
+                'rejected': '${asInt(jsonMap(b['events'])['rejected'])}',
               }),
             ].join(' · ')),
           ),
@@ -206,10 +201,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
               title: Text('${(en ? a['name_en'] : null) ?? a['name_fr'] ?? a['code']}'),
               subtitle: Text('${a['syscohada'] ?? ''} · ${a['code']}'),
               trailing: Text(
-                fcfa(context, _int(a['balance'])),
+                fcfa(context, asInt(a['balance'])),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: _int(a['balance']) < 0 ? const Color(0xFFC62828) : null,
+                  color: asInt(a['balance']) < 0 ? const Color(0xFFC62828) : null,
                 ),
               ),
             ),
@@ -255,15 +250,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 if (e['reversed'] == true) s.t('fin_reversed'),
               ].join(' · ')),
               children: [
-                for (final l in _list(e['lines']))
+                for (final l in jsonList(e['lines']))
                   ListTile(
                     dense: true,
                     title: Text('${l['syscohada'] ?? ''} ${(en ? l['name_en'] : null) ?? l['name_fr'] ?? l['account']}'),
                     subtitle: '${l['op_ref'] ?? ''}'.isEmpty ? null : Text('${l['op_ref']}'),
                     trailing: Text(
-                      _int(l['debit']) > 0
-                          ? '${s.t('fin_debit')} ${fcfa(context, _int(l['debit']))}'
-                          : '${s.t('fin_credit')} ${fcfa(context, _int(l['credit']))}',
+                      asInt(l['debit']) > 0
+                          ? '${s.t('fin_debit')} ${fcfa(context, asInt(l['debit']))}'
+                          : '${s.t('fin_credit')} ${fcfa(context, asInt(l['credit']))}',
                     ),
                   ),
               ],
@@ -276,7 +271,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget _proposals(BuildContext context) {
     final s = S.of(context);
     final me = '${_board?['me'] ?? ''}';
-    final items = _list(_board?['proposals']);
+    final items = jsonList(_board?['proposals']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -340,7 +335,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   String _describe(BuildContext context, Map<String, dynamic> p) {
-    final payload = _map(p['payload']);
+    final payload = jsonMap(p['payload']);
     switch ('${p['kind']}') {
       case 'reverse':
         return '${payload['entry_id'] ?? ''}';
@@ -348,7 +343,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         return '${payload['code'] ?? ''} → ${payload['syscohada'] ?? ''}';
       default:
         return payload.entries
-            .map((e) => '${e.key} : ${e.value is num ? fcfa(context, _int(e.value)) : e.value}')
+            .map((e) => '${e.key} : ${e.value is num ? fcfa(context, asInt(e.value)) : e.value}')
             .join('\n');
     }
   }

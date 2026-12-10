@@ -14,15 +14,10 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/json.dart';
 
 const kEntryRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<Map<String, dynamic>> _list(dynamic v) => [
-  for (final x in (v as List? ?? const [])) _map(x),
-];
-int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 class EntryEventsScreen extends StatefulWidget {
   const EntryEventsScreen({super.key});
@@ -47,7 +42,7 @@ class _EntryEventsScreenState extends State<EntryEventsScreen> {
   Future<void> _load() async {
     try {
       final d = await AppScope.of(context).api.fn('entryEvents');
-      if (mounted) setState(() => _items = _list(d));
+      if (mounted) setState(() => _items = jsonList(d));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -140,7 +135,7 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
 
   Future<void> _loadBoard() async {
     try {
-      final d = _map(await AppScope.of(context).api.fn('entryBoard', {'event_id': widget.eventId}));
+      final d = jsonMap(await AppScope.of(context).api.fn('entryBoard', {'event_id': widget.eventId}));
       if (mounted) setState(() => _board = d);
     } catch (_) {}
   }
@@ -154,7 +149,7 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
     _lastAt = DateTime.now();
     setState(() => _busy = true);
     try {
-      final r = _map(await AppScope.of(context).api.fn('entryScan', {
+      final r = jsonMap(await AppScope.of(context).api.fn('entryScan', {
         'event_id': widget.eventId,
         'scanned': code,
         'direction': _direction,
@@ -198,9 +193,9 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  _Stat(s.t('ent_valid'), _int(b['valid'])),
-                  _Stat(s.t('ent_entered'), _int(b['entered'])),
-                  _Stat(s.t('ent_inside'), _int(b['inside']), key: const Key('ent-inside')),
+                  _Stat(s.t('ent_valid'), asInt(b['valid'])),
+                  _Stat(s.t('ent_entered'), asInt(b['entered'])),
+                  _Stat(s.t('ent_inside'), asInt(b['inside']), key: const Key('ent-inside')),
                 ],
               ),
             ),

@@ -16,9 +16,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/resend_code.dart';
-
-Map<String, dynamic> _map(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+import '../core/json.dart';
 
 /// Demande un code (accountSendCode) et le fait saisir. Avec [verify], le code est vérifié
 /// (accountVerifyCode) et le ticket rendu ; sinon le code saisi est rendu tel quel (le serveur
@@ -34,7 +32,7 @@ Future<String?> askCode(
   final s = S.of(context);
   Map<String, dynamic> sent;
   try {
-    sent = _map(await api.fn('accountSendCode', {
+    sent = jsonMap(await api.fn('accountSendCode', {
       'purpose': purpose,
       'target': ?target,
     }));
@@ -105,7 +103,7 @@ class _CodeDialogState extends State<_CodeDialog> {
       _error = null;
     });
     try {
-      final r = _map(await widget.api.fn('accountVerifyCode', {'purpose': widget.purpose, 'code': code}));
+      final r = jsonMap(await widget.api.fn('accountVerifyCode', {'purpose': widget.purpose, 'code': code}));
       if (mounted) Navigator.pop(context, '${r['ticket']}');
     } catch (e) {
       if (mounted) setState(() => _error = errorText(context, e));
@@ -188,7 +186,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final a = _map(await _api.fn('accountGet'));
+      final a = jsonMap(await _api.fn('accountGet'));
       if (mounted) setState(() => _a = a);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -356,7 +354,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _changePrivate() async {
     final s = S.of(context);
-    final cur = _map(_a?['private']);
+    final cur = jsonMap(_a?['private']);
     final v = await _form(
       s.t('acc_private'),
       [for (final f in _privateFields) (f.$1, s.t(f.$2), '${cur[f.$1] ?? ''}', f.$3)],
@@ -385,8 +383,8 @@ class _AccountScreenState extends State<AccountScreen> {
     final s = S.of(context);
     List<Map<String, dynamic>> items = const [];
     try {
-      final r = _map(await _api.fn('accountHistory'));
-      items = [for (final x in (r['items'] as List? ?? const [])) _map(x)];
+      final r = jsonMap(await _api.fn('accountHistory'));
+      items = [for (final x in (r['items'] as List? ?? const [])) jsonMap(x)];
     } catch (e) {
       if (mounted) _say(errorText(context, e));
       return;
@@ -436,7 +434,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final s = S.of(context);
     Map<String, dynamic> st;
     try {
-      st = _map(await _api.fn('memberDeletionState'));
+      st = jsonMap(await _api.fn('memberDeletionState'));
     } catch (e) {
       if (mounted) _say(errorText(context, e));
       return;
@@ -476,8 +474,8 @@ class _AccountScreenState extends State<AccountScreen> {
     final a = _a;
     if (a == null) return const Center(child: CircularProgressIndicator());
     final t = Theme.of(context).textTheme;
-    final pendingName = _map(a['pending_name']);
-    final priv = _map(a['private']);
+    final pendingName = jsonMap(a['pending_name']);
+    final priv = jsonMap(a['private']);
     Widget row(String key, IconData icon, String title, String value, VoidCallback onTap, {String? extra}) =>
         ListTile(
           key: Key(key),

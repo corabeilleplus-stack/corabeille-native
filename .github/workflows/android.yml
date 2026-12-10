@@ -131,6 +131,7 @@ jobs:
       - name: APK
         run: >
           flutter build apk --release
+          --obfuscate --split-debug-info=build/symboles
           --build-name=${{ needs.version.outputs.name }}
           --build-number=${{ needs.version.outputs.number }}
           --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
@@ -138,6 +139,7 @@ jobs:
         if: steps.sign.outputs.official == 'true'
         run: >
           flutter build appbundle --release
+          --obfuscate --split-debug-info=build/symboles
           --build-name=${{ needs.version.outputs.name }}
           --build-number=${{ needs.version.outputs.number }}
           --dart-define=APP_VERSION=${{ needs.version.outputs.name }}

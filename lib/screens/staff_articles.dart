@@ -11,7 +11,7 @@ import '../core/haptics.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
-import 'staff_settings.dart' show jsonMap, jsonList;
+import '../core/json.dart';
 
 const kArticleRoles = {'admin', 'marketing_manager'};
 const kArticleViews = ['drafts', 'published', 'all'];

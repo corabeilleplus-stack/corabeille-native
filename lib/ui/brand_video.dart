@@ -12,8 +12,7 @@ import 'hive_art.dart' show stillMotion;
 enum BrandFilm {
   honey('FV-04_coulee-miel'),
   pollen('FV-02_pollen-nuit'),
-  savanna('FV-05_savane-matin'),
-  comb('FV-01_alveoles-lumiere');
+  savanna('FV-05_savane-matin');
 
   const BrandFilm(this.file);
   final String file;
