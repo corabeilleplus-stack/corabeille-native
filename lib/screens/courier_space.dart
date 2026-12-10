@@ -22,6 +22,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
+import '../core/media_upload.dart';
 import '../core/ids.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
@@ -816,6 +817,13 @@ class _ProfileTabState extends State<_ProfileTab> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            CourierPhotoTile(
+              url: '${p['photo_url'] ?? ''}',
+              pending: '${p['pending_photo_url'] ?? ''}'.isNotEmpty,
+              onChanged: () => setState(
+                () => _future = AppScope.of(context).api.fn('courierMyProfile', {}),
+              ),
+            ),
             ListTile(
               title: Text(s.t('c_vehicle')),
               subtitle: Text(v('vehicle')),
@@ -831,6 +839,61 @@ class _ProfileTabState extends State<_ProfileTab> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Photo du profil public (vue par le client) : prise ou choisie, envoyée sur l'emplacement signé
+/// (seau courier-photos), puis proposée à l'équipe (contrôle automatique puis validation).
+class CourierPhotoTile extends StatefulWidget {
+  const CourierPhotoTile({super.key, required this.url, required this.pending, required this.onChanged});
+  final String url;
+  final bool pending;
+  final VoidCallback onChanged;
+  @override
+  State<CourierPhotoTile> createState() => _CourierPhotoTileState();
+}
+
+class _CourierPhotoTileState extends State<CourierPhotoTile> {
+  bool _busy = false;
+
+  Future<void> _change() async {
+    final s = S.of(context);
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    final m = await pickMedia(context, allowed: const {'image/jpeg', 'image/png', 'image/webp'}, maxBytes: 8 * 1024 * 1024);
+    if (m == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final slot = jsonMap(await api.fn('courierPhotoSlot', {'content_type': m.type}));
+      final path = await uploadToSlot(api, {'bucket': 'courier-photos', 'path': slot['path'], 'token': slot['token']}, m);
+      await api.fn('courierProfileSubmit', {'photo_path': path});
+      messenger.showSnackBar(SnackBar(content: Text(s.t('c_photoSent'))));
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final has = widget.url.startsWith('https://');
+    return ListTile(
+      leading: CircleAvatar(
+        radius: 28,
+        backgroundImage: has ? NetworkImage(widget.url) : null,
+        child: has ? null : const Icon(Icons.person_outline),
+      ),
+      title: Text(s.t('c_photo')),
+      subtitle: Text(widget.pending ? s.t('c_photoPending') : s.t('c_photoHint')),
+      trailing: TextButton(
+        key: const Key('c-photo'),
+        onPressed: _busy ? null : _change,
+        child: Text(s.t(has ? 'c_photoChange' : 'c_photoAdd')),
+      ),
     );
   }
 }

@@ -42,6 +42,14 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           });
         case 'courierAlertsBoard':
           return _ok({'ready': true, 'alerts': [{'id': '22222222-3333-4444-8555-666666666666', 'kind': 'panne', 'courier_name': 'Koffi', 'created_at': '2026-12-10T10:00:00Z'}]});
+        case 'staffCourierDocs':
+          return _ok({
+            'ready': true,
+            'pending': [
+              {'id': 'doc-1', 'kind': 'permis', 'courier_name': 'Koffi', 'doc_number': 'P-77', 'expires_on': '2030-01-01', 'url': null},
+              {'id': 'doc-2', 'kind': 'assurance', 'courier_name': 'Awa', 'url': null},
+            ],
+          });
         case 'courierPayouts':
           return _ok([{'courier_id': 'c1', 'name': 'Koffi', 'balance_xof': 12000, 'paid_xof': 0}]);
         case 'courierProfileReviews':
@@ -87,5 +95,25 @@ void main() {
     await tester.tap(find.byKey(const Key('fl-prepare-c1')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'courierPayoutCreate').single.$2, {'courier_id': 'c1'});
+  });
+
+  testWidgets('pièces des livreurs : une validée, une refusée avec motif', (tester) async {
+    final calls = await _show(tester, const FleetStaffScreen());
+    await tester.tap(find.byKey(const Key('fl-tab-pieces')));
+    await tester.pumpAndSettle();
+    expect(find.text('Koffi · Permis de conduire'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fl-doc-ok-doc-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fl-doc-no-doc-2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fl-reason')), 'Attestation illisible');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('fl-reason-ok')));
+    await tester.pumpAndSettle();
+    final r = calls.where((c) => c.$1 == 'staffCourierDocReview').map((c) => c.$2).toList();
+    expect(r, [
+      {'id': 'doc-1', 'status': 'validated'},
+      {'id': 'doc-2', 'status': 'rejected', 'note': 'Attestation illisible'},
+    ]);
   });
 }

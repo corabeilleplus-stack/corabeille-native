@@ -14,6 +14,7 @@ import '../core/json.dart';
 import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_field.dart' show openMap;
@@ -33,6 +34,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
   List<Map<String, dynamic>> _reviews = const [];
   Map<String, dynamic> _alerts = const {};
   List<Map<String, dynamic>> _payouts = const [];
+  List<Map<String, dynamic>> _docs = const [];
   Object? _error;
   bool _started = false;
   bool _busy = false;
@@ -52,6 +54,10 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       final b = jsonMap(await api.fn('fleetBoard', {}));
       Map<String, dynamic> rev = const {}, al = const {};
       Object? pay;
+      Map<String, dynamic> docs = const {};
+      try {
+        docs = jsonMap(await api.fn('staffCourierDocs', {}));
+      } catch (_) {}
       try {
         rev = jsonMap(await api.fn('courierProfileReviews', {}));
       } catch (_) {}
@@ -67,6 +73,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
         _reviews = jsonList(rev['items']);
         _alerts = al;
         _payouts = jsonList(pay);
+        _docs = jsonList(docs['pending']);
         _error = null;
       });
     } catch (e) {
@@ -139,8 +146,9 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       );
     }
     final alerts = jsonList(_alerts['alerts']).where((a) => a['handled_at'] == null).toList();
-    final tabs = ['courses', 'livreurs', 'alertes', 'versements'];
+    final tabs = ['courses', 'livreurs', 'pieces', 'alertes', 'versements'];
     final Widget body = switch (_tab) {
+      'pieces' => _docsView(context),
       'livreurs' => _couriers(context, jsonList(b['couriers'])),
       'alertes' => _alertsView(context, alerts),
       'versements' => _payoutsView(context),
@@ -165,7 +173,9 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
                           ? '${s.t('fl_tab_$t')} (${alerts.length})'
                           : t == 'livreurs' && _reviews.isNotEmpty
                               ? '${s.t('fl_tab_$t')} (${_reviews.length})'
-                              : s.t('fl_tab_$t')),
+                              : t == 'pieces' && _docs.isNotEmpty
+                                  ? '${s.t('fl_tab_$t')} (${_docs.length})'
+                                  : s.t('fl_tab_$t')),
                       selected: _tab == t,
                       onSelected: (_) => setState(() => _tab = t),
                     ),
@@ -176,6 +186,65 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
           Expanded(child: RefreshIndicator(onRefresh: _load, child: body)),
         ],
       ),
+    );
+  }
+
+  /// Pièces des livreurs à vérifier : lecture (photo ou PDF), validation ou refus motivé.
+  Widget _docsView(BuildContext context) {
+    final s = S.of(context);
+    if (_docs.isEmpty) return ListView(children: [EmptyState(s.t('fl_noDocs'))]);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+      children: [
+        for (final d in _docs)
+          Card(
+            key: Key('fl-doc-${d['id']}'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${d['courier_name'] ?? ''} · ${s.has('cd_k_${d['kind']}') ? s.t('cd_k_${d['kind']}') : d['kind']}',
+                      style: Theme.of(context).textTheme.titleSmall),
+                  Text([
+                    if ('${d['doc_number'] ?? ''}'.isNotEmpty) '${d['doc_number']}',
+                    if ('${d['holder_name'] ?? ''}'.isNotEmpty) '${d['holder_name']}',
+                    if (d['expires_on'] != null) s.t('cd_until', {'date': '${d['expires_on']}'}),
+                    if (d['no_expiry'] == true) s.t('cd_noExpiry'),
+                  ].join(' · ')),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if ('${d['url'] ?? ''}'.startsWith('https://'))
+                        TextButton.icon(
+                          key: Key('fl-doc-open-${d['id']}'),
+                          onPressed: () => openDoc(context, '${d['url']}'),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: Text(s.t('fl_docOpen')),
+                        ),
+                      FilledButton.tonal(
+                        key: Key('fl-doc-ok-${d['id']}'),
+                        onPressed: _busy ? null : () => _run('staffCourierDocReview', {'id': d['id'], 'status': 'validated'}),
+                        child: Text(s.t('fl_docValidate')),
+                      ),
+                      TextButton(
+                        key: Key('fl-doc-no-${d['id']}'),
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                final note = await _reason(s.t('fl_docReject'));
+                                if (note == null || note.isEmpty || !mounted) return;
+                                await _run('staffCourierDocReview', {'id': d['id'], 'status': 'rejected', 'note': note});
+                              },
+                        child: Text(s.t('fl_docReject')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 

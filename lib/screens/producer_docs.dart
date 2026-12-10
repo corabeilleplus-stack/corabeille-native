@@ -102,7 +102,7 @@ class _ProducerDocsSectionState extends State<ProducerDocsSection> {
     final d = _d;
     if (d == null || d['ready'] != true) return const SizedBox.shrink();
     final compliance = jsonMap(d['compliance']);
-    final missing = jsonList(compliance['missing']).map((e) => '$e').toSet();
+    final missing = ((compliance['missing'] as List?) ?? const []).map((e) => '$e').toSet();
     final docs = jsonList(d['documents']);
     final version = '${d['contract_version'] ?? ''}';
     final latest = <String, Map<String, dynamic>>{};

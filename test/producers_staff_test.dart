@@ -7,7 +7,7 @@ import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/staff_producers.dart';
 import 'package:corabeille/ui/common.dart';
-import 'package:flutter/widgets.dart' show Key, Widget;
+import 'package:flutter/widgets.dart' show Key, ValueKey, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -31,6 +31,15 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
       final name = req.url.pathSegments.last;
       calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
       switch (name) {
+        case 'producerDocsStaff':
+          return _ok({
+            'ready': true,
+            'can_review': true,
+            'compliance': {'missing': ['ifu']},
+            'documents': [
+              {'id': 'pd-1', 'kind': 'identite', 'status': 'pending', 'url': null},
+            ],
+          });
         case 'producersBoard':
           return _ok({
             'is_admin': true,
@@ -88,5 +97,18 @@ void main() {
     await tester.tap(find.byKey(const Key('pay-reason-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'producerPayStatement').single.$2, {'statement_id': _id, 'reference': 'MTN-778899'});
+  });
+
+  testWidgets('pièces d\'un producteur : lues et acceptées', (tester) async {
+    final calls = await _show(tester, const ProducersStaffScreen());
+    final btn = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('pa-docs-'));
+    await tester.ensureVisible(btn.first);
+    await tester.pumpAndSettle();
+    await tester.tap(btn.first);
+    await tester.pumpAndSettle();
+    expect(find.text('Manque : IFU'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pa-doc-ok-pd-1')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerDocReview').single.$2, {'id': 'pd-1', 'decision': 'approved'});
   });
 }

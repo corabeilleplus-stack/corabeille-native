@@ -9,6 +9,7 @@ import 'package:corabeille/ui/mission_photos.dart';
 import 'package:corabeille/screens/courier_docs.dart';
 import 'package:corabeille/screens/producer_docs.dart';
 import 'package:corabeille/screens/my_refunds.dart';
+import 'package:corabeille/screens/courier_space.dart' show CourierPhotoTile;
 import 'package:corabeille/screens/my_diagnostics.dart';
 import 'package:corabeille/core/media_upload.dart';
 import 'dart:typed_data' show Uint8List;
@@ -64,6 +65,8 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           ]);
         case 'diagnosticPhotoUpload':
           return _ok({'path': 'u1/photo-1.jpg', 'token': 'jeton', 'uri': 'diagnostic-photos/u1/photo-1.jpg'});
+        case 'courierPhotoSlot':
+          return _ok({'path': '$_id/0123456789abcdef.jpg', 'token': 'jeton'});
         case 'myRefunds':
           return _ok({
             'ready': true,
@@ -201,5 +204,18 @@ void main() {
     expect(sent['description'], 'Couvain irrégulier');
     expect(sent['photos'], ['diagnostic-photos/u1/photo-1.jpg']);
     expect(find.text('Demande envoyée : un technicien vous répondra.'), findsOneWidget);
+  });
+
+  testWidgets('livreur : photo du profil public envoyée puis proposée', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(400, 9)), 'moi.jpg', 'image/jpeg');
+    uploads.clear();
+    var changed = 0;
+    final calls = await _show(tester, Scaffold(body: CourierPhotoTile(url: '', pending: false, onChanged: () => changed++)));
+    await tester.tap(find.byKey(const Key('c-photo')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'courierPhotoSlot').single.$2, {'content_type': 'image/jpeg'});
+    expect(uploads.single, contains('/upload/sign/courier-photos/$_id/0123456789abcdef.jpg|image/jpeg|400'));
+    expect(calls.where((c) => c.$1 == 'courierProfileSubmit').single.$2, {'photo_path': '$_id/0123456789abcdef.jpg'});
+    expect(changed, 1);
   });
 }

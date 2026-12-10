@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 
@@ -201,6 +202,16 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
                         OutlinedButton(key: Key('pa-suspend-${p['user_id']}'), onPressed: _busy ? null : () => _review(p, 'suspended'), child: Text(s.t('pa_dec_suspended'))),
                       if (p['status'] == 'suspended')
                         FilledButton(onPressed: _busy ? null : () => _review(p, 'reinstated'), child: Text(s.t('pa_dec_reinstated'))),
+                      TextButton.icon(
+                        key: Key('pa-docs-${p['user_id']}'),
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => ProducerDocsStaffSheet(producerId: '${p['user_id']}', name: '${p['display_name'] ?? ''}'),
+                        ),
+                        icon: const Icon(Icons.folder_open_outlined),
+                        label: Text(s.t('pd_title')),
+                      ),
                     ],
                   ),
                 ],
@@ -295,6 +306,133 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Pièces d'un producteur (équipe) : lecture (photo ou PDF), acceptation ou refus motivé par
+/// l'administration ou les opérations (producerDocsStaff, producerDocReview).
+class ProducerDocsStaffSheet extends StatefulWidget {
+  const ProducerDocsStaffSheet({super.key, required this.producerId, required this.name});
+  final String producerId;
+  final String name;
+  @override
+  State<ProducerDocsStaffSheet> createState() => _ProducerDocsStaffSheetState();
+}
+
+class _ProducerDocsStaffSheetState extends State<ProducerDocsStaffSheet> {
+  Map<String, dynamic>? _d;
+  Object? _error;
+  bool _busy = false;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('producerDocsStaff', {'producer_id': widget.producerId}));
+      if (mounted) setState(() => (_d = r, _error = null));
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _decide(Map<String, dynamic> doc, String decision) async {
+    final s = S.of(context);
+    String? note;
+    if (decision == 'rejected') {
+      note = await showDialog<String>(
+        context: context,
+        builder: (_) => ReasonDialog(title: s.t('fl_docReject'), keyPrefix: 'pa-doc'),
+      );
+      if (note == null || note.isEmpty || !mounted) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await AppScope.of(context).api.fn('producerDocReview', {'id': doc['id'], 'decision': decision, 'note': ?note});
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final d = _d;
+    final docs = jsonList(d?['documents']);
+    final review = d?['can_review'] == true;
+    final missing = ((jsonMap(d?['compliance'])['missing'] as List?) ?? const []).map((e) => s.has('pd_k_$e') ? s.t('pd_k_$e') : '$e').toList();
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: _error != null
+            ? Center(child: ErrorState(_error!, onRetry: _load))
+            : d == null
+                ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+                : ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      Text('${s.t('pd_title')} · ${widget.name}', style: Theme.of(context).textTheme.titleMedium),
+                      if (missing.isNotEmpty) Text(s.t('pa_docsMissing', {'list': missing.join(', ')})),
+                      if (docs.isEmpty) EmptyState(s.t('fl_noDocs')),
+                      for (final doc in docs)
+                        Card(
+                          key: Key('pa-doc-${doc['id']}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(s.has('pd_k_${doc['kind']}') ? s.t('pd_k_${doc['kind']}') : '${doc['kind']}',
+                                    style: Theme.of(context).textTheme.titleSmall),
+                                Text([
+                                  if ('${doc['label'] ?? ''}'.isNotEmpty) '${doc['label']}',
+                                  {'approved': s.t('cd_s_valid'), 'pending': s.t('cd_s_pending'), 'rejected': s.t('cd_s_rejected')}['${doc['status']}'] ??
+                                      '${doc['status']}',
+                                  if (doc['expires_at'] != null) s.t('cd_until', {'date': '${doc['expires_at']}'}),
+                                  if ('${doc['review_note'] ?? ''}'.isNotEmpty) '${doc['review_note']}',
+                                ].join(' · ')),
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    if ('${doc['url'] ?? ''}'.startsWith('https://'))
+                                      TextButton.icon(
+                                        onPressed: () => openDoc(context, '${doc['url']}'),
+                                        icon: const Icon(Icons.visibility_outlined),
+                                        label: Text(s.t('fl_docOpen')),
+                                      ),
+                                    if (review && doc['status'] == 'pending') ...[
+                                      FilledButton.tonal(
+                                        key: Key('pa-doc-ok-${doc['id']}'),
+                                        onPressed: _busy ? null : () => _decide(doc, 'approved'),
+                                        child: Text(s.t('fl_docValidate')),
+                                      ),
+                                      TextButton(
+                                        key: Key('pa-doc-no-${doc['id']}'),
+                                        onPressed: _busy ? null : () => _decide(doc, 'rejected'),
+                                        child: Text(s.t('fl_docReject')),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+      ),
     );
   }
 }
