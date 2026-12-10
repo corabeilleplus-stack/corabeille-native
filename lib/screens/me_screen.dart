@@ -143,6 +143,20 @@ class _AccountState extends State<_Account>
                 title: s.t('myOrders'),
                 onTap: () => context.push('/commandes'),
               ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-refunds'),
+                icon: Icons.currency_exchange,
+                title: s.t('mr_title'),
+                onTap: () => context.push('/remboursements'),
+              ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-diagnostics'),
+                icon: Icons.hive_outlined,
+                title: s.t('md_title'),
+                onTap: () => context.push('/mes-diagnostics'),
+              ),
             for (final sp in me.spaces.where((x) => x != 'membre'))
               CompactTile(
                 key: Key('me-space-$sp'),

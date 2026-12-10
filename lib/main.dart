@@ -32,6 +32,8 @@ import 'screens/staff_articles.dart';
 import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
+import 'screens/my_refunds.dart';
+import 'screens/my_diagnostics.dart';
 import 'screens/cart_screen.dart';
 import 'screens/catalogue_screen.dart';
 import 'screens/checkout_screen.dart';
@@ -659,6 +661,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
+    GoRoute(path: '/remboursements', builder: (_, _) => const MyRefundsScreen()),
+    GoRoute(path: '/mes-diagnostics', builder: (_, _) => const MyDiagnosticsScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(

@@ -8,6 +8,8 @@ import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/ui/mission_photos.dart';
 import 'package:corabeille/screens/courier_docs.dart';
 import 'package:corabeille/screens/producer_docs.dart';
+import 'package:corabeille/screens/my_refunds.dart';
+import 'package:corabeille/screens/my_diagnostics.dart';
 import 'package:corabeille/core/media_upload.dart';
 import 'dart:typed_data' show Uint8List;
 import 'package:corabeille/ui/common.dart';
@@ -56,6 +58,21 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
             'contract_version': 'v2',
             'contract_text': 'Texte du contrat',
           });
+        case 'myDiagnostics':
+          return _ok([
+            {'id': 'g1', 'description': 'Abeilles mortes devant la ruche', 'status': 'report_sent', 'report': 'Traitement varroa conseillé.', 'created_date': '2026-12-01T09:00:00Z'},
+          ]);
+        case 'diagnosticPhotoUpload':
+          return _ok({'path': 'u1/photo-1.jpg', 'token': 'jeton', 'uri': 'diagnostic-photos/u1/photo-1.jpg'});
+        case 'myRefunds':
+          return _ok({
+            'ready': true,
+            'orders': [
+              {'id': 'o1', 'order_number': 'CMD-7', 'total_xof': 12000, 'refunded': false, 'claim': null, 'can_request': true},
+            ],
+          });
+        case 'refundProofUpload':
+          return _ok({'path': 'u1/preuve-1.jpg', 'token': 'jeton', 'uri': 'refund-proofs/u1/preuve-1.jpg'});
         case 'producerDocUpload':
           return _ok({'path': '$_id/abcdef0123456789.pdf', 'token': 'jeton', 'bucket': 'producer-docs'});
         case 'fieldMissionPhotos':
@@ -145,5 +162,44 @@ void main() {
     await tester.tap(find.byKey(const Key('pd-accept-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'producerAcceptContract').single.$2, {'version': 'v2'});
+  });
+
+  testWidgets('client : demande de remboursement avec une photo de preuve', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(800, 6)), 'recu.jpg', 'image/jpeg');
+    uploads.clear();
+    final calls = await _show(tester, const MyRefundsScreen());
+    await tester.tap(find.byKey(const Key('mr-ask-o1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('mr-reason')), 'Commande annulée mais débitée.');
+    await tester.tap(find.byKey(const Key('mr-proof')));
+    await tester.pumpAndSettle();
+    expect(uploads.single, contains('/upload/sign/refund-proofs/u1/preuve-1.jpg|image/jpeg|800'));
+    await tester.tap(find.byKey(const Key('mr-submit')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'refundSubmit').single.$2, {
+      'order_id': 'o1',
+      'reason': 'Commande annulée mais débitée.',
+      'proofs': ['refund-proofs/u1/preuve-1.jpg'],
+    });
+    expect(find.text('Demande envoyée : la boutique l\'étudie.'), findsOneWidget);
+  });
+
+  testWidgets('diagnostic : rapport lisible, nouvelle demande avec photo', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(600, 8)), 'ruche.jpg', 'image/jpeg');
+    uploads.clear();
+    final calls = await _show(tester, const MyDiagnosticsScreen());
+    expect(find.textContaining('Rapport envoyé'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('md-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('md-desc')), 'Couvain irrégulier');
+    await tester.tap(find.byKey(const Key('md-photo')));
+    await tester.pumpAndSettle();
+    expect(uploads.single, contains('/upload/sign/diagnostic-photos/u1/photo-1.jpg|image/jpeg|600'));
+    await tester.tap(find.byKey(const Key('md-submit')));
+    await tester.pumpAndSettle();
+    final sent = calls.where((c) => c.$1 == 'requestDiagnostic').single.$2;
+    expect(sent['description'], 'Couvain irrégulier');
+    expect(sent['photos'], ['diagnostic-photos/u1/photo-1.jpg']);
+    expect(find.text('Demande envoyée : un technicien vous répondra.'), findsOneWidget);
   });
 }
