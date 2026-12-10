@@ -47,6 +47,7 @@ import 'screens/staff_finance.dart';
 import 'screens/staff_formations.dart';
 import 'screens/staff_entry.dart';
 import 'screens/staff_studio.dart';
+import 'screens/tv_login.dart';
 import 'screens/staff_field.dart';
 import 'screens/staff_crm.dart';
 import 'screens/staff_settings.dart';
@@ -611,6 +612,11 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(path: '/compte', builder: (_, _) => const AccountScreen()),
     GoRoute(path: '/scanner', builder: (_, _) => const ScannerScreen()),
+    GoRoute(
+      path: '/tv-connecter',
+      builder: (_, st) => TvApproveScreen(code: st.uri.queryParameters['code'] ?? ''),
+    ),
+    GoRoute(path: '/tv-installer', builder: (_, _) => const TvInstallScreen()),
     GoRoute(
       path: '/verifier/:code',
       redirect: (_, st) => isValidSerial(st.pathParameters['code'] ?? '') ? null : '/scanner',

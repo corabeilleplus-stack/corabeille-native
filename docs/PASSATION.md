@@ -857,3 +857,21 @@ téléphone, direct natif RTMPS (HaishinKit puis api.video), et le scan par tél
   téléphone sont traités comme des codes tapés, avec les droits de l'ordinateur. Téléphone : le
   scanner lit le QR puis envoie ses scans (bandeau « Envoi vers votre ordinateur »).
 - À essayer sur appareils réels : direct avec la caméra, jumelage téléphone ↔ ordinateur.
+
+## Lot 59 — session B (10/12/2026) : connexion d'une télévision par QR ou code (non publiée)
+
+Demande du propriétaire (10/12/2026) : télécharger l'application en version télévision et se
+connecter sur la TV par QR ou par code. Choix : Android/Google/Fire TV (même APK), version web TV
+pour Samsung, LG, Hisense VIDAA, boutiques des marques ensuite, Apple TV et Roku plus tard ;
+connexion par QR, par code et par numéro + code ; usages : membres et visiteurs, formations
+payées, écran d'équipe, écran de vitrine.
+
+- `lib/screens/tv_login.dart` :
+  - `TvLoginPanel` (sur la télévision, en tête de l'écran de connexion) : `/api/tv/v1/start`,
+    QR (`QrView`) + code « K7Q2-M4XB », relecture `/api/tv/v1/poll` ; confirmée → lien à usage
+    unique vérifié par la télévision (`signInWithTokenHash`) : sa propre session.
+  - `TvApproveScreen` (`/tv-connecter?code=`, depuis « Moi » ou le QR scanné) → `tvLoginApprove`.
+  - `TvInstallScreen` (`/tv-installer`) : installation selon la marque.
+- Site (lot-3a) : page `/tv`, partie Télévision sur `/application`, `src/lib/tv-login.server.ts`,
+  proposition `b-connexion-tv` (NON appliquée : avant, la TV propose numéro + code).
+- Essais : `test/tv_login_test.dart`. À publier après l'application de la migration.

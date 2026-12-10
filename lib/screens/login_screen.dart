@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'team_login.dart';
+import 'tv_login.dart';
+import '../core/device.dart';
+import '../core/capabilities.dart';
 import '../ui/resend_code.dart';
 import '../core/auth.dart';
 import '../strings.dart';
@@ -256,6 +259,11 @@ class _LoginViewState extends State<LoginView> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          // Télévision : QR + code à confirmer avec le téléphone (pas de clavier à la télécommande).
+          if (DeviceCaps.of(context).form == DeviceForm.tv) ...[
+            const TvLoginPanel(),
+            const SizedBox(height: 24),
+          ],
           Center(
             child: Image.asset('assets/brand/logo.png', width: 88, height: 88),
           ),

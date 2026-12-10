@@ -300,6 +300,18 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? const {};
   }
 
+  /// Connexion d'une télévision par QR ou code (sans compte : /api/tv/v1/start puis /poll).
+  Future<Map<String, dynamic>> tv(String action, Map<String, dynamic> body) async {
+    final res = await _client
+        .post(
+          Uri.parse('$base/api/tv/v1/$action'),
+          headers: {'accept': 'application/json', 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 30));
+    return _decode(res);
+  }
+
   /// Règles de CORABEILLE (politique générale, politiques des profils) et « À propos » : mêmes
   /// textes et mêmes versions que le site (src/lib/legal-docs.ts du serveur).
   Future<Map<String, dynamic>> legalDocs() => _get('/api/documents-legaux');

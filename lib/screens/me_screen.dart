@@ -3,6 +3,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/device.dart';
+import '../core/capabilities.dart';
 import '../api.dart' show ApiError;
 import '../core/profile.dart';
 import '../models.dart';
@@ -196,6 +198,20 @@ class _AccountState extends State<_Account>
               title: s.t('d_language'),
               onTap: () => context.push('/affichage?section=language'),
             ),
+            if (DeviceCaps.of(context).form != DeviceForm.tv) ...[
+              CompactTile(
+                key: const Key('me-tv-connect'),
+                icon: Icons.connected_tv,
+                title: s.t('tvl_connectTv'),
+                onTap: () => context.push('/tv-connecter'),
+              ),
+              CompactTile(
+                key: const Key('me-tv-install'),
+                icon: Icons.tv,
+                title: s.t('tvl_install'),
+                onTap: () => context.push('/tv-installer'),
+              ),
+            ],
           ],
         );
         final help = ListGroup(

@@ -91,6 +91,14 @@ ScanTarget understandScan(String raw, {String? role}) {
         q.isEmpty ? '/equipe/commandes' : Uri(path: '/equipe/commandes', queryParameters: {'q': q}).toString(),
       );
     }
+    // QR de connexion d'une télévision : confirmer depuis ce téléphone.
+    if (segs.length == 1 && segs[0] == 'tv') {
+      final c = (uri.queryParameters['code'] ?? '').trim();
+      return ScanTarget(
+        ScanKind.route,
+        c.isEmpty ? '/tv-connecter' : Uri(path: '/tv-connecter', queryParameters: {'code': c}).toString(),
+      );
+    }
     if (segs.length == 2 &&
         segs[0] == 'directs' &&
         RegExp(r'^[0-9a-f-]{36}$').hasMatch(segs[1])) {

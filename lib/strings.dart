@@ -89,6 +89,68 @@ class S {
       'en': 'Or scan with the CORABEILLE app on your phone.',
     },
     'scanDeskManual': {'fr': 'Ou tapez le code.', 'en': 'Or type the code.'},
+    'tvl_label': {'fr': 'Télévision', 'en': 'TV'},
+    'tvl_title': {'fr': 'Se connecter avec votre téléphone', 'en': 'Sign in with your phone'},
+    'tvl_scan': {
+      'fr': 'Scannez ce QR avec l\'application CORABEILLE de votre téléphone (déjà connectée), puis confirmez.',
+      'en': 'Scan this QR with the CORABEILLE app on your phone (already signed in), then confirm.',
+    },
+    'tvl_orCode': {
+      'fr': 'Ou allez sur corabeille.com/tv et tapez ce code :',
+      'en': 'Or go to corabeille.com/tv and type this code:',
+    },
+    'tvl_usePhone': {'fr': 'Se connecter avec mon numéro', 'en': 'Sign in with my phone number'},
+    'tvl_unavailable': {
+      'fr': 'Connexion par QR pas encore ouverte : connectez-vous avec votre numéro et le code reçu.',
+      'en': 'QR sign-in is not open yet: sign in with your phone number and the code you receive.',
+    },
+    'tvl_error': {'fr': 'Connexion impossible pour le moment. Réessayez.', 'en': 'Cannot connect right now. Try again.'},
+    'tvl_needsPhone': {
+      'fr': 'Ce compte n\'a pas d\'e-mail : connectez la télévision avec votre numéro et le code reçu.',
+      'en': 'This account has no e-mail: sign in on the TV with your phone number and the code you receive.',
+    },
+    'tvl_connectTv': {'fr': 'Connecter une télévision', 'en': 'Connect a TV'},
+    'tvl_install': {'fr': 'Installer sur ma télévision', 'en': 'Install on my TV'},
+    'tvl_help': {
+      'fr': 'Tapez le code affiché sur la télévision, ou scannez son QR avec le Scanner.',
+      'en': 'Type the code shown on the TV, or scan its QR with the Scanner.',
+    },
+    'tvl_codeLabel': {'fr': 'Code de la télévision', 'en': 'TV code'},
+    'tvl_warning': {
+      'fr': 'Ne confirmez que pour une télévision qui est devant vous : elle ouvrira votre compte.',
+      'en': 'Only confirm for a TV that is in front of you: it will open your account.',
+    },
+    'tvl_approve': {'fr': 'Connecter cette télévision', 'en': 'Connect this TV'},
+    'tvl_done': {
+      'fr': 'Télévision connectée : elle s\'ouvre sur votre compte dans quelques secondes.',
+      'en': 'TV connected: it opens on your account in a few seconds.',
+    },
+    'tvl_loginFirst': {'fr': 'Connectez-vous d\'abord sur ce téléphone.', 'en': 'Sign in on this phone first.'},
+    'tvl_invalid': {'fr': 'Code incomplet : 8 lettres et chiffres.', 'en': 'Incomplete code: 8 letters and digits.'},
+    'tvl_unknown': {
+      'fr': 'Code inconnu ou expiré : demandez un nouveau code sur la télévision.',
+      'en': 'Unknown or expired code: ask the TV for a new code.',
+    },
+    'tvb_android': {'fr': 'Android TV et Google TV', 'en': 'Android TV and Google TV'},
+    'tvb_androidHow': {
+      'fr': 'Sur la télévision, installez « Downloader » depuis le Play Store, puis tapez corabeille.com/api/application/android et installez le fichier.',
+      'en': 'On the TV, install “Downloader” from the Play Store, then type corabeille.com/api/application/android and install the file.',
+    },
+    'tvb_fire': {'fr': 'Amazon Fire TV', 'en': 'Amazon Fire TV'},
+    'tvb_fireHow': {
+      'fr': 'Installez « Downloader » depuis l\'Appstore d\'Amazon, autorisez les applications inconnues pour Downloader, puis tapez corabeille.com/api/application/android.',
+      'en': 'Install “Downloader” from the Amazon Appstore, allow unknown apps for Downloader, then type corabeille.com/api/application/android.',
+    },
+    'tvb_samsung': {'fr': 'Samsung (Tizen)', 'en': 'Samsung (Tizen)'},
+    'tvb_lg': {'fr': 'LG (webOS)', 'en': 'LG (webOS)'},
+    'tvb_vidaa': {'fr': 'Hisense (VIDAA)', 'en': 'Hisense (VIDAA)'},
+    'tvb_webHow': {
+      'fr': 'Ouvrez le navigateur de la télévision et allez sur corabeille.com/tv. L\'application dans la boutique de la marque est en préparation.',
+      'en': 'Open the TV\'s web browser and go to corabeille.com/tv. The app in the brand\'s store is being prepared.',
+    },
+    'tvb_apple': {'fr': 'Apple TV', 'en': 'Apple TV'},
+    'tvb_roku': {'fr': 'Roku', 'en': 'Roku'},
+    'tvb_laterHow': {'fr': 'Application en préparation.', 'en': 'App being prepared.'},
     'pairStart': {'fr': 'Jumeler mon téléphone', 'en': 'Pair my phone'},
     'pairTitle': {'fr': 'Jumeler votre téléphone', 'en': 'Pair your phone'},
     'pairHelp': {
