@@ -12,6 +12,7 @@ import 'staff_finance.dart' show kFinanceRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
 import 'staff_studio.dart' show kStudioRoles;
+import '../core/capabilities.dart';
 import 'staff_field.dart' show kFieldManagerRoles;
 import 'staff_crm.dart' show kCrmRoles;
 import 'staff_settings.dart' show kSettingsRoles;
@@ -218,6 +219,15 @@ String? todoRoute(String key, String role) => switch (key) {
   _ => null,
 };
 
+/// Un espace de travail n'apparaît que sur un appareil qui a les ressources pour lui
+/// (lib/core/capabilities.dart) : pas de contrôle des entrées sans moyen de scan, pas de studio
+/// sur une télévision ou une montre.
+bool _fits(String id, DeviceCaps caps) => switch (id) {
+      'entry' || 'preparation' => caps.canScan,
+      'studio' => caps.liveStudio,
+      _ => true,
+    };
+
 class _Module {
   const _Module(this.id, this.roles, this.icon, this.label, this.route, this.todo);
   final String id;
@@ -284,13 +294,15 @@ class _StaffBody extends StatelessWidget {
       );
     }
 
-    // 2. Actions rapides réelles, selon le rôle (au plus 4).
+    // 2. Actions rapides réelles, selon le rôle et l'appareil (au plus 4).
+    final caps = DeviceCaps.of(context);
     final actions = <QuickAction>[
-      if (kPreparationRoles.contains(role))
+      if (kPreparationRoles.contains(role) && caps.canScan)
         QuickAction(id: 'prepare', icon: Icons.inventory_2_outlined, label: s.t('qa_prepare'), onTap: () => context.push('/equipe/preparation')),
-      if (kEntryRoles.contains(role))
+      if (kEntryRoles.contains(role) && caps.canScan)
         QuickAction(id: 'entry', icon: Icons.qr_code_scanner, label: s.t('qa_entry'), onTap: () => context.push('/equipe/entrees')),
-      QuickAction(id: 'scan', icon: Icons.qr_code_scanner, label: s.t('qa_scan'), onTap: () => context.push('/scanner')),
+      if (caps.canScan)
+        QuickAction(id: 'scan', icon: Icons.qr_code_scanner, label: s.t('qa_scan'), onTap: () => context.push('/scanner')),
       if (kCrmRoles.contains(role))
         QuickAction(id: 'contact', icon: Icons.person_add_alt, label: s.t('qa_contact'), onTap: () => context.push('/equipe/clients?nouveau=1')),
       if (kFieldManagerRoles.contains(role))
@@ -301,7 +313,7 @@ class _StaffBody extends StatelessWidget {
     // 3. Espaces de travail, regroupés.
     final groups = <Widget>[];
     for (final (gKey, modules) in _kGroups) {
-      final mine = [for (final m in modules) if (m.roles.contains(role)) m];
+      final mine = [for (final m in modules) if (m.roles.contains(role) && _fits(m.id, caps)) m];
       if (mine.isEmpty) continue;
       groups.add(SectionTitle(s.t(gKey)));
       groups.add(

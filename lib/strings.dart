@@ -79,6 +79,17 @@ class S {
       'fr': 'Caméra indisponible : autorisez l\'appareil photo dans les réglages, ou saisissez le code.',
       'en': 'Camera unavailable: allow the camera in settings, or type the code.',
     },
+    'scanDeskTitle': {'fr': 'Scanner depuis cet ordinateur', 'en': 'Scan from this computer'},
+    'scanDeskScanner': {
+      'fr': 'Douchette USB ou Bluetooth : scannez, le code arrive tout seul dans le champ ci-dessous.',
+      'en': 'USB or Bluetooth barcode scanner: scan and the code lands in the field below.',
+    },
+    'scanDeskPhone': {
+      'fr': 'Ou scannez avec l\'application CORABEILLE de votre téléphone.',
+      'en': 'Or scan with the CORABEILLE app on your phone.',
+    },
+    'scanDeskManual': {'fr': 'Ou tapez le code.', 'en': 'Or type the code.'},
+    'scanDeskCamera': {'fr': 'Utiliser une caméra branchée', 'en': 'Use a connected camera'},
     'scanSiteTitle': {
       'fr': 'Page CORABEILLE à ouvrir sur le site',
       'en': 'CORABEILLE page to open on the website',
@@ -310,7 +321,7 @@ class S {
     'std_titleRule': {'fr': 'Donnez un titre au direct.', 'en': 'Give the live a title.'},
     'std_create': {'fr': 'Créer le direct', 'en': 'Create the live'},
     'std_replay': {'fr': 'Rediffusion : {state}', 'en': 'Replay: {state}'},
-    'std_camera': {'fr': 'Diffuser avec la caméra d\'un téléphone', 'en': 'Broadcast with a phone camera'},
+    'std_camera': {'fr': 'Diffuser avec la caméra de cet appareil', 'en': 'Broadcast with this device\'s camera'},
     'std_cameraHint': {'fr': 'La page caméra du site s\'ouvre dans le navigateur (lien sécurisé de courte durée) : autorisez la caméra et le micro, puis lancez.', 'en': 'The website camera page opens in the browser (short-lived secure link): allow camera and microphone, then start.'},
     'std_watch': {'fr': 'Regarder', 'en': 'Watch'},
     'std_share': {'fr': 'Partager', 'en': 'Share'},
@@ -1218,6 +1229,11 @@ class S {
     'std_keys': {'fr': 'Clés OBS / Larix', 'en': 'OBS / Larix keys'},
     'std_keysHint': {'fr': 'Pour diffuser avec un logiciel ou une caméra (OBS, Larix, vMix).', 'en': 'To stream with software or a camera (OBS, Larix, vMix).'},
     'std_keysSecret': {'fr': 'Ces clés permettent de diffuser à la place de CORABEILLE : ne les partagez qu\'avec la personne qui diffuse.', 'en': 'These keys let anyone stream as CORABEILLE: share them only with the person streaming.'},
+    'std_obsTitle': {'fr': 'Réglages OBS conseillés', 'en': 'Recommended OBS settings'},
+    'std_obsValues': {
+      'fr': 'Image {res}, {fps} images/s, vidéo {video} kb/s, son {audio} kb/s.',
+      'en': 'Picture {res}, {fps} fps, video {video} kb/s, audio {audio} kb/s.',
+    },
     'std_rtmpsUrl': {'fr': 'Serveur RTMPS', 'en': 'RTMPS server'},
     'std_rtmpsKey': {'fr': 'Clé de diffusion', 'en': 'Stream key'},
     'std_srtUrl': {'fr': 'Adresse SRT', 'en': 'SRT address'},

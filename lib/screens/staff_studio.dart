@@ -4,8 +4,10 @@
 // réel chez Cloudflare), studioEnd (terminer), studioCameraLink (diffuser avec la caméra d'un
 // téléphone : la page caméra du site s'ouvre dans le navigateur, lien signé de courte durée),
 // studioComments / studioCommentModerate (masquer, épingler). Équipe des directs (administration,
-// responsables académique, commercial et marketing) ; le serveur refait le contrôle. Les clés de
-// diffusion (OBS, Larix) restent sur le site.
+// responsables académique, commercial et marketing) ; le serveur refait le contrôle.
+// Selon l'appareil (lib/core/capabilities.dart, propriétaire 10/12/2026) : téléphone et tablette
+// diffusent avec leur caméra et leur micro ; l'ordinateur diffuse par OBS ou un autre logiciel ou
+// appareil externe (clés de diffusion, profil OBS) ; la télévision et la montre n'ont pas de studio.
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../core/capabilities.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
@@ -443,6 +446,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
         },
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 900;
+          final caps = DeviceCaps.of(context);
           final main = <Widget>[
             Card(
               child: ListTile(
@@ -457,7 +461,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                     : Text(s.t('std_replay', {'state': '${_s['replay_status']}'})),
               ),
             ),
-            if (!ended) ...[
+            if (!ended && caps.liveCamera) ...[
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: const Key('std-camera'),
@@ -469,8 +473,10 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(s.t('std_cameraHint'), style: t.bodySmall),
               ),
+            ],
+            if (!ended && caps.liveStudio) ...[
               const SizedBox(height: 8),
-              BroadcastSection(streamId: widget.streamId),
+              BroadcastSection(streamId: widget.streamId, caps: caps),
             ],
             const SizedBox(height: 8),
             Row(
@@ -581,8 +587,11 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
 /// relais vers les réseaux (studioOutputAdd, studioOutputToggle, studioOutputRemove). Équipe des
 /// directs seulement (le serveur vérifie). Une clé collée part au serveur et n'est jamais réaffichée.
 class BroadcastSection extends StatefulWidget {
-  const BroadcastSection({super.key, required this.streamId});
+  const BroadcastSection({super.key, required this.streamId, required this.caps});
   final String streamId;
+
+  /// Les clés de diffusion et le profil OBS ne servent que sur un ordinateur.
+  final DeviceCaps caps;
   @override
   State<BroadcastSection> createState() => _BroadcastSectionState();
 }
@@ -591,6 +600,7 @@ const kOutputNetworks = ['youtube', 'facebook', 'instagram', 'tiktok', 'x', 'lin
 
 class _BroadcastSectionState extends State<BroadcastSection> {
   List<Map<String, dynamic>> _outputs = const [];
+  String _obs = '';
   bool _started = false;
 
   @override
@@ -606,7 +616,12 @@ class _BroadcastSectionState extends State<BroadcastSection> {
     try {
       final b = jsonMap(await AppScope.of(context).api.fn('studioBoard'));
       final st = jsonList(b['streams']).where((x) => x['id'] == widget.streamId).firstOrNull;
-      if (mounted) setState(() => _outputs = jsonList(st?['outputs']));
+      if (mounted) {
+        setState(() {
+          _outputs = jsonList(st?['outputs']);
+          _obs = '${b['obs_profile'] ?? ''}';
+        });
+      }
     } catch (_) {}
   }
 
@@ -649,14 +664,17 @@ class _BroadcastSectionState extends State<BroadcastSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlinedButton.icon(
-          key: const Key('std-keys'),
-          onPressed: _keys,
-          icon: const Icon(Icons.key),
-          label: Text(s.t('std_keys')),
-        ),
-        Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.t('std_keysHint'), style: t.bodySmall)),
-        const SizedBox(height: 12),
+        if (widget.caps.liveEncoder) ...[
+          OutlinedButton.icon(
+            key: const Key('std-keys'),
+            onPressed: _keys,
+            icon: const Icon(Icons.key),
+            label: Text(s.t('std_keys')),
+          ),
+          Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.t('std_keysHint'), style: t.bodySmall)),
+          ObsProfileCard(profile: _obs),
+          const SizedBox(height: 12),
+        ],
         Row(
           children: [
             Expanded(child: Text(s.t('std_outputs'), style: t.titleSmall)),
@@ -846,6 +864,49 @@ class _OutputSheetState extends State<_OutputSheet> {
               child: Text(s.t('std_outAdd')),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Réglages OBS conseillés (mêmes valeurs que le site, Réglages › Diffusion) : l'ordinateur
+/// diffuse avec OBS ou un autre logiciel ; ces réglages se recopient tels quels.
+const kObsProfiles = <String, (String, int, int, int)>{
+  'economy': ('854 × 480', 30, 1000, 96),
+  'mobile': ('1280 × 720', 30, 2500, 128),
+  'standard': ('1920 × 1080', 30, 4500, 128),
+  'hd': ('1920 × 1080', 60, 6000, 160),
+};
+
+class ObsProfileCard extends StatelessWidget {
+  const ObsProfileCard({super.key, required this.profile});
+  final String profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = kObsProfiles[profile] ?? kObsProfiles['mobile']!;
+    final text = s.t('std_obsValues', {
+      'res': p.$1,
+      'fps': '${p.$2}',
+      'video': '${p.$3}',
+      'audio': '${p.$4}',
+    });
+    return Card(
+      key: const Key('std-obs'),
+      margin: const EdgeInsets.only(top: 8),
+      child: ListTile(
+        leading: const Icon(Icons.tune),
+        title: Text(s.t('std_obsTitle')),
+        subtitle: Text(text),
+        trailing: IconButton(
+          tooltip: s.t('ta_copy'),
+          icon: const Icon(Icons.copy),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: text));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('std_copied'))));
+          },
         ),
       ),
     );

@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/capabilities.dart';
 import '../core/haptics.dart';
 import '../models.dart';
 import '../strings.dart';
@@ -114,6 +115,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(title: Text(s.t(cover ? 'ph_cover' : 'ph_avatar'), style: Theme.of(context).textTheme.titleMedium)),
+            if (DeviceCaps.of(context).takePhoto)
             ListTile(
               key: const Key('ph-camera'),
               leading: const Icon(Icons.photo_camera_outlined),

@@ -10,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../core/capabilities.dart';
+import '../ui/scan_panel.dart';
 import '../core/scan_target.dart' show formatSerial;
 import '../strings.dart';
 import '../theme.dart';
@@ -120,6 +122,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
   bool _busy = false;
   MobileScannerController? _cam;
   final _manual = TextEditingController();
+  final _focus = FocusNode();
 
   /// Dernier résultat de scan (vert : rattaché ; rouge : refusé, avec la raison du serveur).
   (bool, String)? _last;
@@ -137,6 +140,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
   void dispose() {
     unawaited(_cam?.dispose());
     _manual.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -178,7 +182,11 @@ class _PreparationScreenState extends State<PreparationScreen> {
       unawaited(HapticFeedback.heavyImpact());
       if (mounted) setState(() => _last = (false, errorText(context, e)));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);  // Douchette : le champ se vide et garde la main pour le pot suivant.
+      if (mounted && !DeviceCaps.of(context).cameraScan) {
+        _manual.clear();
+        _focus.requestFocus();
+      }
     }
   }
 
@@ -255,8 +263,11 @@ class _PreparationScreenState extends State<PreparationScreen> {
     final complete = d['complete'] == true;
     final finish = '${d['finish'] ?? 'none'}';
     final cam = _cam;
+    final caps = DeviceCaps.of(context);
     return Column(
       children: [
+        if (!caps.cameraScan && !_scanning)
+          DeskScanPanel(caps: caps, compact: true, onExternalCamera: widget.camera ? _toggleCamera : null),
         if (_scanning)
           SizedBox(
             height: 220,
@@ -315,17 +326,21 @@ class _PreparationScreenState extends State<PreparationScreen> {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: Row(
               children: [
-                IconButton.filled(
-                  key: const Key('prep-camera'),
-                  tooltip: s.t('scanTitle'),
-                  onPressed: _toggleCamera,
-                  icon: Icon(_scanning ? Icons.videocam_off : Icons.qr_code_scanner),
-                ),
-                const SizedBox(width: 8),
+                if (caps.cameraScan || _scanning) ...[
+                  IconButton.filled(
+                    key: const Key('prep-camera'),
+                    tooltip: s.t('scanTitle'),
+                    onPressed: _toggleCamera,
+                    icon: Icon(_scanning ? Icons.videocam_off : Icons.qr_code_scanner),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: TextField(
                     key: const Key('prep-manual'),
                     controller: _manual,
+                    focusNode: _focus,
+                    autofocus: !caps.cameraScan,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(hintText: s.t('scanManual')),
                     onSubmitted: _scan,

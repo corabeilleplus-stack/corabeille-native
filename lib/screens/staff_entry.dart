@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../core/capabilities.dart';
+import '../ui/scan_panel.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -107,6 +109,8 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
   bool _started = false;
   MobileScannerController? _cam;
   final _manual = TextEditingController();
+  final _focus = FocusNode();
+  late DeviceCaps _caps;
   String? _lastCode;
   DateTime _lastAt = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -115,12 +119,8 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
     super.didChangeDependencies();
     if (!_started) {
       _started = true;
-      if (widget.camera) {
-        _cam = MobileScannerController(
-          detectionSpeed: DetectionSpeed.noDuplicates,
-          formats: const [BarcodeFormat.qrCode],
-        );
-      }
+      _caps = DeviceCaps.of(context);
+      if (widget.camera && _caps.cameraScan) _startCamera();
       unawaited(_loadBoard());
     }
   }
@@ -129,6 +129,7 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
   void dispose() {
     unawaited(_cam?.dispose());
     _manual.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -137,6 +138,13 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
       final d = jsonMap(await AppScope.of(context).api.fn('entryBoard', {'event_id': widget.eventId}));
       if (mounted) setState(() => _board = d);
     } catch (_) {}
+  }
+
+  void _startCamera() {
+    _cam ??= MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      formats: const [BarcodeFormat.qrCode],
+    );
   }
 
   Future<void> _scan(String raw) async {
@@ -161,7 +169,11 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
     } catch (e) {
       if (mounted) setState(() => _last = {'ok': false, 'message': errorText(context, e)});
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);  // Douchette : le champ se vide et garde la main pour le billet suivant.
+      if (mounted && !_caps.cameraScan) {
+        _manual.clear();
+        _focus.requestFocus();
+      }
     }
   }
 
@@ -200,7 +212,12 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
             ),
           Expanded(
             child: cam == null
-                ? const ColoredBox(color: Colors.black)
+                ? (_caps.cameraScan
+                    ? const ColoredBox(color: Colors.black)
+                    : DeskScanPanel(
+                        caps: _caps,
+                        onExternalCamera: widget.camera ? () => setState(_startCamera) : null,
+                      ))
                 : MobileScanner(
                     controller: cam,
                     onDetect: (c) {
@@ -247,6 +264,8 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
                     child: TextField(
                       key: const Key('ent-manual'),
                       controller: _manual,
+                      focusNode: _focus,
+                      autofocus: !_caps.cameraScan,
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(hintText: s.t('ent_manual')),
                       onSubmitted: _scan,

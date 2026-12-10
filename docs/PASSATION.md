@@ -778,3 +778,45 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 **Règles (`lib/ui/legal.dart`)** : case jamais cochée d'avance à la création de compte (e-mail et téléphone ; le serveur garde l'accord, support « native ») ; après chaque connexion ou changement de rôle, `legalStatus` dit ce qui reste à accepter et une page plein écran demande l'accord (`legalAccept`) ; textes lus dans l'application (`/api/documents-legaux`), « Nos règles » et « Notre histoire » dans À propos ; ancien texte « espaces à venir » retiré.
 
 **Parité** : `docs/PARITE-NATIF.md` (relevé automatique, à relancer après chaque lot).
+
+## Lot 57 — session B (10/12/2026) : l'application s'adapte aux ressources de l'appareil
+
+**Règle du propriétaire (10/12/2026).** L'application native s'adapte aux ressources de chaque
+appareil, pour chaque profil : un écran ne montre jamais une action que l'appareil ne sait pas
+faire, il propose le moyen prévu pour cet appareil. Exemples donnés : un ordinateur ou une
+télévision ne scanne pas avec sa caméra ; un téléphone ne gère pas une diffusion venant de
+plusieurs appareils.
+
+**Source unique : `lib/core/capabilities.dart` (`DeviceCaps.of(context)`).** Aucun écran ne refait
+sa propre détection.
+
+| Appareil | Scan | Photo | Directs |
+|---|---|---|---|
+| Téléphone | caméra intégrée | oui | caméra et micro de l'appareil (avant/arrière), partage d'écran |
+| Tablette | caméra intégrée, douchette | oui | comme le téléphone |
+| Ordinateur | douchette USB/Bluetooth, téléphone jumelé, caméra branchée (Mac seulement : le module de scan ne gère pas Windows/Linux), saisie | fichier seulement | OBS ou autre logiciel/appareil externe : clés de diffusion, réglages OBS conseillés ; relais vers les réseaux |
+| Télévision, montre | non | non | regarder seulement (pas de studio) |
+
+**Ce qui change.**
+- Scanner (`scanner_screen.dart`), préparation (`staff_preparation.dart`), contrôle des entrées
+  (`staff_entry.dart`) : sur ordinateur, plus de zone caméra noire ; panneau `lib/ui/scan_panel.dart`
+  (douchette, téléphone, saisie, caméra branchée sur Mac). Le champ de saisie prend la main, se
+  vide et la garde après chaque code (une douchette tape le code puis « Entrée »).
+- Espace équipe (`staff_space.dart`) : préparation, entrées et scanner absents d'un appareil sans
+  moyen de scan ; studio absent d'une télévision ou d'une montre.
+- Studio (`staff_studio.dart`) : bouton « Diffuser avec la caméra de cet appareil » seulement sur
+  téléphone et tablette ; clés OBS/Larix et carte « Réglages OBS conseillés » (mêmes valeurs que
+  le site, `obs_profile` de `studioBoard`) seulement sur ordinateur.
+- Photo de profil (`profile_header.dart`) : « Prendre une photo » seulement si l'appareil a une
+  caméra pour cela.
+- Essais : `test/capabilities_test.dart` ; par défaut les essais jouent un téléphone
+  (`test/flutter_test_config.dart`). 140 essais passent, `flutter analyze` propre.
+
+**Ambiguïtés relevées (à trancher, rien n'est changé côté serveur).**
+1. Lot 56 prévoit la caméra native par WebRTC (WHIP). Or la règle 0031 du site exclut l'envoi
+   WebRTC : Cloudflare ne l'enregistre pas et ne le relaie pas vers les réseaux. La caméra native
+   doit donc envoyer en RTMPS ou SRT (enregistrement et relais gardés) — module à approuver.
+2. « Téléphone jumelé » pour scanner depuis un ordinateur : affiché comme moyen, mais l'envoi du
+   code du téléphone vers l'ordinateur n'existe pas encore (demande un circuit serveur).
+3. Partage d'écran pendant un direct (téléphone, tablette) : demande le même module que (1).
+4. Version non augmentée (pubspec 0.59.0) : la publication reste à la session A.

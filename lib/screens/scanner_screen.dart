@@ -1,6 +1,8 @@
 // Scanner CORABEILLE : ouvert depuis l'application, le widget, l'appui long sur l'icône, la
 // bulle ou la commande vocale. La caméra lit le code et l'application ouvre ce qu'il faut
-// (lib/core/scan_target.dart) ; un code peut aussi être saisi à la main.
+// (lib/core/scan_target.dart) ; un code peut aussi être saisi à la main. Sur un ordinateur, pas de
+// caméra de scan : douchette (le champ garde la main), caméra branchée là où le système la gère,
+// téléphone jumelé ou saisie (lib/core/capabilities.dart).
 import 'dart:async';
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, HapticFeedback;
@@ -9,7 +11,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/capabilities.dart';
 import '../core/scan_target.dart';
+import '../ui/scan_panel.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../core/push.dart' show routeForServerUrl;
@@ -26,21 +30,19 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen> {
   MobileScannerController? _cam;
   final _manual = TextEditingController();
+  final _focus = FocusNode();
   bool _busy = false;
   String? _role;
   bool _started = false;
+  late DeviceCaps _caps;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (widget.camera) {
-      _cam = MobileScannerController(
-        detectionSpeed: DetectionSpeed.noDuplicates,
-        formats: const [BarcodeFormat.qrCode, BarcodeFormat.dataMatrix, BarcodeFormat.code128],
-      );
-    }
+    _caps = DeviceCaps.of(context);
+    if (widget.camera && _caps.cameraScan) _startCamera();
     final scope = AppScope.of(context);
     if (scope.auth.signedIn) {
       unawaited(() async {
@@ -55,7 +57,23 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void dispose() {
     unawaited(_cam?.dispose());
     _manual.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  void _startCamera() {
+    _cam ??= MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      formats: const [BarcodeFormat.qrCode, BarcodeFormat.dataMatrix, BarcodeFormat.code128],
+    );
+  }
+
+  /// Code tapé ou envoyé par une douchette (qui finit par « Entrée ») : le champ se vide et
+  /// garde la main pour le code suivant.
+  Future<void> _typed(String raw) async {
+    _manual.clear();
+    await handle(raw);
+    if (mounted && !_caps.cameraScan) _focus.requestFocus();
   }
 
   Future<void> handle(String raw) async {
@@ -162,7 +180,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
         children: [
           Expanded(
             child: cam == null
-                ? const ColoredBox(color: Colors.black)
+                ? (_caps.cameraScan
+                    ? const ColoredBox(color: Colors.black)
+                    : DeskScanPanel(
+                        caps: _caps,
+                        onExternalCamera: widget.camera ? () => setState(_startCamera) : null,
+                      ))
                 : MobileScanner(
                     controller: cam,
                     onDetect: (c) {
@@ -193,7 +216,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(s.t('scanHelp'), style: Theme.of(context).textTheme.bodySmall),
+                  if (_caps.cameraScan) Text(s.t('scanHelp'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -201,15 +224,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         child: TextField(
                           key: const Key('scan-manual'),
                           controller: _manual,
+                          focusNode: _focus,
+                          autofocus: !_caps.cameraScan,
                           textCapitalization: TextCapitalization.characters,
                           decoration: InputDecoration(hintText: s.t('scanManual')),
-                          onSubmitted: handle,
+                          onSubmitted: _typed,
                         ),
                       ),
                       IconButton.filled(
                         key: const Key('scan-go'),
                         tooltip: s.t('scanGo'),
-                        onPressed: () => handle(_manual.text),
+                        onPressed: () => _typed(_manual.text),
                         icon: const Icon(Icons.arrow_forward),
                       ),
                     ],
