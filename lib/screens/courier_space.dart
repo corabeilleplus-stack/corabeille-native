@@ -12,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'call_screen.dart';
+import '../ui/chat_files.dart';
+import 'courier_docs.dart';
 import '../core/phone_call.dart';
 import '../api.dart';
 import '../core/device.dart';
@@ -565,12 +567,12 @@ class _MessagesTabState extends State<_MessagesTab> {
     }
   }
 
-  Future<void> _send() async {
+  Future<void> _send({List<String> files = const []}) async {
     final body = _text.text.trim();
-    if (body.isEmpty) return;
+    if (body.isEmpty && files.isEmpty) return;
     setState(() => _sending = true);
     try {
-      await AppScope.of(context).api.fn('courierTeamPost', {'body': body});
+      await AppScope.of(context).api.fn('courierTeamPost', {'body': body, if (files.isNotEmpty) 'files': files});
       _text.clear();
       await _load();
     } catch (e) {
@@ -633,7 +635,8 @@ class _MessagesTabState extends State<_MessagesTab> {
                                   '${m['author']}',
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
-                              Text('${m['body'] ?? ''}'),
+                              if ('${m['body'] ?? ''}'.isNotEmpty) Text('${m['body']}'),
+                              ChatFiles(jsonList(m['files'])),
                               Text(
                                 dateTime(
                                   context,
@@ -655,6 +658,24 @@ class _MessagesTabState extends State<_MessagesTab> {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
+                IconButton(
+                  key: const Key('c-attach'),
+                  tooltip: s.t('up_addPhoto'),
+                  onPressed: _sending
+                      ? null
+                      : () async {
+                          final api = AppScope.of(context).api;
+                          try {
+                            final path = await attachChatPhoto(context, api, 'courierTeamUpload');
+                            if (path != null) await _send(files: [path]);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _text,
@@ -805,10 +826,8 @@ class _ProfileTabState extends State<_ProfileTab> {
               subtitle: Text('${v('max_kg')} kg'),
             ),
             const SizedBox(height: 8),
-            Text(
-              s.t('c_profileWeb'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            // Pièces du livreur (identité, permis, assurance, visite technique) : envoyées d'ici.
+            const CourierDocsSection(),
           ],
         );
       },

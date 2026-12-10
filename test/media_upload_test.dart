@@ -6,6 +6,7 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/ui/mission_photos.dart';
+import 'package:corabeille/screens/courier_docs.dart';
 import 'package:corabeille/core/media_upload.dart';
 import 'dart:typed_data' show Uint8List;
 import 'package:corabeille/ui/common.dart';
@@ -13,7 +14,7 @@ import 'package:flutter/widgets.dart' show Key, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, Scaffold;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, Scaffold, SingleChildScrollView;
 
 import 'fakes.dart';
 
@@ -38,6 +39,12 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
       }
       calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
       switch (name) {
+        case 'courierDocsStatus':
+          return _ok({'ready': true, 'pieces': [{'kind': 'permis', 'state': 'expired', 'expires_on': '2026-11-30'}], 'blocked': true});
+        case 'courierUploadUrl':
+          return _ok({'path': 'u1/permis-1.pdf', 'token': 'jeton', 'uri': 'courier-docs/u1/permis-1.pdf'});
+        case 'courierDocRead':
+          return _ok({'available': false, 'reason': 'off'});
         case 'fieldMissionPhotos':
           return _ok({'ready': true, 'photos': []});
         case 'fieldPhotoSlot':
@@ -85,5 +92,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.any((c) => c.$1 == 'fieldPhotoSlot'), isFalse);
     expect(find.text('Ce type de fichier n\'est pas accepté ici.'), findsOneWidget);
+  });
+
+  testWidgets('livreur : permis expiré renouvelé avec un PDF', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(500, 2)), 'permis.pdf', 'application/pdf');
+    uploads.clear();
+    final calls = await _show(tester, const Scaffold(body: SingleChildScrollView(child: CourierDocsSection())));
+    expect(find.text('Expirée · jusqu\'au 2026-11-30'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cd-add-permis')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cd-expires')), '2031-05-01');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('cd-submit')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'courierUploadUrl').single.$2, {'kind': 'permis', 'content_type': 'application/pdf'});
+    expect(uploads.single, contains('/upload/sign/courier-docs/u1/permis-1.pdf|application/pdf|500'));
+    expect(calls.where((c) => c.$1 == 'courierDocSubmit').single.$2,
+        {'kind': 'permis', 'uri': 'courier-docs/u1/permis-1.pdf', 'expires_on': '2031-05-01', 'no_expiry': false});
   });
 }
