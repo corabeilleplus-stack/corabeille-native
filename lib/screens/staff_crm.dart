@@ -39,7 +39,10 @@ String _stageLabel(S s, dynamic v) {
 }
 
 class CrmScreen extends StatefulWidget {
-  const CrmScreen({super.key});
+  const CrmScreen({super.key, this.startNew = false});
+
+  /// Ouvre directement « Nouveau contact » (action rapide de l'accueil), si le rôle peut écrire.
+  final bool startNew;
   @override
   State<CrmScreen> createState() => _CrmScreenState();
 }
@@ -54,6 +57,7 @@ class _CrmScreenState extends State<CrmScreen> {
   int _total = 0;
   bool _more = false;
   bool _canWrite = false;
+  bool _openedNew = false;
   bool _loading = false;
   Object? _error;
   bool _started = false;
@@ -101,6 +105,10 @@ class _CrmScreenState extends State<CrmScreen> {
         _stages = _map(d['stages']);
         _canWrite = d['can_write'] == true;
       });
+      if (reset && widget.startNew && !_openedNew && _canWrite) {
+        _openedNew = true;
+        unawaited(_new());
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {

@@ -17,6 +17,12 @@ import 'package:corabeille/screens/staff_settings.dart';
 import 'package:corabeille/theme.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:corabeille/ui/frame.dart';
+import 'package:corabeille/core/display.dart';
+import 'package:corabeille/screens/staff_space.dart';
+import 'package:corabeille/screens/me_screen.dart';
+import 'package:corabeille/screens/display_screen.dart';
+import 'package:corabeille/screens/notifications_settings_screen.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -40,6 +46,26 @@ http.Response _ok(Object? d) => http.Response(
 );
 
 final _data = <String, Object?>{
+  'dashboardTodo': [
+    {'key': 'orders_to_prepare', 'path': '/admin/preparation', 'count': 8},
+    {'key': 'low_stock', 'path': '/admin/boutique', 'count': 2},
+    {'key': 'contacts_new', 'path': '/admin/contacts', 'count': 1},
+    {'key': 'mandates_ending', 'path': '/admin/equipe', 'count': 4},
+    {'key': 'blog_drafts', 'path': '/admin/blog', 'count': 0},
+  ],
+  'myTasks': [
+    {'id': 't1', 'title': 'Inventaire du dépôt de Cotonou', 'priority': 'high', 'status': 'open', 'due_date': '2026-12-12'},
+    {'id': 't2', 'title': 'Valider les étiquettes du miel de karité', 'priority': 'normal', 'status': 'open'},
+  ],
+  'dashboardPulse': {
+    'sales': {'revenue': {'value': 412500}, 'paid_orders': {'value': 23}},
+    'orders': {'to_handle': {'value': 8}},
+    'refunds': {'to_review': {'value': 1}},
+    'delivery': {'active': {'value': 5}},
+    'field': {'open_missions': {'value': 6}, 'open_alerts': {'value': 2}},
+    'contacts': {'new_contacts': {'value': 12}},
+  },
+  'notificationPrefs': {'sound': true, 'muted': ['annonces']},
   'fieldHome': {
     'is_agent': true,
     'consented': true,
@@ -75,7 +101,7 @@ final _data = <String, Object?>{
   },
 };
 
-Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(412, 915), Brightness b = Brightness.light, String role = 'admin'}) async {
+Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = const Size(412, 915), Brightness b = Brightness.light, String role = 'admin', double frame = 920}) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -99,7 +125,8 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: WideFrame(child: home),
+      builder: (context, child) => DisplayScope(prefs: _prefs, child: child!),
+      home: WideFrame(maxWidth: frame, child: home),
     ),
   ));
   await tester.pumpAndSettle();
@@ -113,6 +140,8 @@ Future<void> _shot(WidgetTester tester, Widget home, String name, {Size size = c
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
 }
 
+final _prefs = DisplayPrefs();
+
 void main() {
   setUpAll(() async {
     await _font('Open Sans', ['assets/fonts/OpenSans.ttf']);
@@ -120,6 +149,13 @@ void main() {
     await _font('MaterialIcons', ['/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   });
 
+  testWidgets('équipe téléphone', (t) => _shot(t, const StaffSpace(), 'equipe-telephone', size: const Size(412, 1400)));
+  testWidgets('équipe ordinateur', (t) => _shot(t, const StaffSpace(), 'equipe-ordinateur', size: const Size(1440, 1000), frame: 1280));
+  testWidgets('moi téléphone', (t) => _shot(t, const MeScreen(), 'moi-telephone', size: const Size(412, 1100)));
+  testWidgets('accessibilité téléphone', (t) => _shot(t, const DisplayScreen(), 'accessibilite-telephone'));
+  testWidgets('accessibilité ordinateur', (t) => _shot(t, const DisplayScreen(), 'accessibilite-ordinateur', size: const Size(1440, 900), frame: 1280));
+  testWidgets('notifications téléphone', (t) => _shot(t, NotificationsSettingsScreen(permission: ({bool ask = false}) async => PermissionStatus.granted), 'notifications-telephone', size: const Size(412, 1300)));
+  testWidgets('notifications ordinateur', (t) => _shot(t, NotificationsSettingsScreen(permission: ({bool ask = false}) async => PermissionStatus.granted), 'notifications-ordinateur', size: const Size(1440, 900), frame: 1280));
   testWidgets('terrain téléphone', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-telephone'));
   testWidgets('terrain sombre', (t) => _shot(t, const FieldSpace(poll: false, locate: false), 'terrain-sombre', b: Brightness.dark));
   testWidgets('producteur produits tablette', (t) async {

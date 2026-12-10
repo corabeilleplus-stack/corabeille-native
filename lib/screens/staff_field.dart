@@ -27,8 +27,11 @@ Future<void> openMap(num lat, num lng) => launchUrl(
 );
 
 class FieldBoardScreen extends StatefulWidget {
-  const FieldBoardScreen({super.key, this.poll = true});
+  const FieldBoardScreen({super.key, this.poll = true, this.startNew = false});
   final bool poll;
+
+  /// Ouvre directement « Nouvelle mission » (action rapide de l'accueil).
+  final bool startNew;
   @override
   State<FieldBoardScreen> createState() => _FieldBoardScreenState();
 }
@@ -38,6 +41,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
   Object? _error;
   bool _started = false;
   Timer? _timer;
+  bool _openedNew = false;
 
   @override
   void didChangeDependencies() {
@@ -65,6 +69,10 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
           _b = d;
           _error = null;
         });
+        if (widget.startNew && !_openedNew) {
+          _openedNew = true;
+          unawaited(_newMission());
+        }
       }
     } catch (e) {
       if (mounted && _b == null) setState(() => _error = e);

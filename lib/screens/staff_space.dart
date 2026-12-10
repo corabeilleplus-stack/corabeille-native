@@ -1,8 +1,10 @@
 // Espace de l'équipe (administration et responsables), comme l'accueil /admin du site, rôle par
 // rôle : « À faire » (dashboardTodo), « Mes tâches » (myTasks) et les chiffres du métier
 // (dashboardPulse, 7 jours). Mêmes fonctions du serveur que le site (pont) ; le serveur limite
-// chaque chiffre et chaque liste au domaine du rôle. Les écrans de travail détaillés (commandes,
-// stock, finances…) arrivent rôle par rôle ; en attendant, chaque ligne ouvre sa page sur le site.
+// chaque chiffre et chaque liste au domaine du rôle. Organisation (propriétaire, 10/12/2026) :
+// chiffres en petites cartes, actions rapides, espaces de travail en tuiles regroupées
+// (Commerce, Opérations, Administration), « À traiter aujourd'hui » sans les rubriques à zéro ;
+// sur ordinateur, panneau « À traiter » permanent à droite.
 import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
@@ -24,6 +26,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/dashboard.dart';
 import '../ui/my_space.dart' show firstName;
 import '../ui/voice_command.dart';
 import 'guide_screen.dart' show HelpButton;
@@ -191,6 +194,85 @@ class _StaffSpaceState extends State<StaffSpace> {
   }
 }
 
+/// Icône de chaque chiffre du tableau de bord (même ordre que [kPulseTiles]).
+const _kPulseIcons = {
+  'sales-revenue': Icons.payments_outlined,
+  'sales-paid_orders': Icons.shopping_bag_outlined,
+  'orders-to_handle': Icons.receipt_long,
+  'refunds-to_review': Icons.undo,
+  'delivery-active': Icons.local_shipping_outlined,
+  'field-open_missions': Icons.agriculture,
+  'field-open_alerts': Icons.warning_amber_rounded,
+  'diagnostics-open': Icons.biotech_outlined,
+  'beekeepers-to_review': Icons.hive_outlined,
+  'training-registrations': Icons.school_outlined,
+  'contacts-new_contacts': Icons.person_add_alt,
+  'social-published': Icons.campaign_outlined,
+};
+
+/// Icône de chaque rubrique « À traiter ».
+const _kTodoIcons = {
+  'orders_to_prepare': Icons.inventory_2_outlined,
+  'refunds_submitted': Icons.undo,
+  'low_stock': Icons.trending_down,
+  'diagnostics_new': Icons.biotech_outlined,
+  'formations_draft': Icons.school_outlined,
+  'blog_drafts': Icons.article_outlined,
+  'contacts_new': Icons.person_add_alt,
+  'task_requests': Icons.assignment_outlined,
+  'invitations_pending': Icons.mail_outline,
+  'place_requests': Icons.place_outlined,
+  'mandates_ending': Icons.event_busy_outlined,
+};
+
+/// Chiffres qui demandent une action quand ils ne sont pas à zéro.
+const _kUrgentPulse = {'orders-to_handle', 'refunds-to_review', 'field-open_alerts', 'beekeepers-to_review'};
+
+/// Rubrique « À traiter » → écran de l'application qui la traite (selon le rôle).
+String? todoRoute(String key, String role) => switch (key) {
+  'orders_to_prepare' when kPreparationRoles.contains(role) => '/equipe/preparation',
+  'orders_to_prepare' || 'refunds_submitted' when kOrderRoles.contains(role) => '/equipe/commandes',
+  'low_stock' when kStockRoles.contains(role) => '/equipe/stock',
+  'contacts_new' when kCrmRoles.contains(role) => '/equipe/clients',
+  'formations_draft' when kFormationRoles.contains(role) => '/equipe/formations',
+  'task_requests' => '/equipe/taches',
+  'invitations_pending' || 'place_requests' || 'mandates_ending' when kSettingsRoles.contains(role) =>
+    '/equipe/reglages',
+  _ => null,
+};
+
+class _Module {
+  const _Module(this.id, this.roles, this.icon, this.label, this.route, this.todo);
+  final String id;
+  final Set<String> roles;
+  final IconData icon;
+  final String label;
+  final String route;
+
+  /// Rubriques « À traiter » comptées dans la pastille de la tuile.
+  final List<String> todo;
+}
+
+/// Espaces de travail regroupés (Commerce, Opérations, Administration).
+final _kGroups = [
+  ('grp_commerce', [
+    _Module('orders', kOrderRoles, Icons.receipt_long, 'staffOrders', '/equipe/commandes', ['refunds_submitted']),
+    _Module('preparation', kPreparationRoles, Icons.inventory_2_outlined, 'prep_title', '/equipe/preparation', ['orders_to_prepare']),
+    _Module('stock', kStockRoles, Icons.inventory, 'stk_title', '/equipe/stock', ['low_stock']),
+    _Module('crm', kCrmRoles, Icons.contacts, 'crm_title', '/equipe/clients', ['contacts_new']),
+  ]),
+  ('grp_operations', [
+    _Module('entry', kEntryRoles, Icons.confirmation_number, 'ent_title', '/equipe/entrees', []),
+    _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
+    _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
+  ]),
+  ('grp_admin', [
+    _Module('finance', kFinanceRoles, Icons.account_balance, 'fin_title', '/equipe/finances', []),
+    _Module('formations', kFormationRoles, Icons.school, 'frm_title', '/equipe/formations', ['formations_draft']),
+    _Module('settings', kSettingsRoles, Icons.settings, 'set_title', '/equipe/reglages', ['invitations_pending', 'place_requests', 'mandates_ending']),
+  ]),
+];
+
 class _StaffBody extends StatelessWidget {
   const _StaffBody({required this.data});
   final _StaffData data;
@@ -199,257 +281,191 @@ class _StaffBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
+    final role = data.me.role;
     final name = firstName(data.me.fullName);
-    final tiles = <Widget>[];
+    final todo = {for (final x in data.todo) '${x['key']}': _int(x['count']) ?? 0};
+    int pulse(String scope, String metric) => _int(_map(_map(data.pulse[scope])[metric])['value']) ?? 0;
+
+    // 1. Chiffres (seulement ceux que le serveur donne pour ce rôle).
+    final kpis = <Kpi>[];
     for (final (scope, metric, key, money) in kPulseTiles) {
       final v = _int(_map(_map(data.pulse[scope])[metric])['value']);
       if (v == null) continue;
-      tiles.add(
-        _Tile(
-          key: Key('pulse-$scope-$metric'),
+      final id = '$scope-$metric';
+      kpis.add(
+        Kpi(
+          id: id,
           label: s.t(key),
           value: money ? fcfa(context, v) : '$v',
+          icon: _kPulseIcons[id] ?? Icons.insights,
+          urgent: _kUrgentPulse.contains(id) && v > 0,
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-      children: [
-        Text(
-          name.isEmpty ? s.t('hello') : s.t('helloName', {'name': name}),
-          style: t.headlineSmall,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          s.t('role_${data.me.role}'),
-          key: const Key('staff-role'),
-          style: t.titleSmall?.copyWith(color: goldText(context)),
-        ),
-        const SizedBox(height: 20),
-        // Écrans de travail déjà dans l'application, selon le rôle (comme le menu du site).
-        if (kOrderRoles.contains(data.me.role) ||
-            kPreparationRoles.contains(data.me.role) ||
-            kStockRoles.contains(data.me.role) ||
-            kFinanceRoles.contains(data.me.role) ||
-            kFormationRoles.contains(data.me.role) ||
-            kEntryRoles.contains(data.me.role) ||
-            kStudioRoles.contains(data.me.role) ||
-            kFieldManagerRoles.contains(data.me.role) ||
-            kCrmRoles.contains(data.me.role) ||
-            kSettingsRoles.contains(data.me.role)) ...[
-          Text(s.t('workAreas'), style: t.titleMedium),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                if (kOrderRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-orders'),
-                    leading: const Icon(Icons.receipt_long, color: Brand.gold),
-                    title: Text(s.t('staffOrders')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/commandes'),
-                  ),
-                if (kPreparationRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-preparation'),
-                    leading: const Icon(Icons.inventory_2_outlined, color: Brand.gold),
-                    title: Text(s.t('prep_title')),
-                    subtitle: Text(s.t('prep_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/preparation'),
-                  ),
-                if (kStockRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-stock'),
-                    leading: const Icon(Icons.inventory, color: Brand.gold),
-                    title: Text(s.t('stk_title')),
-                    subtitle: Text(s.t('stk_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/stock'),
-                  ),
-                if (kFinanceRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-finance'),
-                    leading: const Icon(Icons.account_balance, color: Brand.gold),
-                    title: Text(s.t('fin_title')),
-                    subtitle: Text(s.t('fin_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/finances'),
-                  ),
-                if (kFormationRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-formations'),
-                    leading: const Icon(Icons.school, color: Brand.gold),
-                    title: Text(s.t('frm_title')),
-                    subtitle: Text(s.t('frm_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/formations'),
-                  ),
-                if (kEntryRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-entry'),
-                    leading: const Icon(Icons.confirmation_number, color: Brand.gold),
-                    title: Text(s.t('ent_title')),
-                    subtitle: Text(s.t('ent_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/entrees'),
-                  ),
-                if (kStudioRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-studio'),
-                    leading: const Icon(Icons.sensors, color: Brand.gold),
-                    title: Text(s.t('std_title')),
-                    subtitle: Text(s.t('std_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/studio'),
-                  ),
-                if (kFieldManagerRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-field'),
-                    leading: const Icon(Icons.groups, color: Brand.gold),
-                    title: Text(s.t('fld_title')),
-                    subtitle: Text(s.t('fld_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/terrain'),
-                  ),
-                if (kCrmRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-crm'),
-                    leading: const Icon(Icons.contacts, color: Brand.gold),
-                    title: Text(s.t('crm_title')),
-                    subtitle: Text(s.t('crm_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/clients'),
-                  ),
-                if (kSettingsRoles.contains(data.me.role))
-                  ListTile(
-                    key: const Key('work-settings'),
-                    leading: const Icon(Icons.settings, color: Brand.gold),
-                    title: Text(s.t('set_title')),
-                    subtitle: Text(s.t('set_hint')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/equipe/reglages'),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        Text(s.t('staffTodo'), style: t.titleMedium),
-        const SizedBox(height: 8),
-        if (data.todo.isEmpty)
-          Text(s.t('staffTodoEmpty'), key: const Key('todo-empty'))
-        else
-          Card(
-            child: Column(
-              children: [
-                for (final x in data.todo)
-                  ListTile(
-                    key: Key('todo-${x['key']}'),
-                    title: Text(s.t('todo_${x['key']}')),
-                    trailing: _Count(_int(x['count']) ?? 0),
-                    onTap: () => x['key'] == 'orders_to_prepare' &&
-                            kPreparationRoles.contains(data.me.role)
-                        ? context.push('/equipe/preparation')
-                        : x['key'] == 'orders_to_prepare' && kOrderRoles.contains(data.me.role)
-                        ? context.push('/equipe/commandes')
-                        : data.me.role == 'admin'
-                        ? openOnSite('${x['path'] ?? '/admin'}')
-                        : null,
-                  ),
-              ],
-            ),
-          ),
-        const SizedBox(height: 20),
-        Text(s.t('staffTasks'), style: t.titleMedium),
-        const SizedBox(height: 8),
-        if (data.tasks.isEmpty)
-          Text(s.t('staffTasksEmpty'), key: const Key('tasks-empty'))
-        else
-          Card(
-            child: Column(
-              children: [
-                for (final x in data.tasks)
-                  ListTile(
-                    key: Key('task-${x['id']}'),
-                    leading: Icon(
-                      x['priority'] == 'high' || x['priority'] == 'urgent'
-                          ? Icons.priority_high
-                          : Icons.task_alt,
-                    ),
-                    title: Text('${x['title'] ?? ''}'),
-                    subtitle: x['due_date'] == null
-                        ? null
-                        : Text(
-                            s.t('dueOn', {
-                              'date': dateTime(
-                                context,
-                                DateTime.tryParse('${x['due_date']}'),
-                                time: false,
-                              ),
-                            }),
-                          ),
-                    onTap: () => context.push('/equipe/taches'),
-                  ),
-              ],
-            ),
-          ),
-        if (tiles.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          Text(s.t('staffFigures'), style: t.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: tiles),
-        ],
-        const SizedBox(height: 24),
-        if (data.me.role == 'admin')
-          OutlinedButton.icon(
-            key: const Key('open-backoffice'),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(s.t('openBackOffice')),
-            onPressed: () => openOnSite('/admin'),
-          ),
-      ],
-    );
-  }
-}
 
-class _Count extends StatelessWidget {
-  const _Count(this.n);
-  final int n;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: n > 0 ? Brand.gold : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Text('$n', style: const TextStyle(fontWeight: FontWeight.bold)),
-  );
-}
+    // 2. Actions rapides réelles, selon le rôle (au plus 4).
+    final actions = <QuickAction>[
+      if (kPreparationRoles.contains(role))
+        QuickAction(id: 'prepare', icon: Icons.inventory_2_outlined, label: s.t('qa_prepare'), onTap: () => context.push('/equipe/preparation')),
+      if (kEntryRoles.contains(role))
+        QuickAction(id: 'entry', icon: Icons.qr_code_scanner, label: s.t('qa_entry'), onTap: () => context.push('/equipe/entrees')),
+      QuickAction(id: 'scan', icon: Icons.qr_code_scanner, label: s.t('qa_scan'), onTap: () => context.push('/scanner')),
+      if (kCrmRoles.contains(role))
+        QuickAction(id: 'contact', icon: Icons.person_add_alt, label: s.t('qa_contact'), onTap: () => context.push('/equipe/clients?nouveau=1')),
+      if (kFieldManagerRoles.contains(role))
+        QuickAction(id: 'mission', icon: Icons.add_task, label: s.t('qa_mission'), onTap: () => context.push('/equipe/terrain?nouveau=1')),
+      QuickAction(id: 'tasks', icon: Icons.task_alt, label: s.t('staffTasks'), onTap: () => context.push('/equipe/taches')),
+    ].take(4).toList();
 
-class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.label, required this.value});
-  final String label;
-  final String value;
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 150, maxWidth: 220),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    // 3. Espaces de travail, regroupés.
+    final groups = <Widget>[];
+    for (final (gKey, modules) in _kGroups) {
+      final mine = [for (final m in modules) if (m.roles.contains(role)) m];
+      if (mine.isEmpty) continue;
+      groups.add(SectionTitle(s.t(gKey)));
+      groups.add(
+        LayoutBuilder(
+          builder: (context, c) => SimpleGrid(
+            columns: columnsFor(c.maxWidth, phone: 2, tablet: 3, desktop: 3),
             children: [
-              Text(value, style: t.titleLarge),
-              const SizedBox(height: 4),
-              Text(label, style: t.bodySmall),
+              for (final m in mine)
+                ModuleTile(
+                  key: Key('work-${m.id}'),
+                  icon: m.icon,
+                  label: s.t(m.label),
+                  badge: m.todo.fold(0, (a, k) => a + (todo[k] ?? 0)),
+                  status: switch (m.id) {
+                    'orders' when data.pulse.containsKey('orders') =>
+                      s.t('st_toHandle', {'n': '${pulse('orders', 'to_handle')}'}),
+                    'field' when data.pulse.containsKey('field') =>
+                      s.t('st_missions', {'n': '${pulse('field', 'open_missions')}', 'a': '${pulse('field', 'open_alerts')}'}),
+                    _ => null,
+                  },
+                  onTap: () => context.push(m.route),
+                ),
             ],
           ),
         ),
-      ),
+      );
+    }
+
+    // 4. À traiter aujourd'hui : seulement ce qui n'est pas à zéro.
+    final pending = [for (final x in data.todo) if ((_int(x['count']) ?? 0) > 0) x];
+    final todoCard = pending.isEmpty
+        ? ListGroup(
+            children: [
+              CompactTile(
+                key: const Key('todo-empty'),
+                icon: Icons.check_circle_outline,
+                title: s.t('staffTodoEmpty'),
+              ),
+            ],
+          )
+        : ListGroup(
+            children: [
+              for (final x in pending)
+                CompactTile(
+                  key: Key('todo-${x['key']}'),
+                  icon: _kTodoIcons['${x['key']}'] ?? Icons.label_important_outline,
+                  title: s.t('todo_${x['key']}'),
+                  trailing: CountBadge(_int(x['count']) ?? 0),
+                  onTap: () {
+                    final r = todoRoute('${x['key']}', role);
+                    if (r != null) {
+                      context.push(r);
+                    } else if (role == 'admin') {
+                      openOnSite('${x['path'] ?? '/admin'}');
+                    }
+                  },
+                ),
+            ],
+          );
+
+    final tasksCard = data.tasks.isEmpty
+        ? ListGroup(
+            children: [
+              CompactTile(key: const Key('tasks-empty'), icon: Icons.task_alt, title: s.t('staffTasksEmpty')),
+            ],
+          )
+        : ListGroup(
+            children: [
+              for (final x in data.tasks.take(5))
+                CompactTile(
+                  key: Key('task-${x['id']}'),
+                  icon: x['priority'] == 'high' || x['priority'] == 'urgent' ? Icons.priority_high : Icons.task_alt,
+                  title: '${x['title'] ?? ''}',
+                  subtitle: x['due_date'] == null
+                      ? null
+                      : s.t('dueOn', {'date': dateTime(context, DateTime.tryParse('${x['due_date']}'), time: false)}),
+                  onTap: () => context.push('/equipe/taches'),
+                ),
+            ],
+          );
+
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.isEmpty ? s.t('hello') : s.t('helloName', {'name': name}), style: t.headlineSmall),
+        const SizedBox(height: 2),
+        Text(s.t('role_$role'), key: const Key('staff-role'), style: t.titleSmall?.copyWith(color: goldText(context))),
+      ],
+    );
+    final main = <Widget>[
+      if (kpis.isNotEmpty) ...[SectionTitle(s.t('staffFigures')), KpiGrid(items: kpis)],
+      SectionTitle(s.t('qa_title')),
+      ActionGrid(actions: actions),
+      ...groups,
+    ];
+    final side = <Widget>[
+      SectionTitle(s.t('staffTodayTodo')),
+      todoCard,
+      SectionTitle(s.t('staffTasks')),
+      tasksCard,
+      if (role == 'admin') ...[
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          key: const Key('open-backoffice'),
+          icon: const Icon(Icons.open_in_new),
+          label: Text(s.t('openBackOffice')),
+          onPressed: () => openOnSite('/admin'),
+        ),
+      ],
+    ];
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Ordinateur : contenu principal + panneau « À traiter » permanent à droite.
+        if (c.maxWidth >= 1000) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            children: [
+              header,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: main)),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: side)),
+                ],
+              ),
+            ],
+          );
+        }
+        // Téléphone et tablette : chiffres, à traiter, actions, espaces, tâches.
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            header,
+            if (kpis.isNotEmpty) ...[SectionTitle(s.t('staffFigures')), KpiGrid(items: kpis)],
+            SectionTitle(s.t('staffTodayTodo')),
+            todoCard,
+            SectionTitle(s.t('qa_title')),
+            ActionGrid(actions: actions),
+            ...groups,
+            ...side.skip(2),
+          ],
+        );
+      },
     );
   }
 }

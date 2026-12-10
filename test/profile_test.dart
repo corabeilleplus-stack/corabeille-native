@@ -144,8 +144,20 @@ void main() {
     expect(find.byType(StaffSpace), findsOneWidget);
     expect(find.text('Bonjour Gédéon 👋'), findsOneWidget);
     expect(find.text('Gestionnaire boutique'), findsOneWidget);
+    // « À traiter aujourd'hui » : seulement les rubriques non nulles, avec leur nombre.
     expect(find.text('Commandes à préparer'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('todo-orders_to_prepare')), matching: find.text('3')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('todo-low_stock')), findsNothing);
+    // Espaces de travail en tuiles regroupées, pastille sur la préparation.
+    expect(find.text('Commerce'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('work-preparation')), matching: find.text('3')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('quick-scan')), findsOneWidget);
     expect(find.text('Inventaire du dépôt'), findsOneWidget);
     expect(find.byKey(const Key('pulse-sales-revenue')), findsOneWidget);
     expect(find.textContaining('125'), findsOneWidget);

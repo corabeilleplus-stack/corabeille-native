@@ -456,7 +456,10 @@ GoRouter buildRouter(Api api) => GoRouter(
         id: state.pathParameters['id']!,
       ),
     ),
-    GoRoute(path: '/affichage', builder: (_, _) => const DisplayScreen()),
+    GoRoute(
+      path: '/affichage',
+      builder: (_, st) => DisplayScreen(section: st.uri.queryParameters['section']),
+    ),
     GoRoute(
       path: '/reglages-notifications',
       builder: (_, _) => const NotificationsSettingsScreen(),
@@ -486,12 +489,18 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/equipe/reglages/:key',
       builder: (_, st) => SettingsSectionScreen(sectionKey: st.pathParameters['key']!),
     ),
-    GoRoute(path: '/equipe/clients', builder: (_, _) => const CrmScreen()),
+    GoRoute(
+      path: '/equipe/clients',
+      builder: (_, st) => CrmScreen(startNew: st.uri.queryParameters['nouveau'] == '1'),
+    ),
     GoRoute(
       path: '/equipe/clients/:id',
       builder: (_, st) => CrmContactScreen(id: st.pathParameters['id']!),
     ),
-    GoRoute(path: '/equipe/terrain', builder: (_, _) => const FieldBoardScreen()),
+    GoRoute(
+      path: '/equipe/terrain',
+      builder: (_, st) => FieldBoardScreen(startNew: st.uri.queryParameters['nouveau'] == '1'),
+    ),
     GoRoute(path: '/equipe/studio', builder: (_, _) => const StudioScreen()),
     GoRoute(
       path: '/equipe/studio/:id',
@@ -585,6 +594,9 @@ GoRouter buildRouter(Api api) => GoRouter(
 
 /// Pages ouvertes par-dessus les onglets : centrées et encadrées sur tablette et ordinateur
 /// (WideFrame). Les onglets (StatefulShellRoute) gardent leur propre mise en page.
+/// Accueils d'espace et réglages : plus larges sur ordinateur (panneaux côte à côte).
+const _kWideRoutes = {'/equipe', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage'};
+
 List<RouteBase> _framed(List<RouteBase> routes) => [
   for (final r in routes)
     if (r is GoRoute && r.builder != null)
@@ -593,7 +605,10 @@ List<RouteBase> _framed(List<RouteBase> routes) => [
         name: r.name,
         redirect: r.redirect,
         routes: r.routes,
-        builder: (c, s) => WideFrame(child: r.builder!(c, s)),
+        builder: (c, s) => WideFrame(
+          maxWidth: _kWideRoutes.contains(r.path) ? 1280 : 920,
+          child: r.builder!(c, s),
+        ),
       )
     else
       r,

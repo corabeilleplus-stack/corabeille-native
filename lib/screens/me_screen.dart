@@ -1,5 +1,5 @@
 // Onglet « Moi » : connexion, puis le compte de la personne (`/api/app/v1/moi`) : compte à
-// compléter, espaces selon le rôle, commandes, sécurité (empreinte ou visage), déconnexion.
+// compléter, puis une carte profil et trois listes groupées (Compte, Préférences, Assistance).
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +9,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/dashboard.dart';
 import 'complete_account_screen.dart';
 import 'login_screen.dart';
 
@@ -93,78 +94,86 @@ class _AccountState extends State<_Account> {
           );
         }
         final t = Theme.of(context).textTheme;
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              s.t('hello', {'name': me.fullName ?? ''}).trim(),
-              style: t.headlineSmall,
+        // Organisation (propriétaire, 10/12/2026) : une carte profil, puis trois listes groupées
+        // compactes : Compte, Préférences, Assistance. Sur grand écran, deux colonnes.
+        const spaceRoutes = {
+          'equipe': '/equipe',
+          'livreur': '/livreur',
+          'producteur': '/producteur',
+          'terrain': '/terrain',
+        };
+        final initials = (me.fullName ?? '')
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w.characters.first.toUpperCase())
+            .join();
+        final profile = Card(
+          key: const Key('me-profile'),
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: Brand.gold,
+                  foregroundColor: Brand.black,
+                  child: initials.isEmpty
+                      ? const Icon(Icons.person)
+                      : Text(initials, style: t.titleMedium?.copyWith(color: Brand.black, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (me.fullName ?? '').trim().isEmpty ? s.t('me') : me.fullName!.trim(),
+                        style: t.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(s.t('role_${me.role}'), style: t.bodyMedium?.copyWith(color: goldText(context))),
+                      if (me.phone != null) Text(me.phone!, style: t.bodySmall),
+                      if (me.email != null) Text(me.email!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            if (me.phone != null || me.email != null)
-              Text([me.phone, me.email].whereType<String>().join(' · ')),
-            if (me.complete == false) ...[
-              const SizedBox(height: 12),
-              Card(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: ListTile(
-                  leading: const Icon(Icons.warning_amber_rounded),
-                  title: Text(s.t('accountIncomplete')),
-                  subtitle: Text(
-                    s.t('accountMissing', {
-                      'list': me.missing.map((m) => s.t('m_$m')).join(', '),
-                    }),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            if (me.role == 'member')
-              Card(
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.shopping_bag_outlined,
-                    color: Brand.gold,
-                  ),
-                  title: Text(s.t('myOrders')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/commandes'),
-                ),
-              ),
-            if (me.spaces.length > 1) ...[
-              const SizedBox(height: 16),
-              Text(s.t('spaces'), style: t.titleMedium),
-              const SizedBox(height: 8),
-              for (final sp in me.spaces.where((x) => x != 'membre'))
-                Card(
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.workspaces_outline,
-                      color: Brand.gold,
-                    ),
-                    title: Text(s.t('space_$sp')),
-                    subtitle: sp == 'livreur' ? null : Text(s.t('spaceSoon')),
-                    trailing: sp == 'livreur'
-                        ? const Icon(Icons.chevron_right)
-                        : null,
-                    onTap: sp == 'livreur'
-                        ? () => context.push('/livreur')
-                        : null,
-                  ),
-                ),
-            ],
-            const SizedBox(height: 16),
-            Text(s.t('security'), style: t.titleMedium),
-            ListTile(
+          ),
+        );
+        final account = ListGroup(
+          title: s.t('me_grpAccount'),
+          children: [
+            CompactTile(
               key: const Key('open-account'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.manage_accounts_outlined),
-              title: Text(s.t('acc_title')),
-              subtitle: Text(s.t('acc_menuHint')),
+              icon: Icons.manage_accounts_outlined,
+              title: s.t('acc_title'),
+              subtitle: s.t('acc_menuHint'),
               onTap: () => context.push('/compte'),
             ),
+            if (me.role == 'member')
+              CompactTile(
+                icon: Icons.shopping_bag_outlined,
+                title: s.t('myOrders'),
+                onTap: () => context.push('/commandes'),
+              ),
+            for (final sp in me.spaces.where((x) => x != 'membre'))
+              CompactTile(
+                key: Key('me-space-$sp'),
+                icon: Icons.workspaces_outline,
+                title: s.t('space_$sp'),
+                subtitle: spaceRoutes[sp] == null ? s.t('spaceSoon') : null,
+                onTap: spaceRoutes[sp] == null ? null : () => context.push(spaceRoutes[sp]!),
+              ),
             if (_bioAvailable == true)
               SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                secondary: Icon(Icons.fingerprint, color: goldText(context)),
                 value: _bio,
                 title: Text(s.t('biometric')),
                 onChanged: (v) async {
@@ -177,51 +186,102 @@ class _AccountState extends State<_Account> {
                 },
               ),
             if (_bioAvailable == false)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(s.t('biometricNone'), style: t.bodySmall),
-              ),
-            ListTile(
+              CompactTile(icon: Icons.fingerprint, title: s.t('security'), subtitle: s.t('biometricNone')),
+          ],
+        );
+        final prefs = ListGroup(
+          title: s.t('me_grpPrefs'),
+          children: [
+            CompactTile(
               key: const Key('open-notif-settings'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.notifications),
-              title: Text(s.t('notifSettings')),
+              icon: Icons.notifications_outlined,
+              title: s.t('notifSettings'),
               onTap: () => context.push('/reglages-notifications'),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.accessibility_new),
-              title: Text(s.t('d_title')),
+            CompactTile(
+              key: const Key('me-accessibility'),
+              icon: Icons.accessibility_new,
+              title: s.t('me_accessibility'),
               onTap: () => context.push('/affichage'),
             ),
-            ListTile(
-              key: const Key('me-guide'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.auto_stories),
-              title: Text(s.t('g_menu')),
-              subtitle: Text(s.t('g_menuHint')),
-              onTap: () => context.push('/guide'),
+            CompactTile(
+              key: const Key('me-appearance'),
+              icon: Icons.palette_outlined,
+              title: s.t('me_appearance'),
+              onTap: () => context.push('/affichage?section=appearance'),
             ),
-            ListTile(
-              key: const Key('me-assistant'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.support_agent),
-              title: Text(s.t('g_askBee')),
-              onTap: () => context.push('/assistant'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.info_outline),
-              title: Text(s.t('about')),
-              onTap: () => context.push('/a-propos'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.logout),
-              title: Text(s.t('signOut')),
-              onTap: () => scope.auth.signOut(),
+            CompactTile(
+              key: const Key('me-language'),
+              icon: Icons.translate,
+              title: s.t('d_language'),
+              onTap: () => context.push('/affichage?section=language'),
             ),
           ],
+        );
+        final help = ListGroup(
+          title: s.t('me_grpHelp'),
+          children: [
+            CompactTile(
+              key: const Key('me-guide'),
+              icon: Icons.auto_stories,
+              title: s.t('g_menu'),
+              subtitle: s.t('g_menuHint'),
+              onTap: () => context.push('/guide'),
+            ),
+            CompactTile(
+              key: const Key('me-assistant'),
+              icon: Icons.support_agent,
+              title: s.t('g_askBee'),
+              onTap: () => context.push('/assistant'),
+            ),
+            CompactTile(
+              icon: Icons.info_outline,
+              title: s.t('about'),
+              onTap: () => context.push('/a-propos'),
+            ),
+          ],
+        );
+        final signOut = Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: OutlinedButton.icon(
+            key: const Key('me-signout'),
+            onPressed: () => scope.auth.signOut(),
+            icon: const Icon(Icons.logout),
+            label: Text(s.t('signOut')),
+          ),
+        );
+        return LayoutBuilder(
+          builder: (context, c) {
+            if (c.maxWidth >= 900) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [profile, account, signOut],
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [prefs, help],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              children: [profile, account, prefs, help, signOut],
+            );
+          },
         );
       },
     );

@@ -168,8 +168,10 @@ void main() {
     expect(find.byType(CourierSpace), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Bonjour Awa Dossou'), findsOneWidget);
-    expect(find.text('Livreur'), findsOneWidget);
+    // Carte profil : nom et rôle ; l'espace Livreur figure aussi dans « Compte ».
+    expect(find.text('Awa Dossou'), findsOneWidget);
+    expect(find.text('Livreur'), findsWidgets);
+    expect(find.byKey(const Key('me-space-livreur')), findsOneWidget);
     expect(seen.contains('Bearer a.b.c'), isTrue);
   });
 

@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart'
-    show GlobalMaterialLocalizations, MaterialApp, Switch;
+    show GlobalMaterialLocalizations, MaterialApp, Checkbox;
 import 'package:permission_handler/permission_handler.dart';
 
 import 'fakes.dart';
@@ -82,17 +82,19 @@ void main() {
     expect(asked, 1);
     expect(find.text('Autorisées'), findsOneWidget);
 
-    // « Annonces » coupée sur le compte : interrupteur éteint ; on la rallume.
-    Switch sw(String f) => tester.widget<Switch>(
-      find.descendant(of: find.byKey(Key('notif-family-$f')), matching: find.byType(Switch)),
+    // « Annonces » coupée sur le compte : case décochée ; on la recoche.
+    Checkbox sw(String f) => tester.widget<Checkbox>(
+      find.descendant(of: find.byKey(Key('notif-family-$f')), matching: find.byType(Checkbox)),
     );
     expect(sw('annonces').value, isFalse);
     expect(sw('commandes').value, isTrue);
     expect(sw('compte').onChanged, isNull); // sécurité du compte : toujours envoyée
+    await tester.ensureVisible(find.byKey(const Key('notif-family-annonces')));
     await tester.tap(find.byKey(const Key('notif-family-annonces')));
     await tester.pumpAndSettle();
     expect(saved.single, {'muted': []});
 
+    await tester.ensureVisible(find.byKey(const Key('notif-test')));
     await tester.tap(find.byKey(const Key('notif-test')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Envoyée à 1 téléphone'), findsOneWidget);

@@ -2,6 +2,8 @@
 // l'option qui permet d'activer les notifications »). Autorisation du téléphone, inscription de
 // ce téléphone, son, familles reçues (mêmes réglages que la page Notifications du site :
 // notificationPrefs / saveNotificationPrefs), et notification d'essai réelle (pushNativeTest).
+// Organisation (10/12/2026) : une carte « Ce téléphone », puis « Quoi recevoir ? » en petites
+// cartes de familles avec des cases à cocher (2 à 3 fois plus dense que des interrupteurs).
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +11,9 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../core/push.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/dashboard.dart';
 
 /// Familles d'alertes (mêmes identifiants que src/lib/notification-categories.js du site).
 const kNotifFamilies = [
@@ -180,35 +184,24 @@ class _NotificationsSettingsScreenState
     final t = Theme.of(context).textTheme;
     final granted = _perm?.isGranted == true;
     final registered = PushService.current?.registered != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('notifSettings'))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          if (!pushSupported && widget.permission == null)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(s.t('notifUnsupported')),
-              ),
-            )
-          else ...[
-            Card(
-              child: ListTile(
+
+    // 1. Ce téléphone : autorisation, inscription, batterie, essai (une seule carte).
+    final phone = (!pushSupported && widget.permission == null)
+        ? ListGroup(
+            title: s.t('ns_phone'),
+            children: [CompactTile(icon: Icons.info_outline, title: s.t('notifUnsupported'))],
+          )
+        : ListGroup(
+            title: s.t('ns_phone'),
+            footer: registered ? s.t('notifRegistered') : s.t('notifNotRegistered'),
+            children: [
+              CompactTile(
                 key: const Key('notif-permission'),
-                leading: Icon(
-                  granted ? Icons.notifications_active : Icons.notifications_off,
-                ),
-                title: Text(s.t('notifPhone')),
-                subtitle: Text(
-                  _perm == null
-                      ? '…'
-                      : granted
-                      ? s.t('notifAllowed')
-                      : s.t('notifBlocked'),
-                ),
+                icon: granted ? Icons.notifications_active : Icons.notifications_off,
+                title: s.t('notifPhone'),
+                subtitle: _perm == null ? '…' : granted ? s.t('notifAllowed') : s.t('notifBlocked'),
                 trailing: granted
-                    ? const Icon(Icons.check_circle, color: Colors.green)
+                    ? const Icon(Icons.check_circle, color: Brand.forest)
                     : FilledButton(
                         key: const Key('notif-allow'),
                         onPressed: _askPermission,
@@ -216,66 +209,137 @@ class _NotificationsSettingsScreenState
                       ),
                 onTap: granted ? null : _askPermission,
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-              child: Text(
-                registered ? s.t('notifRegistered') : s.t('notifNotRegistered'),
-                key: const Key('notif-registered'),
-                style: t.bodySmall,
-              ),
-            ),
-            if (_batteryFree == false)
-              Card(
-                child: ListTile(
+              if (_batteryFree == false)
+                CompactTile(
                   key: const Key('notif-battery'),
-                  leading: const Icon(Icons.battery_alert, color: Colors.orange),
-                  title: Text(s.t('notifBattery')),
-                  subtitle: Text(s.t('notifBatteryHelp')),
+                  icon: Icons.battery_alert,
+                  title: s.t('notifBattery'),
+                  subtitle: s.t('notifBatteryHelp'),
                   onTap: () async {
                     await Permission.ignoreBatteryOptimizations.request();
                     await _refreshPermission();
                   },
                 ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('notif-test'),
-              onPressed: _testing ? null : _test,
-              icon: const Icon(Icons.send),
-              label: Text(s.t('notifTest')),
-            ),
-          ],
-          const SizedBox(height: 20),
-          if (_error != null)
-            ErrorState(_error!, onRetry: _loadPrefs)
-          else ...[
-            SwitchListTile(
-              key: const Key('notif-sound'),
-              contentPadding: EdgeInsets.zero,
-              value: _sound,
-              title: Text(s.t('notifSound')),
-              onChanged: _saving ? null : (v) => _save(sound: v),
-            ),
-            const SizedBox(height: 8),
-            Text(s.t('notifFamilies'), style: t.titleMedium),
-            for (final f in kNotifFamilies)
               SwitchListTile(
-                key: Key('notif-family-$f'),
-                contentPadding: EdgeInsets.zero,
-                value: kLockedFamilies.contains(f) || !_muted.contains(f),
-                title: Text(s.t('cat_$f')),
-                subtitle: kLockedFamilies.contains(f)
-                    ? Text(s.t('notifLocked'))
-                    : null,
-                onChanged: kLockedFamilies.contains(f) || _saving
-                    ? null
-                    : (on) => _save(
-                        muted: on ? (_muted.toSet()..remove(f)) : (_muted.toSet()..add(f)),
-                      ),
+                key: const Key('notif-sound'),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                secondary: Icon(Icons.volume_up_outlined, color: goldText(context)),
+                value: _sound,
+                title: Text(s.t('notifSound')),
+                onChanged: _saving || _error != null ? null : (v) => _save(sound: v),
               ),
+              CompactTile(
+                key: const Key('notif-test'),
+                icon: Icons.send_outlined,
+                title: s.t('notifTest'),
+                trailing: _testing
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.chevron_right, size: 20),
+                onTap: _testing ? null : _test,
+              ),
+            ],
+          );
+
+    // 2. Quoi recevoir : familles regroupées, cases à cocher compactes.
+    Widget family(String f) {
+      final locked = kLockedFamilies.contains(f);
+      return CheckboxListTile(
+        key: Key('notif-family-$f'),
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        value: locked || !_muted.contains(f),
+        title: Text(s.t('cat_$f')),
+        subtitle: locked ? Text(s.t('notifLocked')) : null,
+        onChanged: locked || _saving
+            ? null
+            : (on) => _save(muted: on == true ? (_muted.toSet()..remove(f)) : (_muted.toSet()..add(f))),
+      );
+    }
+
+    Widget group(String title, IconData icon, List<String> fams) => Card(
+      key: Key('notif-group-${fams.first}'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: goldText(context)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(title, style: t.titleSmall, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+            ),
+            for (final f in fams) family(f),
           ],
-        ],
+        ),
+      ),
+    );
+
+    final groups = [
+      group(s.t('grp_commerce'), Icons.storefront_outlined, ['commandes', 'livraisons', 'paiements']),
+      group(s.t('ns_field'), Icons.agriculture, ['terrain', 'prets']),
+      group(s.t('ns_learning'), Icons.school_outlined, ['formations', 'diffusion']),
+      group(s.t('ns_talk'), Icons.forum_outlined, ['messages', 'annonces']),
+      group(s.t('ns_appAccount'), Icons.verified_user_outlined, ['compte', 'app', 'autres']),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('notifSettings'))),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final cols = c.maxWidth >= 1000 ? 3 : c.maxWidth >= 600 ? 2 : 1;
+          final prefs = _error != null
+              ? ErrorState(_error!, onRetry: _loadPrefs)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+                      child: Text(s.t('ns_what'), style: t.labelLarge?.copyWith(color: goldText(context))),
+                    ),
+                    if (cols == 1)
+                      for (final g in groups) Padding(padding: const EdgeInsets.only(bottom: 10), child: g)
+                    else
+                      SimpleGrid(columns: cols, equalHeight: false, children: groups),
+                  ],
+                );
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              if (c.maxWidth >= 1000)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 360, child: phone),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: _error != null
+                          ? prefs
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+                                  child: Text(s.t('ns_what'), style: t.labelLarge?.copyWith(color: goldText(context))),
+                                ),
+                                SimpleGrid(columns: 2, equalHeight: false, children: groups),
+                              ],
+                            ),
+                    ),
+                  ],
+                )
+              else ...[phone, prefs],
+            ],
+          );
+        },
       ),
     );
   }
