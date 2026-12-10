@@ -749,3 +749,21 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - `AdaptiveListGroup` (dashboard.dart) : listes d'éléments en liste groupée compacte (une carte, lignes séparées d'un filet) ; deux colonnes à partir de 900 points. Appliqué aux listes Commandes, Stock, Préparation, Formations, Entrées, Relation client, Studio, Terrain (équipe et missions). `AdaptiveCards` pour les cartes riches (Mes tâches).
 - Listes déroulantes : `isExpanded: true` partout (19), plus de débordement sur colonne étroite ou petit téléphone.
 - Outils de transformation gardés hors du dépôt (/home/claude/tools) ; aucune logique métier changée : mêmes clés, mêmes fonctions du serveur, mêmes tests.
+
+## Lot 55 — 0.58.0 (10/12/2026) : correctif — boucle de la page profil et arrêt de l'application
+
+**Incident.** Avec 0.56.0 / 0.57.0, la page « Moi » se rechargeait en boucle, l'appareil photo et la galerie ne s'ouvraient plus, puis Android affichait « CORABEILLE s'arrête systématiquement » à chaque ouverture.
+
+**Cause.** Au signal temps réel « profil », l'application relisait le compte puis renvoyait ses réglages d'affichage même identiques (`profileUpdate display_prefs`). Cette écriture déclenchait le déclencheur `profiles` (0172), qui renvoyait un signal « profil »… boucle sans fin, mémoire saturée, arrêt par Android.
+
+**Correctifs.**
+- Client : un signal ne provoque jamais d'écriture (`displayPushNeeded` : jamais depuis un signal, jamais après application du compte, seulement si l'appareil est strictement plus récent). Test de non-régression dans `live_sync_test`.
+- Serveur : migration 0173 (`docs/lot-4/0173_synchro_profil_visible.sql`, hub) : le signal « profil » n'est émis que si un champ visible change (nom, photo, couverture, ville…), plus pour `display_prefs`, le thème ou la date de mise à jour. Débloque aussi les 0.56/0.57 déjà installées dès son application.
+
+**Protections ajoutées (tous profils, toutes pages).**
+- `LiveSync` : au plus un signal par sujet toutes les 1,5 s (les suivants sont regroupés en un seul) ; disjoncteur : plus de 15 signaux d'un sujet en 60 s → sujet coupé 2 min.
+- Minuteries mises en pause quand l'application est en arrière-plan et ralenties quand le temps réel fonctionne : compteur de notifications, réglages en direct, espaces terrain/producteur/livreur/équipe terrain, alertes abeilles, studio, fil d'un direct.
+- Page « Moi » : garde l'affichage pendant la relecture (plus de clignotement ni de reconstruction de la page pendant le choix d'une photo).
+- Photo de profil/couverture : si Android ferme l'application pendant que l'appareil photo est ouvert, la photo prise est récupérée au retour (`retrieveLostData`) et envoyée.
+
+**Pour les téléphones bloqués :** appliquer 0173 (immédiat) ou installer 0.58.0 depuis la page de téléchargement du site.

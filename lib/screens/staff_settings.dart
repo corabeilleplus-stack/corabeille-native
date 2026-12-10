@@ -341,7 +341,11 @@ mixin LiveReload<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
       });
     });
     if (pollEnabled) {
+      var tick = 0;
       _liveTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+        tick++;
+        // Arrière-plan : rien. Temps réel actif : relecture de secours toutes les 2 minutes.
+        if (!appInForeground() || (LiveSync.instance.connected && tick % 6 != 0)) return;
         if (!dirty) unawaited(reload());
       });
     }

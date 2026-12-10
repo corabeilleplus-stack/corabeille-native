@@ -11,7 +11,7 @@
 // gardent leur relecture régulière (LiveReload).
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show State, StatefulWidget;
+import 'package:flutter/widgets.dart' show AppLifecycleState, State, StatefulWidget, WidgetsBinding;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Sujets émis : notifications, profile, roles, account, tasks, display, orders, reconnected.
@@ -25,9 +25,52 @@ class LiveSync {
   RealtimeChannel? _channel;
   String? _user;
 
+  /// Abonnement temps réel actif (les relectures régulières peuvent alors s'espacer).
+  bool connected = false;
+
+  // Protection des ressources de l'appareil (incident 0.56 : boucle de signaux) :
+  // - au plus un signal par sujet toutes les 1,5 s (les suivants sont regroupés) ;
+  // - plus de 15 signaux d'un même sujet en une minute : ce sujet est ignoré 2 minutes.
+  final _last = <String, DateTime>{};
+  final _pending = <String, Timer>{};
+  final _window = <String, List<DateTime>>{};
+  final _mutedUntil = <String, DateTime>{};
+
   /// Émet un signal (notification reçue au premier plan, essais).
   void emit(String scope) {
-    if (!_signals.isClosed) _signals.add(scope);
+    if (_signals.isClosed) return;
+    final now = DateTime.now();
+    final muted = _mutedUntil[scope];
+    if (muted != null && now.isBefore(muted)) return;
+    final w = (_window[scope] ??= [])..removeWhere((t) => now.difference(t).inSeconds >= 60);
+    w.add(now);
+    if (w.length > 15) {
+      _mutedUntil[scope] = now.add(const Duration(minutes: 2));
+      w.clear();
+      return;
+    }
+    final last = _last[scope];
+    if (last != null && now.difference(last) < const Duration(milliseconds: 1500)) {
+      _pending[scope] ??= Timer(const Duration(milliseconds: 1500) - now.difference(last), () {
+        _pending.remove(scope);
+        _last[scope] = DateTime.now();
+        if (!_signals.isClosed) _signals.add(scope);
+      });
+      return;
+    }
+    _last[scope] = now;
+    _signals.add(scope);
+  }
+
+  /// Essais : remet les compteurs à zéro.
+  void resetForTest() {
+    for (final t in _pending.values) {
+      t.cancel();
+    }
+    _pending.clear();
+    _last.clear();
+    _window.clear();
+    _mutedUntil.clear();
   }
 
   /// Suit le compte connecté : s'abonne à ses signaux, se désabonne à la déconnexion.
@@ -38,6 +81,7 @@ class LiveSync {
     _channel = null;
     _user = user;
     if (old != null) unawaited(client.removeChannel(old));
+    connected = false;
     if (user == null) return;
     PostgresChangeFilter mine(String column) =>
         PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: column, value: user);
@@ -67,8 +111,9 @@ class LiveSync {
           callback: (_) => emit('orders'),
         )
         .subscribe((status, _) {
+          connected = status == RealtimeSubscribeStatus.subscribed;
           // Reconnexion (réseau revenu, application rouverte) : tout est relu une fois.
-          if (status == RealtimeSubscribeStatus.subscribed) emit('reconnected');
+          if (connected) emit('reconnected');
         });
   }
 }
@@ -96,4 +141,25 @@ mixin SyncRefresh<T extends StatefulWidget> on State<T> {
     unawaited(_syncSub?.cancel());
     super.dispose();
   }
+}
+
+/// Application au premier plan (les relectures régulières s'arrêtent en arrière-plan :
+/// batterie et données mobiles ; elles reprennent au retour).
+bool appInForeground() {
+  final st = WidgetsBinding.instance.lifecycleState;
+  return st == null || st == AppLifecycleState.resumed;
+}
+
+/// Faut-il envoyer les réglages d'affichage de l'appareil vers le compte ?
+/// Jamais en réponse à un signal (sinon : écriture → signal → écriture… la boucle de la 0.56),
+/// jamais quand le compte vient d'être appliqué, et seulement si l'appareil est strictement plus récent.
+bool displayPushNeeded({
+  required bool fromSignal,
+  required bool merged,
+  required DateTime? local,
+  required Object? account,
+}) {
+  if (fromSignal || merged || local == null) return false;
+  final remote = account is Map ? DateTime.tryParse('${account['updated_at'] ?? ''}') : null;
+  return remote == null || local.isAfter(remote);
 }

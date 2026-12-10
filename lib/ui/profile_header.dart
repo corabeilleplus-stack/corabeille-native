@@ -3,6 +3,9 @@
 // et photo de couverture »). Mêmes règles que le site (PhotoUploader) : JPEG, PNG ou WebP,
 // 5 Mo au plus, envoi dans le dossier de la personne, puis profileUpdate (avatar_url /
 // cover_url) que le serveur vérifie. « Retirer » enregistre une adresse vide.
+import 'dart:io' show Platform;
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +32,66 @@ class ProfileHeader extends StatefulWidget {
 
 class _ProfileHeaderState extends State<ProfileHeader> {
   String? _busy; // 'avatar' ou 'cover'
+
+  /// Android peut fermer l'application pendant que l'appareil photo est ouvert (mémoire) : au
+  /// retour, la photo prise est récupérée (le choix photo/couverture est gardé sur l'appareil).
+  static const _pendingKey = 'corabeille.photo.pending';
+  static String? _pendingMemory;
+  bool _recovered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_recovered || widget.picker != null) return;
+    _recovered = true;
+    _recover();
+  }
+
+  Future<void> _recover() async {
+    try {
+      if (!Platform.isAndroid) return;
+      final lost = await ImagePicker().retrieveLostData();
+      final field = _pendingMemory ?? await const FlutterSecureStorage().read(key: _pendingKey);
+      if (lost.isEmpty || lost.file == null || field == null || !mounted) return;
+      await _upload(lost.file!, cover: field == 'cover');
+    } catch (_) {
+    } finally {
+      await _clearPending();
+    }
+  }
+
+  Future<void> _setPending(String field) async {
+    _pendingMemory = field;
+    if (widget.picker != null) return;
+    try {
+      await const FlutterSecureStorage().write(key: _pendingKey, value: field);
+    } catch (_) {}
+  }
+
+  Future<void> _clearPending() async {
+    _pendingMemory = null;
+    if (widget.picker != null) return;
+    try {
+      await const FlutterSecureStorage().delete(key: _pendingKey);
+    } catch (_) {}
+  }
+
+  /// Envoi d'une image choisie, puis enregistrement sur le profil.
+  Future<void> _upload(XFile file, {required bool cover}) async {
+    final s = S.of(context);
+    final scope = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final bytes = await file.readAsBytes();
+    if (bytes.length > _maxBytes) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('ph_tooBig'))));
+      return;
+    }
+    final name = '${file.mimeType ?? ''} ${file.name} ${file.path}'.toLowerCase();
+    final ext = name.contains('png') ? 'png' : name.contains('webp') ? 'webp' : 'jpg';
+    final type = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+    final url = await scope.auth.uploadProfilePhoto(bytes, ext: ext, contentType: type);
+    await scope.api.fn('profileUpdate', {cover ? 'cover_url' : 'avatar_url': url});
+  }
 
   Future<XFile?> _pick(ImageSource source, bool cover) {
     if (widget.picker != null) return widget.picker!(source, cover: cover);
@@ -83,18 +146,11 @@ class _ProfileHeaderState extends State<ProfileHeader> {
       if (choice == 'remove') {
         await scope.api.fn('profileUpdate', {field: ''});
       } else {
+        await _setPending(cover ? 'cover' : 'avatar');
         final file = await _pick(choice == 'camera' ? ImageSource.camera : ImageSource.gallery, cover);
-        if (file == null) return;
-        final bytes = await file.readAsBytes();
-        if (bytes.length > _maxBytes) {
-          messenger.showSnackBar(SnackBar(content: Text(s.t('ph_tooBig'))));
-          return;
-        }
-        final name = '${file.mimeType ?? ''} ${file.name} ${file.path}'.toLowerCase();
-        final ext = name.contains('png') ? 'png' : name.contains('webp') ? 'webp' : 'jpg';
-        final type = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
-        final url = await scope.auth.uploadProfilePhoto(bytes, ext: ext, contentType: type);
-        await scope.api.fn('profileUpdate', {field: url});
+        await _clearPending();
+        if (file == null || !mounted) return;
+        await _upload(file, cover: cover);
       }
       if (mounted) Haptics.success(context);
       messenger.showSnackBar(SnackBar(content: Text(s.t(cover ? 'ph_coverSaved' : 'ph_avatarSaved'))));

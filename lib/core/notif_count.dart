@@ -27,7 +27,13 @@ class NotificationCount extends ChangeNotifier with WidgetsBindingObserver {
     _auth = auth;
     auth.addListener(_onAuth);
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
+    // Relecture de secours : seulement au premier plan, et espacée quand le temps réel est actif.
+    var tick = 0;
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      tick++;
+      if (!appInForeground() || (LiveSync.instance.connected && tick % 5 != 0)) return;
+      refresh();
+    });
     // Lue, supprimée ou reçue sur un autre appareil : compteur à jour tout de suite.
     LiveSync.instance.signals.listen((scope) {
       if (scope == 'notifications' || scope == 'reconnected') unawaited(refresh());

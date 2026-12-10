@@ -19,6 +19,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
+import '../core/live_sync.dart';
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -275,6 +276,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
       unawaited(_sync());
       unawaited(_loadComments());
       _poll = Timer.periodic(const Duration(seconds: 10), (_) {
+        if (!appInForeground()) return;
         unawaited(_sync());
         unawaited(_loadComments());
       });

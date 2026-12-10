@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
+import '../core/live_sync.dart';
 
 const kFieldManagerRoles = {'admin', 'operations_manager'};
 
@@ -47,7 +48,9 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
       _started = true;
       unawaited(_load());
       if (widget.poll) {
-        _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+        _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+          if (appInForeground()) _load();
+        });
       }
     }
   }

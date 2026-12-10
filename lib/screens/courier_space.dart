@@ -21,6 +21,7 @@ import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/ids.dart';
 import '../ui/dashboard.dart';
+import '../core/live_sync.dart';
 import 'guide_screen.dart' show HelpButton;
 
 
@@ -184,7 +185,9 @@ class _JobsTabState extends State<_JobsTab> {
     if (_data == null && _error == null) {
       _load();
       // Nouvelles courses et état de la course : rafraîchis toutes les 20 s, comme le site.
-      _timer ??= Timer.periodic(const Duration(seconds: 20), (_) => _load());
+      _timer ??= Timer.periodic(const Duration(seconds: 20), (_) {
+          if (appInForeground()) _load();
+        });
     }
   }
 

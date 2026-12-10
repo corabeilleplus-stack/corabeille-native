@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
+import '../core/live_sync.dart';
 import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
 
@@ -52,7 +53,9 @@ class _ProducerSpaceState extends State<ProducerSpace>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_load());
       if (widget.poll) {
-        _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+        _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+          if (appInForeground()) _load();
+        });
       }
     });
   }

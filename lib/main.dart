@@ -218,11 +218,19 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
 
   /// Réglages d'affichage : le plus récent entre l'appareil et le compte gagne ; ensuite chaque
   /// changement fait ici est renvoyé au compte (mêmes réglages que sur le site).
-  Future<void> _syncDisplay() async {
+  ///
+  /// [pushIfNewer] : seulement à la connexion ou à l'ouverture, et seulement si les réglages de
+  /// l'appareil sont STRICTEMENT plus récents que ceux du compte (jamais s'ils sont identiques).
+  Future<void> _syncDisplay({bool pushIfNewer = true}) async {
     try {
       final me = await widget.api.me();
-      if (!_display.mergeAccount(me.displayPrefs) &&
-          _display.updatedAt != null) {
+      final merged = _display.mergeAccount(me.displayPrefs);
+      if (displayPushNeeded(
+        fromSignal: !pushIfNewer,
+        merged: merged,
+        local: _display.updatedAt,
+        account: me.displayPrefs,
+      )) {
         await _pushDisplay(_display);
       }
     } catch (_) {}
@@ -256,7 +264,10 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     // de suite (core/live_sync.dart).
     _liveSub = LiveSync.instance.signals.listen((scope) {
       if (!widget.auth.signedIn) return;
-      if (scope == 'profile' || scope == 'display' || scope == 'reconnected') unawaited(_syncDisplay());
+      // Lecture seule : un signal ne provoque JAMAIS d'écriture (sinon : boucle, incident 0.56).
+      if (scope == 'profile' || scope == 'display' || scope == 'reconnected') {
+        unawaited(_syncDisplay(pushIfNewer: false));
+      }
       if (scope == 'roles') unawaited(_landOnProfileHome(atStart: false));
     });
     if (_wasSignedIn) {

@@ -44,6 +44,7 @@ class _AccountState extends State<_Account>
     with SyncRefresh {
   bool _syncStarted = false;
   Future<Me>? _future;
+  Me? _last;
   bool? _bioAvailable;
   bool _bio = false;
 
@@ -68,11 +69,15 @@ class _AccountState extends State<_Account>
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
     final scope = AppScope.of(context);
     return FutureBuilder<Me>(
       future: _future,
       builder: (context, snap) {
+        // Relecture (synchronisation, nouvelle photo) : la page reste affichée, sans clignoter.
+        if (snap.connectionState == ConnectionState.done && snap.hasData) _last = snap.data;
+        if (snap.connectionState != ConnectionState.done && _last != null) {
+          return _page(context, _last!);
+        }
         if (snap.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -82,7 +87,14 @@ class _AccountState extends State<_Account>
             onRetry: () => setState(() => _future = scope.api.me()),
           );
         }
-        final me = snap.data!;
+        return _page(context, snap.data!);
+      },
+    );
+  }
+
+  Widget _page(BuildContext context, Me me) {
+    final s = S.of(context);
+    final scope = AppScope.of(context);
         // Compte incomplet : l'espace se limite aux étapes obligatoires (comme le site).
         if (me.complete == false) {
           return Column(
@@ -251,8 +263,6 @@ class _AccountState extends State<_Account>
             );
           },
         );
-      },
-    );
   }
 }
 

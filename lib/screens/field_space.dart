@@ -20,6 +20,7 @@ import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/ids.dart';
 import '../ui/dashboard.dart';
+import '../core/live_sync.dart';
 import 'call_screen.dart' show TeamCallButton;
 import 'notifications_screen.dart' show NotificationBell;
 import 'field_tracking.dart' show FieldTrackingCard;
@@ -62,7 +63,9 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_load());
       if (widget.poll) {
-        _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+        _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+          if (appInForeground()) _load();
+        });
       }
     });
   }

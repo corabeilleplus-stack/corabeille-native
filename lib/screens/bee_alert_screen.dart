@@ -13,6 +13,7 @@ import '../api.dart';
 import '../strings.dart';
 import '../ui/bee.dart';
 import '../ui/common.dart';
+import '../core/live_sync.dart';
 
 const _red = Color(0xFFB3261E);
 
@@ -445,7 +446,9 @@ class _FollowState extends State<_Follow> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _timer ??= Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
+    _timer ??= Timer.periodic(const Duration(seconds: 15), (_) {
+          if (appInForeground()) _refresh();
+        });
     if (_data == null) _refresh();
   }
 

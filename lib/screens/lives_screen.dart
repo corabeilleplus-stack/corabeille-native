@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/live_sync.dart';
 import '../core/pip.dart';
 import '../models.dart';
 import '../strings.dart';
@@ -240,7 +241,9 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
       if (hls.startsWith('https://')) await _play(hls);
       if (d['can_watch'] == true) {
         unawaited(_feed());
-        _poll = Timer.periodic(const Duration(seconds: 6), (_) => _feed());
+        _poll = Timer.periodic(const Duration(seconds: 6), (_) {
+          if (appInForeground()) unawaited(_feed());
+        });
       }
     } catch (e) {
       if (mounted) setState(() => _error = e);
