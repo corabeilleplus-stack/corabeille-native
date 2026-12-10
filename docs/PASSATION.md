@@ -767,3 +767,14 @@ S'ajoute au lot 9 de la session B (sans le doubler).
 - Photo de profil/couverture : si Android ferme l'application pendant que l'appareil photo est ouvert, la photo prise est récupérée au retour (`retrieveLostData`) et envoyée.
 
 **Pour les téléphones bloqués :** appliquer 0173 (immédiat) ou installer 0.58.0 depuis la page de téléchargement du site.
+
+## Lot 56 — 0.59.0 (10/12/2026) : Studio natif complet, règles acceptées dans l'application
+
+**Studio (`lib/screens/studio_more.dart`, branché dans `staff_studio.dart`)** — même contenu que /admin/studio du site, sans renvoi :
+- Programmes de directs : liste en cartes, création/modification (période ≤ 3 mois vérifiée), publication (invitations + annonce), relance, annulation, ajout d'un direct au programme, filières (ajout, pause), ordre de passage glissable avec minutes, producteur « en cours » pendant le direct.
+- Un direct : modification complète (titre, description, mots-clés, visibilité, commentaires, participation, date, rediffusion, et pour une formation : accès, durée de rediffusion, seuil de présence) en gardant formation, session, événement, image et programme ; publication d'un brouillon ; rediffusion après la fin ; boutons pour les spectateurs (produit, formation, événement, page, lien ; masqués tant qu'on ne les montre pas) ; participants (demandes acceptées/refusées, retrait, invitation par recherche de membre) ; présence (corrigée à la main avec motif). Deux colonnes sur grand écran.
+- Reste sur le site : la diffusion avec la caméra du téléphone (page caméra WebRTC) — à rendre native avec un module WebRTC (WHIP) dans un lot suivant.
+
+**Règles (`lib/ui/legal.dart`)** : case jamais cochée d'avance à la création de compte (e-mail et téléphone ; le serveur garde l'accord, support « native ») ; après chaque connexion ou changement de rôle, `legalStatus` dit ce qui reste à accepter et une page plein écran demande l'accord (`legalAccept`) ; textes lus dans l'application (`/api/documents-legaux`), « Nos règles » et « Notre histoire » dans À propos ; ancien texte « espaces à venir » retiré.
+
+**Parité** : `docs/PARITE-NATIF.md` (relevé automatique, à relancer après chaque lot).

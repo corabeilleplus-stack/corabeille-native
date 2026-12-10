@@ -300,6 +300,10 @@ class Api {
     return (j['data'] as Map?)?.cast<String, dynamic>() ?? const {};
   }
 
+  /// Règles de CORABEILLE (politique générale, politiques des profils) et « À propos » : mêmes
+  /// textes et mêmes versions que le site (src/lib/legal-docs.ts du serveur).
+  Future<Map<String, dynamic>> legalDocs() => _get('/api/documents-legaux');
+
   /// Dernière version publiée de l'application (Android, Windows, Mac, Linux).
   Future<AppRelease?> latestApp() async =>
       AppRelease.fromJson(await _get('/api/application'));

@@ -234,7 +234,8 @@ class QuickAction {
   final String id;
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  /// Null : action momentanément indisponible (bouton grisé).
+  final VoidCallback? onTap;
 }
 
 class ActionGrid extends StatelessWidget {

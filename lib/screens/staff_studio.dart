@@ -20,6 +20,7 @@ import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
+import 'studio_more.dart';
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -110,7 +111,19 @@ class _StudioScreenState extends State<StudioScreen> {
       ],
     );
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('std_title'))),
+      appBar: AppBar(
+        title: Text(s.t('std_title')),
+        actions: [
+          TextButton.icon(
+            key: const Key('std-programs'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const StudioProgramsScreen()),
+            ),
+            icon: const Icon(Icons.event_note),
+            label: Text(s.t('sp_programs')),
+          ),
+        ],
+      ),
       floatingActionButton: b == null || b['configured'] == false
           ? null
           : FloatingActionButton.extended(
@@ -332,6 +345,48 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => StreamEditSheet(stream: {'id': widget.streamId, ..._s}),
+    );
+    if (v == null || !mounted) return;
+    try {
+      await AppScope.of(context).api.fn('studioSave', v);
+      if (!mounted) return;
+      setState(() => _s = {..._s, ...v});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('sp_saved'))));
+      await _sync();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    }
+  }
+
+  Future<void> _publish() async {
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('studioPublish', {'id': widget.streamId}));
+      if (mounted) setState(() => _s = {..._s, 'status': r['status'] ?? 'scheduled'});
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    }
+  }
+
+  Future<void> _replay(bool on) async {
+    try {
+      await AppScope.of(context).api.fn('studioReplay', {'id': widget.streamId, 'enabled': on});
+      if (mounted) setState(() => _s = {..._s, 'replay_enabled': on});
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    }
+  }
+
   Future<void> _end() async {
     final s = S.of(context);
     final ok = await showDialog<bool>(
@@ -369,15 +424,26 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
     final ended = status == 'ended';
     final watch = '${_s['watch_url'] ?? ''}';
     return Scaffold(
-      appBar: AppBar(title: Text('${_s['title'] ?? s.t('std_title')}')),
+      appBar: AppBar(
+        title: Text('${_s['title'] ?? s.t('std_title')}'),
+        actions: [
+          if (!ended)
+            IconButton(
+              key: const Key('std-edit'),
+              tooltip: s.t('sp_editStream'),
+              onPressed: _edit,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await _sync();
           await _loadComments();
         },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
+        child: LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= 900;
+          final main = <Widget>[
             Card(
               child: ListTile(
                 key: const Key('std-status'),
@@ -427,6 +493,15 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                   ),
               ],
             ),
+            if (status == 'draft') ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const Key('std-publish'),
+                onPressed: _publish,
+                icon: const Icon(Icons.campaign_outlined),
+                label: Text(s.t('sp_publishStream')),
+              ),
+            ],
             if (status == 'live') ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -437,7 +512,20 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                 label: Text(s.t('std_end')),
               ),
             ],
-            const SizedBox(height: 20),
+            if (ended)
+              SwitchListTile(
+                key: const Key('std-replay'),
+                contentPadding: EdgeInsets.zero,
+                value: _s['replay_enabled'] != false,
+                onChanged: _replay,
+                title: Text(s.t('sp_replay')),
+              ),
+          ];
+          final side = <Widget>[
+            StudioButtonsSection(streamId: widget.streamId),
+            StudioParticipantsSection(streamId: widget.streamId),
+            if ('${_s['formation_id'] ?? ''}'.isNotEmpty) AttendanceSection(streamId: widget.streamId),
+            const SizedBox(height: 12),
             Text(s.t('std_comments', {'n': '${_comments.length}'}), style: t.titleMedium),
             if (_comments.isEmpty) Text(s.t('liveNoComments')),
             for (final c in _comments)
@@ -468,8 +556,21 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                   ],
                 ),
               ),
-          ],
-        ),
+          ];
+          if (wide) {
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: main)),
+                  const SizedBox(width: 20),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: side)),
+                ]),
+              ],
+            );
+          }
+          return ListView(padding: const EdgeInsets.all(16), children: [...main, const SizedBox(height: 12), ...side]);
+        }),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'team_login.dart';
 import '../ui/resend_code.dart';
 import '../core/auth.dart';
 import '../strings.dart';
+import '../ui/legal.dart';
 import '../ui/common.dart';
 
 class LoginView extends StatefulWidget {
@@ -62,8 +63,10 @@ class _LoginViewState extends State<LoginView> {
     super.dispose();
   }
 
+  /// Création : nom, prénoms et case des règles cochée (jamais d'avance).
   bool get _namesOk =>
-      _lastName.text.trim().isNotEmpty && _firstNames.text.trim().isNotEmpty;
+      _lastName.text.trim().isNotEmpty && _firstNames.text.trim().isNotEmpty && _legalOk;
+  bool _legalOk = false;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +90,13 @@ class _LoginViewState extends State<LoginView> {
         decoration: InputDecoration(labelText: s.t('firstNames')),
         onChanged: (_) => setState(() {}),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      LegalConsentBox(
+        documents: const ['general', 'member'],
+        value: _legalOk,
+        onChanged: (v) => setState(() => _legalOk = v),
+      ),
+      const SizedBox(height: 8),
     ];
 
     final byPhone = Column(

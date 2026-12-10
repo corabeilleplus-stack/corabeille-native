@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'core/live_sync.dart';
+import 'ui/legal.dart';
 import 'core/auth.dart';
 import 'core/cart.dart';
 import 'core/display.dart';
@@ -214,6 +215,14 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     if (!justIn) return;
     unawaited(_syncDisplay());
     await _landOnProfileHome(atStart: false);
+    await _checkLegal();
+  }
+
+  /// Règles à accepter (nouveau compte, nouveau rôle, nouvelle version) : le serveur décide.
+  Future<void> _checkLegal() async {
+    final ctx = _router.routerDelegate.navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted || !widget.auth.signedIn) return;
+    await checkLegal(ctx, widget.api);
   }
 
   /// Réglages d'affichage : le plus récent entre l'appareil et le compte gagne ; ensuite chaque
@@ -268,13 +277,16 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
       if (scope == 'profile' || scope == 'display' || scope == 'reconnected') {
         unawaited(_syncDisplay(pushIfNewer: false));
       }
-      if (scope == 'roles') unawaited(_landOnProfileHome(atStart: false));
+      if (scope == 'roles') {
+        unawaited(_landOnProfileHome(atStart: false).then((_) => _checkLegal()));
+      }
     });
     if (_wasSignedIn) {
       unawaited(_syncDisplay());
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_landOnProfileHome(atStart: true)),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _landOnProfileHome(atStart: true);
+        await _checkLegal();
+      });
     }
     if (widget.shortcuts) {
       _shortcuts = AppShortcuts(_openRoute, fr: deviceIsFrench())..start();

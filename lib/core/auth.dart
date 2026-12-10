@@ -248,6 +248,8 @@ class SupabaseAuthService extends AuthService {
       if (signup) 'signup': true,
       if (signup) 'last_name': lastName?.trim(),
       if (signup) 'first_names': firstNames?.trim(),
+      // Création : l'écran n'envoie qu'une fois la case des règles cochée (preuve gardée).
+      if (signup) 'legal': true,
     });
   }
 
@@ -263,6 +265,7 @@ class SupabaseAuthService extends AuthService {
       'password': password,
       'last_name': lastName.trim(),
       'first_names': firstNames.trim(),
+      'legal': true, // case des règles cochée (le bouton reste grisé sans elle)
     });
     await _useSession(j);
     return j['session'] != null;

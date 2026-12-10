@@ -201,6 +201,14 @@ void main() {
         '+22901000000',
       );
       await tester.pumpAndSettle();
+      // Règles : le bouton attend la case (jamais cochée d'avance).
+      await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
+      await tester.tap(find.byKey(const Key('login-phone-go')));
+      await tester.pumpAndSettle();
+      expect(auth.lastSignupName, isNull);
+      await tester.ensureVisible(find.byKey(const Key('lg-consent')));
+      await tester.tap(find.byKey(const Key('lg-consent')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('login-phone-go')));
       await tester.tap(find.byKey(const Key('login-phone-go')));
       await tester.pumpAndSettle();
