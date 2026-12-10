@@ -253,7 +253,13 @@ class _ProducerSpaceState extends State<ProducerSpace>
     return LayoutBuilder(
       builder: (context, c) {
         final left = <Widget>[SectionTitle(s.t('pr_figures')), kpis, SectionTitle(s.t('qa_title')), actions];
-        final right = <Widget>[SectionTitle(s.t('staffTodayTodo')), todo, const ProducerDocsSection()];
+        final names = {for (final p in products) '${p['product_id']}': '${jsonMap(p['product'])['name'] ?? ''}'};
+        final right = <Widget>[
+          SectionTitle(s.t('staffTodayTodo')),
+          todo,
+          const ProducerDocsSection(),
+          ProducerDirectSection(names: names),
+        ];
         if (c.maxWidth >= 900) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),

@@ -157,6 +157,13 @@ class _AccountState extends State<_Account>
                 title: s.t('md_title'),
                 onTap: () => context.push('/mes-diagnostics'),
               ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-beekeeper'),
+                icon: Icons.emoji_nature_outlined,
+                title: s.t('bk_title'),
+                onTap: () => context.push('/mon-rucher'),
+              ),
             for (final sp in me.spaces.where((x) => x != 'membre'))
               CompactTile(
                 key: Key('me-space-$sp'),

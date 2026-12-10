@@ -28,7 +28,7 @@ const kAllRoutes = [
   '/equipe/reglages', '/equipe/clients', '/equipe/terrain', '/equipe/studio', '/equipe/entrees',
   '/equipe/formations', '/equipe/finances', '/equipe/remboursements', '/equipe/factures', '/equipe/contre-signatures', '/equipe/urgences', '/equipe/boites', '/equipe/producteurs', '/equipe/livraisons', '/equipe/boites/$_id', '/equipe/boites/message/$_id', '/equipe/urgences/$_id', '/equipe/stock', '/equipe/preparation',
   '/notifications', '/compte', '/scanner', '/tv-connecter', '/tv-installer', '/caisse',
-  '/commandes', '/remboursements', '/mes-diagnostics', '/a-propos', '/equipe/studio/$_id', '/direct/$_id',
+  '/commandes', '/remboursements', '/mes-diagnostics', '/mon-rucher', '/a-propos', '/equipe/studio/$_id', '/direct/$_id',
 ];
 
 const kSpaces = {

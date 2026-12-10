@@ -9,6 +9,8 @@ import 'package:corabeille/ui/mission_photos.dart';
 import 'package:corabeille/screens/courier_docs.dart';
 import 'package:corabeille/screens/producer_docs.dart';
 import 'package:corabeille/screens/my_refunds.dart';
+import 'package:corabeille/screens/beekeeper_request.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 import 'package:corabeille/screens/courier_space.dart' show CourierPhotoTile;
 import 'package:corabeille/screens/my_diagnostics.dart';
 import 'package:corabeille/core/media_upload.dart';
@@ -67,6 +69,15 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           return _ok({'path': 'u1/photo-1.jpg', 'token': 'jeton', 'uri': 'diagnostic-photos/u1/photo-1.jpg'});
         case 'courierPhotoSlot':
           return _ok({'path': '$_id/0123456789abcdef.jpg', 'token': 'jeton'});
+        case 'directMine':
+          return _ok({'ready': true, 'products': [{'product_id': 'miel1', 'status': 'approved'}], 'proofs': [], 'analyses': []});
+        case 'directUpload':
+          return _ok({'path': '$_id/abcdef0123456789.jpg', 'token': 'jeton', 'bucket': 'producer-proofs'});
+        case 'myProfileKind':
+          return _ok({'kind': 'membre', 'roles': [], 'beekeeper': null});
+        case 'beekeeperProofUpload':
+          final k = jsonDecode(req.body)['kind'];
+          return _ok({'path': 'u1/$k-1.jpg', 'token': 'jeton', 'uri': 'beekeeper-proofs/u1/$k-1.jpg'});
         case 'myRefunds':
           return _ok({
             'ready': true,
@@ -217,5 +228,62 @@ void main() {
     expect(uploads.single, contains('/upload/sign/courier-photos/$_id/0123456789abcdef.jpg|image/jpeg|400'));
     expect(calls.where((c) => c.$1 == 'courierProfileSubmit').single.$2, {'photo_path': '$_id/0123456789abcdef.jpg'});
     expect(changed, 1);
+  });
+
+  testWidgets('vente directe : photo du produit et étiquette du lot, puis analyse', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(300, 1)), 'p.jpg', 'image/jpeg');
+    final calls = await _show(tester, const Scaffold(body: SingleChildScrollView(child: ProducerDirectSection(names: {'miel1': 'Miel de karité'}))));
+    expect(find.text('Miel de karité'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dp-proof-miel1')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'directUpload').length, 2);
+    expect(calls.where((c) => c.$1 == 'directProofAdd').single.$2, {
+      'product_id': 'miel1',
+      'photos': ['$_id/abcdef0123456789.jpg'],
+      'lot_label': '$_id/abcdef0123456789.jpg',
+    });
+    await tester.tap(find.byKey(const Key('dp-analysis-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('dp-date')), '2026-12-01');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('dp-analysis-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'directAnalysisAdd').single.$2,
+        {'analysed_at': '2026-12-01', 'result': 'conforme', 'file': '$_id/abcdef0123456789.jpg'});
+  });
+
+  testWidgets('j\'ai un rucher : position, photo, document, demande envoyée', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(200, 2)), 'r.jpg', 'image/jpeg');
+    debugApiaryPosition = () async => Position(
+          latitude: 9.7,
+          longitude: 2.6,
+          timestamp: DateTime(2026, 12, 10),
+          accuracy: 8,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        );
+    addTearDown(() => debugApiaryPosition = null);
+    final calls = await _show(tester, const BeekeeperRequestScreen());
+    await tester.enterText(find.byKey(const Key('bk-hives')), '12');
+    await tester.tap(find.byKey(const Key('bk-locate')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bk-photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bk-doc')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bk-submit')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'beekeeperSubmit').single.$2, {
+      'hive_count': 12,
+      'lat': 9.7,
+      'lng': 2.6,
+      'accuracy': 8.0,
+      'photos': ['beekeeper-proofs/u1/photo-1.jpg'],
+      'documents': ['beekeeper-proofs/u1/document-1.jpg'],
+    });
   });
 }
