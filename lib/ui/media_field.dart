@@ -108,34 +108,67 @@ class _MediaUrlFieldState extends State<MediaUrlField> {
   }
 }
 
-/// Photos d'un produit (boutique) : ajouter (appareil photo ou fichier), retirer, mettre en
-/// premier ; enregistrées par productPhotosSave (le reste de la fiche ne change pas).
-class ProductPhotosEditor extends StatefulWidget {
+/// Photos d'un produit (boutique) : enregistrées par productPhotosSave (le reste de la fiche ne
+/// change pas).
+class ProductPhotosEditor extends StatelessWidget {
   const ProductPhotosEditor({super.key, required this.productId, required this.images, this.onSaved});
   final String productId;
   final List<String> images;
   final VoidCallback? onSaved;
   @override
-  State<ProductPhotosEditor> createState() => _ProductPhotosEditorState();
+  Widget build(BuildContext context) => MediaListEditor(
+        purpose: 'product',
+        title: S.of(context).t('pp_photos'),
+        items: images,
+        onSaved: onSaved,
+        save: (next) => AppScope.of(context).api.fn('productPhotosSave', {'id': productId, 'images': next}),
+      );
 }
 
-class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
-  late List<String> _images = [...widget.images];
+/// Liste de médias publics (photos ou vidéos) : ajouter (appareil photo ou fichier), retirer,
+/// mettre en premier ; [save] enregistre la nouvelle liste.
+class MediaListEditor extends StatefulWidget {
+  const MediaListEditor({
+    super.key,
+    required this.purpose,
+    required this.title,
+    required this.items,
+    required this.save,
+    this.allowed = kPublicImageTypes,
+    this.maxBytes = 10 * 1024 * 1024,
+    this.max = 20,
+    this.onSaved,
+    this.keyPrefix = 'prod-photo',
+  });
+  final String purpose;
+  final String title;
+  final List<String> items;
+  final Future<Object?> Function(List<String> next) save;
+  final Set<String> allowed;
+  final int maxBytes;
+  final int max;
+  final VoidCallback? onSaved;
+  final String keyPrefix;
+  @override
+  State<MediaListEditor> createState() => _MediaListEditorState();
+}
+
+class _MediaListEditorState extends State<MediaListEditor> {
+  late List<String> _images = [...widget.items];
   bool _busy = false;
 
   @override
-  void didUpdateWidget(covariant ProductPhotosEditor old) {
+  void didUpdateWidget(covariant MediaListEditor old) {
     super.didUpdateWidget(old);
-    if (!_busy && old.images.join('|') != widget.images.join('|')) _images = [...widget.images];
+    if (!_busy && old.items.join('|') != widget.items.join('|')) _images = [...widget.items];
   }
 
   Future<void> _save(List<String> next) async {
-    final api = AppScope.of(context).api;
     final messenger = ScaffoldMessenger.of(context);
     final s = S.of(context);
     setState(() => _busy = true);
     try {
-      await api.fn('productPhotosSave', {'id': widget.productId, 'images': next});
+      await widget.save(next);
       if (mounted) setState(() => _images = next);
       messenger.showSnackBar(SnackBar(content: Text(s.t('fl_saved'))));
       widget.onSaved?.call();
@@ -152,7 +185,7 @@ class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
     setState(() => _busy = true);
     String? url;
     try {
-      url = await uploadPublicMedia(context, api, 'product');
+      url = await uploadPublicMedia(context, api, widget.purpose, allowed: widget.allowed, maxBytes: widget.maxBytes);
     } catch (e) {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
     } finally {
@@ -167,7 +200,7 @@ class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.t('pp_photos'), style: Theme.of(context).textTheme.titleMedium),
+        Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -175,18 +208,20 @@ class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
           children: [
             for (final (i, url) in _images.indexed)
               Stack(
-                key: Key('prod-photo-$i'),
+                key: Key('${widget.keyPrefix}-$i'),
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(url, width: 104, height: 104, fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox(width: 104, height: 104, child: Icon(Icons.broken_image_outlined))),
+                    child: _isVideo(url)
+                        ? Container(width: 104, height: 104, color: Colors.black12, child: const Icon(Icons.videocam_outlined))
+                        : Image.network(url, width: 104, height: 104, fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox(width: 104, height: 104, child: Icon(Icons.broken_image_outlined))),
                   ),
                   Positioned(
                     right: 0,
                     top: 0,
                     child: PopupMenuButton<String>(
-                      key: Key('prod-photo-menu-$i'),
+                      key: Key('${widget.keyPrefix}-menu-$i'),
                       enabled: !_busy,
                       icon: const Icon(Icons.more_vert, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
                       onSelected: (v) {
@@ -206,14 +241,16 @@ class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
                   ),
                 ],
               ),
-            if (_images.length < 20)
+            if (_images.length < widget.max)
               SizedBox(
                 width: 104,
                 height: 104,
                 child: OutlinedButton(
-                  key: const Key('prod-photo-add'),
+                  key: Key('${widget.keyPrefix}-add'),
                   onPressed: _busy ? null : _add,
-                  child: _busy ? const CircularProgressIndicator() : const Icon(Icons.add_a_photo_outlined),
+                  child: _busy
+                      ? const CircularProgressIndicator()
+                      : Icon(widget.allowed.any((t) => t.startsWith('video/')) ? Icons.video_call_outlined : Icons.add_a_photo_outlined),
                 ),
               ),
           ],
@@ -221,4 +258,9 @@ class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
       ],
     );
   }
+}
+
+bool _isVideo(String url) {
+  final p = (Uri.tryParse(url)?.path ?? url).toLowerCase();
+  return p.endsWith('.mp4') || p.endsWith('.webm') || p.endsWith('.mov');
 }

@@ -16,6 +16,7 @@ import '../core/scan_target.dart' show formatSerial;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'staff_prep.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
@@ -310,6 +311,8 @@ class _PreparationScreenState extends State<PreparationScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
               children: [
+                PrepSection(orderId: widget.orderId),
+                const SizedBox(height: 8),
                 Text('${order['customer_name'] ?? ''}', style: t.titleMedium),
                 if ('${order['shipping_address'] ?? ''}'.isNotEmpty) Text('${order['shipping_address']}'),
                 if ('${order['notes'] ?? ''}'.isNotEmpty)

@@ -11,6 +11,7 @@ import 'package:corabeille/screens/producer_docs.dart';
 import 'package:corabeille/screens/my_refunds.dart';
 import 'package:corabeille/ui/media_field.dart';
 import 'package:corabeille/screens/staff_prep.dart';
+import 'package:corabeille/screens/staff_events.dart';
 import 'package:material_ui/material_ui.dart' as m show TextEditingController;
 import 'package:corabeille/screens/beekeeper_request.dart';
 import 'package:geolocator/geolocator.dart' show Position;
@@ -81,6 +82,10 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
         case 'beekeeperProofUpload':
           final k = jsonDecode(req.body)['kind'];
           return _ok({'path': 'u1/$k-1.jpg', 'token': 'jeton', 'uri': 'beekeeper-proofs/u1/$k-1.jpg'});
+        case 'evenementsStaffList':
+          return _ok([
+            {'id': 'ev1', 'titre': 'Fête du miel', 'date_debut': '2026-12-20T10:00:00Z', 'lieu': 'Parakou', 'is_published': false, 'photos': [], 'videos': []},
+          ]);
         case 'prepState':
           return _ok({'ready': true, 'items': [], 'issues': [], 'preparation': {'started_at': '2026-12-11T08:00:00Z', 'started_name': 'Awa'}});
         case 'prepPhotoUpload':
@@ -353,5 +358,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(calls.where((c) => c.$1 == 'productPhotosSave').last.$2, {'id': 'miel1', 'images': [added, 'https://exemple.test/a.jpg']});
+  });
+
+  testWidgets('événement : vidéo ajoutée puis publication', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(2000, 7)), 'v.mp4', 'video/mp4');
+    final calls = await _show(tester, const StaffEventsScreen());
+    expect(find.textContaining('Fête du miel'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ev-ev1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ev-video-add')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(calls.where((c) => c.$1 == 'mediaUploadSlot').single.$2, {'purpose': 'event', 'type': 'video/mp4', 'size': 2000});
+    final save = calls.where((c) => c.$1 == 'evenementSave').single.$2;
+    expect(save['id'], 'ev1');
+    expect((save['values'] as Map)['videos'], ['https://exemple.test/storage/v1/object/sign/media/u1/event/$_id.jpg?token=x']);
+    await tester.tap(find.byKey(const Key('ev-published')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(calls.where((c) => c.$1 == 'evenementSave').last.$2, {'id': 'ev1', 'values': {'is_published': true}});
   });
 }

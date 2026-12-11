@@ -25,6 +25,7 @@ import 'staff_crm.dart' show kCrmRoles;
 import 'staff_settings.dart' show kSettingsRoles;
 import 'staff_diagnostics.dart' show kDiagnosticRoles;
 import 'staff_articles.dart' show kArticleRoles;
+import 'staff_events.dart' show kEventRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -264,6 +265,7 @@ final _kGroups = [
     _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
     _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
+    _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),
     _Module('diagnostics', kDiagnosticRoles, Icons.biotech_outlined, 'dg_title', '/equipe/diagnostics', ['diagnostics_new']),
   ]),
   ('grp_admin', [
