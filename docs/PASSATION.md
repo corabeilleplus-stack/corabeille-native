@@ -990,3 +990,19 @@ membre, preuves des services vendus, photos du contrôle qualité à la récepti
 contact public avec pièces jointes, rapport PDF des urgences. Essais `media_upload_test`,
 `chat_thread_test`, `producer_test`, `bee_test`, `bee_staff_test`, `fleet_staff_test`,
 `producers_staff_test`, `inbox_staff_test`.
+
+## Lot 64 — session B (11/12/2026, pas encore publié) : médias de l'équipe (B)
+
+- Site (lot-3a) : `src/functions/media.functions.ts` — `mediaUploadSlot` / `mediaUploadUrl`
+  (seau public « media », dossier `<compte>/<usage>/`, lien signé 10 ans comme le site ; rôles
+  par usage : produit = admin, boutique ; blog, site, partenaire = admin, marketing ; événement =
+  rôles de l'entité Evenement ; formation = `fm_is_staff` ; profil = tout compte), 
+  `productPhotosSave` (photos d'un produit seules, liens https), `evenementsStaffList` ;
+  `staffStockOverview` renvoie toutes les photos. Aucune migration.
+- Application : `lib/ui/media_field.dart` (`MediaUrlField`, `MediaListEditor`,
+  `ProductPhotosEditor`) ; couverture des articles et image des formations par photo ; photos des
+  produits (fiche stock : ajouter, retirer, mettre en premier) ; événements (`/equipe/evenements` :
+  photos, vidéos de 25 Mo, publication) ; préparation (`PrepSection` : commencer, problème avec
+  photo, colis fermé avec photo) sur la fiche commande et l'écran Préparation.
+- Reste du B : photos du contrôle qualité à la réception (écran de réception à créer). Ensuite A
+  (publicité et communication).
