@@ -87,9 +87,10 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           final k = jsonDecode(req.body)['kind'];
           return _ok({'path': '$k/o1/0123456789abcdef0123456789abcdef.jpg', 'token': 'jeton', 'bucket': 'prep-photos'});
         case 'mediaUploadSlot':
-          return _ok({'path': 'u1/blog/$_id.jpg', 'token': 'jeton', 'bucket': 'media'});
+          final pur = jsonDecode(req.body)['purpose'];
+          return _ok({'path': 'u1/$pur/$_id.jpg', 'token': 'jeton', 'bucket': 'media'});
         case 'mediaUploadUrl':
-          return _ok({'file_url': 'https://exemple.test/storage/v1/object/sign/media/u1/blog/$_id.jpg?token=x'});
+          return _ok({'file_url': 'https://exemple.test/storage/v1/object/sign/media/${jsonDecode(req.body)['path']}?token=x'});
         case 'myRefunds':
           return _ok({
             'ready': true,
@@ -334,5 +335,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'prepFinish').single.$2,
         {'order_id': 'o1', 'parcels': 2, 'photo': 'parcels/o1/0123456789abcdef0123456789abcdef.jpg'});
+  });
+
+  testWidgets('photos d\'un produit : ajout puis mise en premier', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(300, 6)), 'miel.jpg', 'image/jpeg');
+    final calls = await _show(tester, const Scaffold(body: ProductPhotosEditor(productId: 'miel1', images: ['https://exemple.test/a.jpg'])));
+    await tester.tap(find.byKey(const Key('prod-photo-add')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    final added = 'https://exemple.test/storage/v1/object/sign/media/u1/product/$_id.jpg?token=x';
+    expect(calls.where((c) => c.$1 == 'productPhotosSave').single.$2, {'id': 'miel1', 'images': ['https://exemple.test/a.jpg', added]});
+    await tester.tap(find.byKey(const Key('prod-photo-menu-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Mettre en premier'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(calls.where((c) => c.$1 == 'productPhotosSave').last.$2, {'id': 'miel1', 'images': [added, 'https://exemple.test/a.jpg']});
   });
 }

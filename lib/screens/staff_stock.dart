@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/media_field.dart';
 import '../core/json.dart';
 import '../core/identity.dart';
 import '../ui/dashboard.dart';
@@ -279,6 +280,12 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(s.t('stk_trackedNote'), style: t.bodySmall),
           ),
+        const SizedBox(height: 20),
+        ProductPhotosEditor(
+          productId: widget.productId,
+          images: [for (final x in (p['images'] as List?) ?? const []) '$x'],
+          onSaved: _load,
+        ),
         const SizedBox(height: 20),
         Row(
           children: [

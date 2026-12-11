@@ -107,3 +107,118 @@ class _MediaUrlFieldState extends State<MediaUrlField> {
     );
   }
 }
+
+/// Photos d'un produit (boutique) : ajouter (appareil photo ou fichier), retirer, mettre en
+/// premier ; enregistrées par productPhotosSave (le reste de la fiche ne change pas).
+class ProductPhotosEditor extends StatefulWidget {
+  const ProductPhotosEditor({super.key, required this.productId, required this.images, this.onSaved});
+  final String productId;
+  final List<String> images;
+  final VoidCallback? onSaved;
+  @override
+  State<ProductPhotosEditor> createState() => _ProductPhotosEditorState();
+}
+
+class _ProductPhotosEditorState extends State<ProductPhotosEditor> {
+  late List<String> _images = [...widget.images];
+  bool _busy = false;
+
+  @override
+  void didUpdateWidget(covariant ProductPhotosEditor old) {
+    super.didUpdateWidget(old);
+    if (!_busy && old.images.join('|') != widget.images.join('|')) _images = [...widget.images];
+  }
+
+  Future<void> _save(List<String> next) async {
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    final s = S.of(context);
+    setState(() => _busy = true);
+    try {
+      await api.fn('productPhotosSave', {'id': widget.productId, 'images': next});
+      if (mounted) setState(() => _images = next);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('fl_saved'))));
+      widget.onSaved?.call();
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    String? url;
+    try {
+      url = await uploadPublicMedia(context, api, 'product');
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (url != null && mounted) await _save([..._images, url]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.t('pp_photos'), style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, url) in _images.indexed)
+              Stack(
+                key: Key('prod-photo-$i'),
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(url, width: 104, height: 104, fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox(width: 104, height: 104, child: Icon(Icons.broken_image_outlined))),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: PopupMenuButton<String>(
+                      key: Key('prod-photo-menu-$i'),
+                      enabled: !_busy,
+                      icon: const Icon(Icons.more_vert, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
+                      onSelected: (v) {
+                        final next = [..._images];
+                        if (v == 'first') {
+                          next.insert(0, next.removeAt(i));
+                        } else {
+                          next.removeAt(i);
+                        }
+                        _save(next);
+                      },
+                      itemBuilder: (_) => [
+                        if (i > 0) PopupMenuItem(value: 'first', child: Text(s.t('pp_first'))),
+                        PopupMenuItem(value: 'remove', child: Text(s.t('pp_remove'))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            if (_images.length < 20)
+              SizedBox(
+                width: 104,
+                height: 104,
+                child: OutlinedButton(
+                  key: const Key('prod-photo-add'),
+                  onPressed: _busy ? null : _add,
+                  child: _busy ? const CircularProgressIndicator() : const Icon(Icons.add_a_photo_outlined),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
