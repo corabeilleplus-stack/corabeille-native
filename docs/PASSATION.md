@@ -956,7 +956,7 @@ mêmes règles que le site ; le serveur refait chaque contrôle.
 - Essais `bee_staff_test`, `inbox_staff_test`, `producers_staff_test`, `fleet_staff_test` ;
   routes ajoutées au contrôle des écrans.
 
-## Lot 63 — session B (10/12/2026, pas encore publié) : envois de fichiers dans l'application (C et D)
+## Lot 63 — 0.66.0, session B (11/12/2026) : envois de fichiers dans l'application (C et D)
 
 Demande du propriétaire (10/12/2026) : tout ce qui demande d'ajouter une photo, une vidéo ou un
 fichier sur le site existe aussi dans l'application, dans l'ordre C (preuves et documents), D
