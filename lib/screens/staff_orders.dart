@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import 'chat_thread.dart';
+import 'staff_prep.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
@@ -385,6 +386,8 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
                   ),
               ],
             ),
+            const SizedBox(height: 8),
+            PrepSection(orderId: '${o['id']}'),
             const SizedBox(height: 16),
             Text(s.t('customer'), style: t.titleMedium),
             Text('${o['customer_name'] ?? ''}', key: const Key('order-customer')),

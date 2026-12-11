@@ -9,6 +9,9 @@ import 'package:corabeille/ui/mission_photos.dart';
 import 'package:corabeille/screens/courier_docs.dart';
 import 'package:corabeille/screens/producer_docs.dart';
 import 'package:corabeille/screens/my_refunds.dart';
+import 'package:corabeille/ui/media_field.dart';
+import 'package:corabeille/screens/staff_prep.dart';
+import 'package:material_ui/material_ui.dart' as m show TextEditingController;
 import 'package:corabeille/screens/beekeeper_request.dart';
 import 'package:geolocator/geolocator.dart' show Position;
 import 'package:corabeille/screens/courier_space.dart' show CourierPhotoTile;
@@ -78,6 +81,15 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
         case 'beekeeperProofUpload':
           final k = jsonDecode(req.body)['kind'];
           return _ok({'path': 'u1/$k-1.jpg', 'token': 'jeton', 'uri': 'beekeeper-proofs/u1/$k-1.jpg'});
+        case 'prepState':
+          return _ok({'ready': true, 'items': [], 'issues': [], 'preparation': {'started_at': '2026-12-11T08:00:00Z', 'started_name': 'Awa'}});
+        case 'prepPhotoUpload':
+          final k = jsonDecode(req.body)['kind'];
+          return _ok({'path': '$k/o1/0123456789abcdef0123456789abcdef.jpg', 'token': 'jeton', 'bucket': 'prep-photos'});
+        case 'mediaUploadSlot':
+          return _ok({'path': 'u1/blog/$_id.jpg', 'token': 'jeton', 'bucket': 'media'});
+        case 'mediaUploadUrl':
+          return _ok({'file_url': 'https://exemple.test/storage/v1/object/sign/media/u1/blog/$_id.jpg?token=x'});
         case 'myRefunds':
           return _ok({
             'ready': true,
@@ -285,5 +297,42 @@ void main() {
       'photos': ['beekeeper-proofs/u1/photo-1.jpg'],
       'documents': ['beekeeper-proofs/u1/document-1.jpg'],
     });
+  });
+
+  testWidgets('couverture d\'article : photo envoyée dans « media », lien rempli', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(700, 4)), 'couv.webp', 'image/webp');
+    uploads.clear();
+    final c = m.TextEditingController();
+    addTearDown(c.dispose);
+    final calls = await _show(tester, Scaffold(body: MediaUrlField(controller: c, purpose: 'blog', label: 'Couverture')));
+    await tester.tap(find.byKey(const Key('media-pick-blog')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(calls.where((x) => x.$1 == 'mediaUploadSlot').single.$2, {'purpose': 'blog', 'type': 'image/webp', 'size': 700});
+    expect(uploads.single, contains('/upload/sign/media/u1/blog/$_id.jpg|image/webp|700'));
+    expect(calls.where((x) => x.$1 == 'mediaUploadUrl').single.$2, {'path': 'u1/blog/$_id.jpg'});
+    expect(c.text, startsWith('https://exemple.test/storage/v1/object/sign/media/u1/blog/'));
+  });
+
+  testWidgets('préparation : problème avec photo, puis colis fermé photographié', (tester) async {
+    debugPickMedia = (_) async => PickedMedia(Uint8List.fromList(List.filled(900, 5)), 'c.jpg', 'image/jpeg');
+    final calls = await _show(tester, const Scaffold(body: SingleChildScrollView(child: PrepSection(orderId: 'o1'))));
+    expect(find.text('En cours (Awa)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pp-issue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pp-r-abime')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pp-issue-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'prepReportIssue').single.$2,
+        {'order_id': 'o1', 'reason': 'abime', 'photo': 'issues/o1/0123456789abcdef0123456789abcdef.jpg'});
+    await tester.tap(find.byKey(const Key('pp-finish')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pp-parcels')), '2');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pp-finish-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'prepFinish').single.$2,
+        {'order_id': 'o1', 'parcels': 2, 'photo': 'parcels/o1/0123456789abcdef0123456789abcdef.jpg'});
   });
 }

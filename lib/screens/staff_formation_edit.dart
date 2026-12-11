@@ -11,6 +11,7 @@ import '../core/haptics.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/media_field.dart';
 import '../ui/dashboard.dart';
 
 const kFormationModes = ['online_self', 'online_live', 'classroom', 'field', 'private'];
@@ -223,12 +224,7 @@ class _FormationEditorState extends State<FormationEditor> {
                 SectionTitle(s.t('fe_trainer')),
                 TextField(controller: _instructor, maxLength: 200, decoration: InputDecoration(labelText: s.t('fe_trainerName'))),
                 TextField(controller: _bio, maxLines: 3, maxLength: 5000, decoration: InputDecoration(labelText: s.t('fe_trainerBio'))),
-                TextField(
-                  controller: _image,
-                  keyboardType: TextInputType.url,
-                  maxLength: 2000,
-                  decoration: InputDecoration(labelText: s.t('fe_image')),
-                ),
+                MediaUrlField(controller: _image, purpose: 'formation', label: s.t('fe_image')),
                 SectionTitle(s.t('fe_visibility')),
                 SwitchListTile(
                   key: const Key('fe-published'),

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/haptics.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/media_field.dart';
 import '../ui/dashboard.dart';
 import '../core/json.dart';
 
@@ -297,12 +298,7 @@ class _ArticleEditorState extends State<ArticleEditor> {
             TextField(controller: _author, maxLength: 200, decoration: InputDecoration(labelText: s.t('ar_fAuthor'))),
             TextField(controller: _tags, decoration: InputDecoration(labelText: s.t('ar_fTags'))),
             const SizedBox(height: 12),
-            TextField(
-              controller: _cover,
-              keyboardType: TextInputType.url,
-              maxLength: 4000,
-              decoration: InputDecoration(labelText: s.t('ar_fCover')),
-            ),
+            MediaUrlField(controller: _cover, purpose: 'blog', label: s.t('ar_fCover'), maxLength: 4000),
             SwitchListTile(
               key: const Key('ar-published'),
               contentPadding: EdgeInsets.zero,
