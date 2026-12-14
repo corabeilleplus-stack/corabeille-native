@@ -170,6 +170,32 @@ class _NewStreamSheetState extends State<_NewStreamSheet> {
   String _comments = 'everyone';
   DateTime? _when;
   String? _error;
+  // Direct, formation (session, accès des inscrits) ou événement : comme le site.
+  String _kind = 'direct';
+  Map<String, dynamic>? _targets;
+  String? _formation;
+  String? _session;
+  String? _event;
+  List<Map<String, dynamic>> _sessions = const [];
+
+  Future<void> _loadTargets() async {
+    if (_targets != null) return;
+    try {
+      final t = jsonMap(await AppScope.of(context).api.fn('studioButtonTargets'));
+      if (mounted) setState(() => _targets = t);
+    } catch (_) {
+      if (mounted) setState(() => _targets = {});
+    }
+  }
+
+  Future<void> _loadSessions(String formation) async {
+    try {
+      final r = await AppScope.of(context).api.fn('trainingSessions', {'formation_id': formation});
+      if (mounted) setState(() => _sessions = jsonList(r));
+    } catch (_) {
+      if (mounted) setState(() => _sessions = const []);
+    }
+  }
 
   @override
   void dispose() {
@@ -216,11 +242,84 @@ class _NewStreamSheetState extends State<_NewStreamSheet> {
               decoration: InputDecoration(labelText: s.t('std_desc')),
             ),
             const SizedBox(height: 8),
+            SegmentedButton<String>(
+              key: const Key('std-kind'),
+              segments: [
+                ButtonSegment(value: 'direct', label: Text(s.t('sp2_kind_direct'))),
+                ButtonSegment(value: 'formation', label: Text(s.t('sp2_kind_formation'))),
+                ButtonSegment(value: 'event', label: Text(s.t('sp2_kind_event'))),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (v) {
+                setState(() {
+                  _kind = v.first;
+                  if (_kind != 'formation' && _visibility == 'registrants') _visibility = 'public';
+                });
+                if (_kind != 'direct') unawaited(_loadTargets());
+              },
+            ),
+            if (_kind != 'direct') ...[
+              const SizedBox(height: 8),
+              if (_targets == null)
+                const LinearProgressIndicator()
+              else if (_kind == 'formation') ...[
+                DropdownButtonFormField<String>(
+                  key: const Key('std-formation'),
+                  isExpanded: true,
+                  initialValue: _formation,
+                  decoration: InputDecoration(labelText: s.t('sp2_formation')),
+                  items: [
+                    for (final f in jsonList(_targets!['formations']))
+                      DropdownMenuItem(value: '${f['id']}', child: Text('${f['label']}', overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) {
+                    setState(() {
+                      _formation = v;
+                      _session = null;
+                      _sessions = const [];
+                    });
+                    if (v != null) unawaited(_loadSessions(v));
+                  },
+                ),
+                if (_sessions.isNotEmpty)
+                  DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: _session,
+                    decoration: InputDecoration(labelText: s.t('sp2_session')),
+                    items: [
+                      DropdownMenuItem<String?>(value: null, child: Text(s.t('sp2_allSessions'))),
+                      for (final x in _sessions)
+                        DropdownMenuItem<String?>(
+                          value: '${x['id']}',
+                          child: Text(
+                            '${x['title'] ?? ''} ${dateTime(context, DateTime.tryParse('${x['starts_at'] ?? ''}'), time: false)}'.trim(),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _session = v),
+                  ),
+              ] else
+                DropdownButtonFormField<String>(
+                  key: const Key('std-event'),
+                  isExpanded: true,
+                  initialValue: _event,
+                  decoration: InputDecoration(labelText: s.t('sp2_event')),
+                  items: [
+                    for (final e in jsonList(_targets!['evenements']))
+                      DropdownMenuItem(value: '${e['id']}', child: Text('${e['label']}', overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => _event = v),
+                ),
+            ],
+            const SizedBox(height: 8),
             Text(s.t('std_who')),
             SegmentedButton<String>(
               segments: [
                 ButtonSegment(value: 'public', label: Text(s.t('std_vis_public'))),
                 ButtonSegment(value: 'members', label: Text(s.t('std_vis_members'))),
+                if (_kind == 'formation' && _formation != null)
+                  ButtonSegment(value: 'registrants', label: Text(s.t('std_vis_registrants'))),
               ],
               selected: {_visibility},
               onSelectionChanged: (v) => setState(() => _visibility = v.first),
@@ -250,10 +349,17 @@ class _NewStreamSheetState extends State<_NewStreamSheet> {
                   setState(() => _error = s.t('std_titleRule'));
                   return;
                 }
+                if ((_kind == 'formation' && _formation == null) || (_kind == 'event' && _event == null)) {
+                  setState(() => _error = s.t('sp2_pickLinked'));
+                  return;
+                }
                 Navigator.pop(context, {
                   'title': _title.text.trim(),
                   if (_desc.text.trim().isNotEmpty) 'description': _desc.text.trim(),
-                  'kind': 'direct',
+                  'kind': _kind,
+                  if (_kind == 'formation') 'formation_id': _formation,
+                  if (_kind == 'formation' && _session != null) 'session_id': _session,
+                  if (_kind == 'event') 'evenement_id': _event,
                   'visibility': _visibility,
                   'comments_mode': _comments,
                   'status': _when == null ? 'draft' : 'scheduled',
@@ -522,6 +628,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
               ),
           ];
           final side = <Widget>[
+            if (ended && _s['replay_enabled'] != false) ReplaySection(streamId: widget.streamId),
             StudioButtonsSection(streamId: widget.streamId),
             StudioParticipantsSection(streamId: widget.streamId),
             if ('${_s['formation_id'] ?? ''}'.isNotEmpty) AttendanceSection(streamId: widget.streamId),
@@ -595,6 +702,7 @@ const kOutputNetworks = ['youtube', 'facebook', 'instagram', 'tiktok', 'x', 'lin
 class _BroadcastSectionState extends State<BroadcastSection> {
   List<Map<String, dynamic>> _outputs = const [];
   String _obs = '';
+  Map<String, dynamic> _board = const {};
   bool _started = false;
 
   @override
@@ -612,6 +720,7 @@ class _BroadcastSectionState extends State<BroadcastSection> {
       final st = jsonList(b['streams']).where((x) => x['id'] == widget.streamId).firstOrNull;
       if (mounted) {
         setState(() {
+          _board = b;
           _outputs = jsonList(st?['outputs']);
           _obs = '${b['obs_profile'] ?? ''}';
         });
@@ -651,13 +760,65 @@ class _BroadcastSectionState extends State<BroadcastSection> {
     await _run('studioOutputAdd', {'stream_id': widget.streamId, ...v}, S.of(context).t('std_outAdded'));
   }
 
+  /// Clé d'un relais enregistré à renouveler : collée ici, envoyée au serveur, jamais réaffichée.
+  Future<void> _renewKey(Map<String, dynamic> d) async {
+    final s = S.of(context);
+    final c = TextEditingController();
+    final key = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('sp2_renewKey', {'name': '${d['label'] ?? ''}'})),
+        content: TextField(
+          key: const Key('std-dest-key'),
+          controller: c,
+          obscureText: true,
+          decoration: InputDecoration(labelText: s.t('sp2_pasteKey')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('cancel'))),
+          FilledButton(
+            key: const Key('std-dest-key-ok'),
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: Text(s.t('save')),
+          ),
+        ],
+      ),
+    );
+    c.dispose();
+    if (key == null || key.length < 4 || !mounted) return;
+    await _run('destinationKey', {'id': d['id'], 'key': key, 'attach_stream_id': widget.streamId}, s.t('std_outAdded'));
+  }
+
+  Future<void> _announce() async {
+    final s = S.of(context);
+    final ids = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => AnnounceSheet(channels: jsonList(_board['channels'])),
+    );
+    if (ids == null || ids.isEmpty || !mounted) return;
+    await _run('studioAnnounce', {'id': widget.streamId, 'what': 'live', 'channel_ids': ids}, s.t('sp2_announced'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
+    final attached = {for (final o in _outputs) '${o['destination_id'] ?? ''}'};
+    final dests = jsonList(_board['destinations']).where((d) => !attached.contains('${d['id']}')).toList();
+    final pages = jsonList(_board['facebook_pages']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_board['can_announce'] == true && jsonList(_board['channels']).isNotEmpty) ...[
+          FilledButton.tonalIcon(
+            key: const Key('std-announce'),
+            onPressed: _announce,
+            icon: const Icon(Icons.campaign_outlined),
+            label: Text(s.t('sp2_announce')),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (widget.caps.liveEncoder) ...[
           OutlinedButton.icon(
             key: const Key('std-keys'),
@@ -680,6 +841,34 @@ class _BroadcastSectionState extends State<BroadcastSection> {
             ),
           ],
         ),
+        if (dests.isNotEmpty || pages.isNotEmpty) ...[
+          Text(s.t('sp2_quickRelays'), style: t.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final d in dests)
+              ActionChip(
+                key: Key('std-dest-${d['id']}'),
+                avatar: Icon(
+                  d['key_status'] == 'ok' || d['key_status'] == 'auto' ? Icons.add_link : Icons.key_off_outlined,
+                  size: 18,
+                ),
+                label: Text('${d['label'] ?? d['network']}'),
+                onPressed: () => d['key_status'] == 'ok' || d['key_status'] == 'auto'
+                    ? _run('studioAttachDestination', {'stream_id': widget.streamId, 'destination_id': d['id']},
+                        s.t('std_outAdded'))
+                    : _renewKey(d),
+              ),
+            for (final p in pages)
+              ActionChip(
+                key: Key('std-fb-${p['id']}'),
+                avatar: const Icon(Icons.facebook, size: 18),
+                label: Text('${p['account_name'] ?? 'Facebook'}'),
+                onPressed: () => _run('studioOutputFacebook', {'stream_id': widget.streamId, 'channel_id': p['id']},
+                    s.t('std_outAdded')),
+              ),
+          ]),
+          const SizedBox(height: 8),
+        ],
         if (_outputs.isEmpty)
           Text(s.t('std_noOutputs'), style: t.bodySmall)
         else

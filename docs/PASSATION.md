@@ -1006,3 +1006,16 @@ contact public avec pièces jointes, rapport PDF des urgences. Essais `media_upl
   photo, colis fermé avec photo) sur la fiche commande et l'écran Préparation.
 - Reste du B : photos du contrôle qualité à la réception (écran de réception à créer). Ensuite A
   (publicité et communication).
+
+## Lot 65 — 0.67.0, session A (14/12/2026) : Studio terminé ; Diffusion prise par la session A
+
+- Studio (97 % des fonctions du site, le reste est commun) : annonce d'un direct ou d'une
+  rediffusion sur les comptes de réseaux connectés (`studioAnnounce`), relais enregistrés en un
+  geste (`studioAttachDestination`), clé d'un relais à renouveler collée dans l'application
+  (`destinationKey`, jamais réaffichée), page Facebook en relais (`studioOutputFacebook`),
+  rediffusion envoyée sur Facebook (`studioReplayFacebook`), création d'un direct de formation
+  (formation + session via `trainingSessions`, accès des inscrits) ou d'événement. Fusionné sur
+  la 0.66.0 de la session B (caméra native, profil OBS gardés).
+- Coordination : la session A prend ensuite la **Diffusion** (/admin/diffusion : réseaux sociaux,
+  publications, publicités, captures) puis le reste de la **Communication** (campagnes, annonces
+  du fil, contenus du site). Relevé à jour : `docs/PARITE-NATIF.md`.

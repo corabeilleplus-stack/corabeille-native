@@ -1731,3 +1731,117 @@ class _AttendanceSectionState extends State<AttendanceSection> {
     );
   }
 }
+
+/// Choix des comptes de réseaux sociaux où annoncer (direct ou rediffusion).
+class AnnounceSheet extends StatefulWidget {
+  const AnnounceSheet({super.key, required this.channels});
+  final List<Map<String, dynamic>> channels;
+  @override
+  State<AnnounceSheet> createState() => _AnnounceSheetState();
+}
+
+class _AnnounceSheetState extends State<AnnounceSheet> {
+  final _picked = <String>{};
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.t('sp2_announce'), style: Theme.of(context).textTheme.titleMedium),
+          Text(s.t('sp2_announceHint')),
+          for (final c in widget.channels)
+            CheckboxListTile(
+              key: Key('sp-ch-${c['id']}'),
+              contentPadding: EdgeInsets.zero,
+              value: _picked.contains('${c['id']}'),
+              onChanged: (v) => setState(() => v == true ? _picked.add('${c['id']}') : _picked.remove('${c['id']}')),
+              title: Text('${c['account_name'] ?? ''}'),
+              subtitle: Text('${c['network'] ?? ''}'),
+            ),
+          FilledButton(
+            key: const Key('sp-announce-go'),
+            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked.toList()),
+            child: Text(s.t('sp2_publishNow')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Après le direct : annoncer la rediffusion, l'envoyer sur une page Facebook.
+class ReplaySection extends StatefulWidget {
+  const ReplaySection({super.key, required this.streamId});
+  final String streamId;
+  @override
+  State<ReplaySection> createState() => _ReplaySectionState();
+}
+
+class _ReplaySectionState extends State<ReplaySection> {
+  Map<String, dynamic>? _board;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      unawaited(() async {
+        try {
+          final b = jsonMap(await AppScope.of(context).api.fn('studioBoard'));
+          if (mounted) setState(() => _board = b);
+        } catch (_) {}
+      }());
+    }
+  }
+
+  Future<void> _run(String fn, Map<String, dynamic> args, String done) async {
+    try {
+      await AppScope.of(context).api.fn(fn, args);
+      if (mounted) _snack(context, S.of(context).t(done));
+    } catch (e) {
+      if (mounted) _snack(context, errorText(context, e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final b = _board;
+    if (b == null) return const SizedBox.shrink();
+    final channels = jsonList(b['channels']);
+    final pages = jsonList(b['facebook_pages']);
+    if ((b['can_announce'] != true || channels.isEmpty) && pages.isEmpty) return const SizedBox.shrink();
+    return ListGroup(
+      title: s.t('sp2_replayTitle'),
+      children: [
+        if (b['can_announce'] == true && channels.isNotEmpty)
+          CompactTile(
+            key: const Key('sp-replay-announce'),
+            icon: Icons.campaign_outlined,
+            title: s.t('sp2_announceReplay'),
+            onTap: () async {
+              final ids = await showModalBottomSheet<List<String>>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AnnounceSheet(channels: channels),
+              );
+              if (ids == null || ids.isEmpty || !context.mounted) return;
+              await _run('studioAnnounce', {'id': widget.streamId, 'what': 'replay', 'channel_ids': ids}, 'sp2_announced');
+            },
+          ),
+        for (final p in pages)
+          CompactTile(
+            key: Key('sp-replay-fb-${p['id']}'),
+            icon: Icons.facebook,
+            title: s.t('sp2_replayFacebook', {'page': '${p['account_name'] ?? 'Facebook'}'}),
+            onTap: () => _run('studioReplayFacebook', {'id': widget.streamId, 'channel_id': p['id']}, 'sp2_sentFacebook'),
+          ),
+      ],
+    );
+  }
+}
