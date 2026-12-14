@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'settings_producers_more.dart';
 import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
@@ -383,6 +384,10 @@ class _ProducerSettingsState extends _SettingsState<ProducerSettings> {
           numField('producer_min_reviews', s.t('set_p_minReviews'), true),
         ],
         saveButton(true, _save),
+        const ReservedProductsSettings(),
+        const ZoneAdminSettings(),
+        const ComplianceSettingsSection(),
+        const ReferralTierSettings(),
       ],
     );
   }

@@ -1126,3 +1126,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/staff_producer_messages.dart` : onglet Messages (`producerInbox` : fils et non-lus, relu toutes les minutes ; fil d'un producteur avec `ProducerMessages(producerId:)`, même widget que l'espace producteur, `producer_id` passé à `producerThread`, `producerMessagePost`, `producerChatUpload`) et annonce à tous (`producerAnnounce`, si `can_announce`).
 - `lib/screens/staff_producer_direct.dart` : onglet Vente directe (`directBoard`) : preuves et analyses à valider ou refuser avec motif, échantillon CORABEILLE (`directAnalysisAdd` avec `producer_id`), notes des clients, visites surprises (`directSpotPlan`, `directSpotRecord`).
 - Tests ajoutés à `test/producer_stock_test.dart`.
+
+## Lot 76 — 0.78.0, session A (14/12/2026) : zones et réglages des producteurs (lot 3, cinquième partie)
+
+- `lib/screens/settings_producers_more.dart`, ajouté sous Réglages › Producteurs : produits réservés (`producerReservedGet/Save`), zones (`producerZoneBoard`, `producerZoneSettingsSave` rayon par défaut et paliers, `producerTypeSave` types/rayon/activation, `producerQuotaSave` plafonds commune/département/pays), pièces obligatoires (`producerComplianceGet/Save`), paliers de parrainage (`producerReferralSettingsGet/Save`).
+- Dossier d'un producteur : conflits de zone et exception motivée (`producerZoneConflicts`, `producerZoneException`).
+- Tests : `test/producer_settings_more_test.dart`.

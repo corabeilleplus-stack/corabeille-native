@@ -17,6 +17,7 @@ import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_field.dart' show openMap;
+import 'settings_producers_more.dart' show DossierZoneConflicts;
 import 'staff_producer_stock.dart' show QualityHistorySection;
 import 'staff_producers.dart' show ProducerDocsStaffSheet;
 
@@ -179,6 +180,7 @@ class _ProducerDossierScreenState extends State<ProducerDossierScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
       children: [
+        DossierZoneConflicts(producerId: id),
         Align(
           alignment: Alignment.centerLeft,
           child: Chip(
