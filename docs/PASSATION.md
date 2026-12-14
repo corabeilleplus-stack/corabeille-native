@@ -1107,3 +1107,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Application : `lib/screens/live_stage_screen.dart` (`/plateau/<direct>`), entrées : studio (« Ouvrir le plateau »), page du direct pour un co-animateur ou invité accepté, passages acceptés de l'espace producteur. Téléphone et tablette seulement (module Daily), sans renvoi vers le site.
 - Coût Daily : envoi RTMP à la minute + minutes des participants (au-delà des 10 000 gratuites par mois).
 - À essayer sur de vrais téléphones avec un direct de test avant le premier direct public.
+
+## Lot 73 — 0.75.0, session A (14/12/2026) : dossier d'un producteur côté équipe (lot 3, deuxième partie)
+
+- `lib/screens/staff_producer_dossier.dart` (ouvert depuis la liste Producteurs) : exploitation, carte, pratiques, photos, pièces (`producerFileUrl`), contrat, chiffres, visite planifiée (`producerPlanVisit`), compte rendu avec la grille « agriculture durable » (`producerRecordVisit`, texte français de référence comme le site), décision, Mobile Money (`producerAdminUpdate`), réputation (`producerReputationStaff`, `producerReviewHide`, `producerAdminRate`).
+- Espace terrain : visites de producteurs à faire (`producerVisitsForTechnician`) avec itinéraire, pièces et compte rendu.
+- Reste du lot 3 (prochaines versions) : dépôts et contrôle qualité, colis, messages et annonces, vérifications de la vente directe, zones et réglages (produits réservés, parrainage, conformité), espace producteur (candidature, gestion, réputation, liste d'attente), avis des clients.
+- Tests : `test/producer_dossier_test.dart`.

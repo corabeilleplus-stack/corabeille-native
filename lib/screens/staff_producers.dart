@@ -16,6 +16,7 @@ import '../ui/common.dart';
 import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
+import 'staff_producer_dossier.dart';
 
 const kProducerStaffRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -184,7 +185,17 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${p['display_name'] ?? s.t('pa_unnamed')}', style: Theme.of(context).textTheme.titleSmall),
+                  InkWell(
+                    key: Key('pa-open-${p['user_id']}'),
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProducerDossierScreen(producerId: '${p['user_id']}')));
+                      if (mounted) await _load();
+                    },
+                    child: Row(children: [
+                      Expanded(child: Text('${p['display_name'] ?? s.t('pa_unnamed')}', style: Theme.of(context).textTheme.titleSmall)),
+                      const Icon(Icons.chevron_right),
+                    ]),
+                  ),
                   Text([
                     s.has('pa_st_${p['status']}') ? s.t('pa_st_${p['status']}') : '${p['status']}',
                     if ('${p['city'] ?? ''}'.isNotEmpty) '${p['city']}',

@@ -27,6 +27,7 @@ import '../core/live_sync.dart';
 import 'call_screen.dart' show TeamCallButton;
 import 'notifications_screen.dart' show NotificationBell;
 import 'field_tracking.dart' show FieldTrackingCard;
+import 'staff_producer_dossier.dart' show ProducerVisitsSection;
 import 'guide_screen.dart' show HelpButton;
 
 const kFieldNoticeVersion = '2026-11-08';
@@ -309,6 +310,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
         ),
     ];
     final missionsBlock = <Widget>[
+        const ProducerVisitsSection(),
         SectionTitle(s.t('fieldMissions')),
         if (open.isEmpty) Text(s.t('fs_noMissions'), style: t.bodySmall),
         for (final m in open)
