@@ -1,6 +1,8 @@
 // Fiche détaillée (produit avec ses variantes, formation, évènement, article), dans la langue de
 // la personne. Partage natif du lien public de la fiche.
 import 'package:material_ui/material_ui.dart';
+
+import 'event_tickets.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models.dart';
@@ -200,6 +202,7 @@ class _DetailScreenState extends State<DetailScreen> {
               leading: const Icon(Icons.place_outlined, color: Brand.gold),
               title: Text(item.place!),
             ),
+          EventTicketsSection(eventId: widget.id),
         ];
       case ContentType.articles:
         return [if (item.meta != null) Text(item.meta!)];

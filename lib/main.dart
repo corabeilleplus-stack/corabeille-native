@@ -33,6 +33,7 @@ import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
 import 'screens/my_refunds.dart';
+import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
 import 'screens/staff_diffusion.dart';
 import 'screens/staff_events.dart';
@@ -609,6 +610,25 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/evenements', builder: (_, _) => const StaffEventsScreen()),
     GoRoute(path: '/equipe/diffusion', builder: (_, _) => const DiffusionScreen()),
     GoRoute(path: '/equipe/contenus', builder: (_, _) => const ContentsScreen()),
+    GoRoute(path: '/mes-billets', builder: (_, _) => const MyTicketsScreen()),
+    GoRoute(
+      path: '/billet/:ref',
+      redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(st.pathParameters['ref'] ?? '') ? null : '/mes-billets',
+      builder: (_, st) => TicketScreen(ref: st.pathParameters['ref']!),
+    ),
+    GoRoute(
+      path: '/entree/:event',
+      redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(st.pathParameters['event'] ?? '') &&
+              RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.uri.queryParameters['k'] ?? '')
+          ? null
+          : '/mes-billets',
+      builder: (_, st) => EntrySelfScreen(eventId: st.pathParameters['event']!, k: st.uri.queryParameters['k']!),
+    ),
+    GoRoute(
+      path: '/invitation-evenement/:token',
+      redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.pathParameters['token'] ?? '') ? null : '/fil',
+      builder: (_, st) => EventInviteScreen(token: st.pathParameters['token']!),
+    ),
     GoRoute(
       path: '/equipe/boites/message/:id',
       redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/boites',

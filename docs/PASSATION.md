@@ -1053,3 +1053,21 @@ l'appareil, lien interne + libellé ensemble, épinglée, fin ; retrait du fil) 
 et « À propos » du site (tous les champs, fondateur, valeurs, galerie, documents, publication).
 Mêmes fonctions que /admin/contenus (`feedAnnouncementsAdmin`, `feedAnnounce`,
 `feedAnnounceArchive`, `siteContentAdmin`, `siteContentSave`). Essai `contents_test`.
+
+## Lot 68 — 0.70.0, session A (14/12/2026) : événements complets (lot 1 du plan unifié)
+
+Équipe (`staff_events.dart` + `event_admin.dart`) : nouvel événement et fiche complète (type,
+dates, lieu et position, lien de réunion, accès, places, statut, mis en avant, publié),
+billetterie (catégories, prix, places ≥ déjà prises, numéros de place, paiement en plusieurs
+fois ; billets vendus, annulation avec motif), qui peut venir (public ou membres, invités par
+membre), paiement en plusieurs fois (acompte + échéances = 100 %, `ScheduleSheet` réutilisable
+pour les formations), QR et horaires d'entrée (nouveau QR), contrôle des entrées (appareil qui
+scanne), suppression. Contrôle des entrées : « Faire payer » à la porte quand le billet n'est pas
+réglé (`DoorPaySheet` : entryPayRequest puis entryPayCheck).
+Participant (`event_tickets.dart`) : billets sur la fiche d'un événement (membres seulement ou
+tous, places restantes, réservation en une ou plusieurs fois), invitations personnelles d'un
+membre, billet `/billet/<id ou jeton>` (QR, badge d'entrée au code changeant, paiement Mobile
+Money `ui/mobile_money.dart` réutilisable, versements), « Mes billets » dans Moi, entrée par le QR
+de la porte `/entree/<événement>?k=…`, invitation reçue `/invitation-evenement/<jeton>` ; liens
+https de ces pages ouverts par l'application (scanner, App Links Android).
+Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.

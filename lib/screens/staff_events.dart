@@ -1,16 +1,21 @@
 // Événements (équipe) dans l'application : photos et vidéos de chaque événement, publication.
 // evenementsStaffList (tous les événements, brouillons compris) et evenementSave (mise à jour
 // partielle : photos, vidéos, is_published) ; médias dans le seau public « media » (usage
-// « event » : images, vidéos de 25 Mo au plus). La création complète reste sur le site.
+// « event » : images, vidéos de 25 Mo au plus). Depuis le 14/12/2026 (lot 1 du plan unifié) :
+// création, fiche complète, billetterie, accès, paiement échelonné, QR d'entrée et suppression
+// (event_admin.dart).
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/capabilities.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/media_field.dart';
+import 'event_admin.dart';
 
 const kEventRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -49,6 +54,29 @@ class _StaffEventsScreenState extends State<StaffEventsScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('ev_title'))),
+      floatingActionButton: items == null
+          ? null
+          : FloatingActionButton.extended(
+              key: const Key('ev-new'),
+              onPressed: () async {
+                final v = await showModalBottomSheet<Map<String, dynamic>>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const EventFormSheet(),
+                );
+                if (v == null || !context.mounted) return;
+                try {
+                  await AppScope.of(context).api.fn('evenementSave', {'values': v});
+                  await _load();
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+                  }
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(s.t('ea_new')),
+            ),
       body: _error != null
           ? Center(child: ErrorState(_error!, onRetry: _load))
           : items == null
@@ -56,7 +84,7 @@ class _StaffEventsScreenState extends State<StaffEventsScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
                     children: [
                       if (items.isEmpty) EmptyState(s.t('ev_none'), icon: Icons.event_outlined),
                       if (items.isNotEmpty)
@@ -104,16 +132,126 @@ class _StaffEventScreenState extends State<StaffEventScreen> {
     return r;
   }
 
+  Future<void> _edit() async {
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => EventFormSheet(event: _e),
+    );
+    if (v == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final done = S.of(context).t('ea_saved');
+    try {
+      await _save(v);
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    } catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    }
+  }
+
+  Future<void> _delete() async {
+    final s = S.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(s.t('ea_delete')),
+        content: Text(s.t('ea_deleteWarn', {'t': '${_e['titre'] ?? ''}'})),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
+          FilledButton(
+            key: const Key('ev-delete-ok'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(s.t('ea_delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await AppScope.of(context).api.fn('evenementDelete', {'id': _e['id']});
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   List<String> _list(String k) => [for (final x in (_e[k] as List?) ?? const []) '$x'];
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('${_e['titre'] ?? s.t('ev_title')}')),
+      appBar: AppBar(
+        title: Text('${_e['titre'] ?? s.t('ev_title')}'),
+        actions: [
+          IconButton(
+            key: const Key('ev-edit'),
+            tooltip: s.t('ea_edit'),
+            onPressed: _busy ? null : _edit,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ActionGrid(actions: [
+            QuickAction(
+              id: 'ev-ticketing',
+              icon: Icons.confirmation_number_outlined,
+              label: s.t('ea_ticketing'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => TicketingScreen(eventId: '${_e['id']}', title: '${_e['titre'] ?? ''}'),
+              )),
+            ),
+            QuickAction(
+              id: 'ev-audience',
+              icon: Icons.groups_outlined,
+              label: s.t('ea_audience'),
+              onTap: () => showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AudienceSheet(eventId: '${_e['id']}'),
+              ),
+            ),
+            QuickAction(
+              id: 'ev-schedule',
+              icon: Icons.payments_outlined,
+              label: s.t('ea_schedule'),
+              onTap: () => showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ScheduleSheet(kind: 'evenement', targetId: '${_e['id']}'),
+              ),
+            ),
+            QuickAction(
+              id: 'ev-entry-qr',
+              icon: Icons.qr_code_2,
+              label: s.t('ea_entry'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EntrySettingsScreen(eventId: '${_e['id']}'),
+              )),
+            ),
+            if (DeviceCaps.of(context).canScan)
+              QuickAction(
+                id: 'ev-entry-control',
+                icon: Icons.qr_code_scanner,
+                label: s.t('ea_entryControl'),
+                onTap: () => context.push('/equipe/entrees/${_e['id']}'),
+              ),
+            QuickAction(
+              id: 'ev-delete',
+              icon: Icons.delete_outline,
+              label: s.t('ea_delete'),
+              onTap: _busy ? null : _delete,
+            ),
+          ]),
+          const SizedBox(height: 12),
           SwitchListTile(
             key: const Key('ev-published'),
             contentPadding: EdgeInsets.zero,

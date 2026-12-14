@@ -144,6 +144,12 @@ class _AccountState extends State<_Account>
                 title: s.t('myOrders'),
                 onTap: () => context.push('/commandes'),
               ),
+            CompactTile(
+              key: const Key('open-tickets'),
+              icon: Icons.confirmation_number_outlined,
+              title: s.t('tk_mine'),
+              onTap: () => context.push('/mes-billets'),
+            ),
             if (me.role == 'member')
               CompactTile(
                 key: const Key('open-refunds'),

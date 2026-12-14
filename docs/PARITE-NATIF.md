@@ -4,16 +4,15 @@ Produit par /home/claude/tools/parite.py le 14/12/2026 : pour chaque rubrique de
 
 ```
 mon-profil               5/18   27%  manque: gestionAddKeyFinish, gestionAddKeyStart, gestionEndSessions, gestionEnrollFinish, gestionEnrollStart, gestionLinkApprove, gestionLinkDeny, gestionLinkPreview, gestionNewRecoveryCodes, gestionRevokeKey, gestionSecurity, translateTexts, translationConfig
-evenements              11/33   33%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, entryPayCheck, entryPayRequest, entryQr, entrySettingsSave, evenementDelete, eventAccessGet, eventAudienceSave, eventInviteCreate, eventInviteRevoke, eventTicketingAdmin, eventTicketingSave …
 api                      5/14   35%  manque: contentTranslations, exchangeRulesBoard, exchangeSave, exchangeSaveEventType, exchangeSaveRule, exchangeSetOutbound, exchangeTest, exchangesBoard, exchangesJournal
 opportunites             5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
 services                 5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
 urgences                15/42   35%  manque: beeAlertAnalyseStaff, beeAlertBodies, beeAlertBodySave, beeAlertBodySettingsSave, beeAlertCrewSet, beeAlertForcesCancel, beeAlertForcesSettingsSave, beeAlertInvoicePrepare, beeAlertInvoiceResend, beeAlertInvoiceSend, beeAlertPayerSet, beeAlertPayoutGridSave, beeAlertPayoutQuote, beeAlertProofsRequest …
 producteurs             19/49   38%  manque: cosignCancel, cosignRequest, cosignStatus, myReputation, orderReviewTargets, pawapayTransfers, producerAdminRate, producerAnnounce, producerComplianceGet, producerComplianceSave, producerFileUrl, producerInbox, producerRecordVisit, producerReferralSettingsGet …
-boutique                10/25   40%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, evenementDelete, formationDelete, productCommand, productReviewApprove, productVariants, productsPendingReview, stockAlerts, stockAlertsSave, toggleCatalogue, translateTexts, translationConfig …
-formations              14/33   42%  manque: attestationIssue, attestationRevoke, attestationSettingsSave, contentTranslationReview, contentTranslationSave, contentTranslations, evenementDelete, formationAttestations, formationCancel, formationCreateCode, formationDelete, formationMarkCompleted, formationRevokeCode, paymentScheduleGet …
+boutique                11/25   44%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, productReviewApprove, productVariants, productsPendingReview, stockAlerts, stockAlertsSave, toggleCatalogue, translateTexts, translationConfig, variantCommand
 boites                  13/28   46%  manque: inboxAssignees, inboxBoxCounts, inboxCategories, inboxCategorySave, inboxFeaturesSave, inboxPersonHistory, inboxSetCategory, inboxTemplateDelete, inboxTemplateSave, inboxTemplates, inboxTransfer, mailboxChoices, mailboxSave, socialInboxBoard …
-blog                     9/18   50%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, evenementDelete, formationDelete, productCommand, toggleCatalogue, translateTexts, translationConfig
+formations              17/33   51%  manque: attestationIssue, attestationRevoke, attestationSettingsSave, contentTranslationReview, contentTranslationSave, contentTranslations, formationAttestations, formationCancel, formationCreateCode, formationDelete, formationMarkCompleted, formationRevokeCode, productCommand, toggleCatalogue …
+blog                    10/18   55%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, toggleCatalogue, translateTexts, translationConfig
 partenaires              5/9    55%  manque: businessCommand, contentTranslations, partnersPageSave, partnersPageSettings
 preparation             22/38   57%  manque: collectionReceiveAtDepot, collectionsForDepot, pickingList, prepCheckRef, prepPickLot, prepResolveIssue, prepUnpickLot, siteOrigin, svcCheck, svcComplete, svcMine, svcPlan, svcProofUpload, svcTeamList …
 directs.$id              8/13   61%  manque: contentTranslations, liveInvitationRespond, liveJoinRequest, liveWatchPing, turnstileConfig
@@ -28,6 +27,7 @@ preferences              5/7    71%  manque: translateTexts, translationConfig
 prets                   13/18   72%  manque: contentTranslations, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 membre.prets            13/18   72%  manque: contentTranslations, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 index                    8/11   72%  manque: contentTranslations, dashboardJournal, diagnosticsSummary
+evenements              25/33   75%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, toggleCatalogue, translateTexts, translationConfig
 qr-scan                 16/21   76%  manque: orderLookup, pickingList, siteOrigin, traceRights, voidUnit
 tracabilite             16/21   76%  manque: contentTranslations, pickingList, siteOrigin, traceRights, voidUnit
 finances                10/13   76%  manque: cosignCancel, cosignRequest, cosignStatus
@@ -46,5 +46,5 @@ diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
 contenus                10/10  100%  manque: 
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 355  registre: 844
+natif total fonctions: 378  registre: 844
 ```

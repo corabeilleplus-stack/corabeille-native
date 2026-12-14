@@ -13,6 +13,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../core/capabilities.dart';
 import '../ui/scan_panel.dart';
+import 'event_admin.dart' show DoorPaySheet;
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -244,8 +245,28 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
                       : '${last['message'] ?? s.t('ent_refused')}',
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
+                trailing: !ok && last['reason'] == 'payment_due' && '${last['code'] ?? ''}'.isNotEmpty
+                    ? FilledButton.tonal(
+                        key: const Key('ent-doorpay'),
+                        onPressed: () async {
+                          final r = await showModalBottomSheet<Map<String, dynamic>>(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) => DoorPaySheet(
+                              eventId: widget.eventId,
+                              code: '${last['code']}',
+                              due: asIntOrNull(last['due_xof']),
+                            ),
+                          );
+                          if (r != null && mounted) setState(() => _last = {...r, 'ok': true});
+                        },
+                        child: Text(s.t('ea_p_short')),
+                      )
+                    : null,
                 subtitle: Text(
                   [
+                    if (!ok && last['reason'] == 'payment_due' && last['due_xof'] != null)
+                      s.t('ea_p_due', {'x': '${last['due_xof']} F CFA'}),
                     if (ok && last['badge'] == true) s.t('ent_badgeOk'),
                     if (ok && last['badge'] != true) _direction == 'in' ? s.t('ent_welcome') : s.t('ent_bye'),
                     if ('${last['seat'] ?? ''}'.isNotEmpty) s.t('ent_seat', {'seat': '${last['seat']}'}),

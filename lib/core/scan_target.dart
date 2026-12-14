@@ -99,6 +99,20 @@ ScanTarget understandScan(String raw, {String? role}) {
         c.isEmpty ? '/tv-connecter' : Uri(path: '/tv-connecter', queryParameters: {'code': c}).toString(),
       );
     }
+    // Billet (/billet/<id ou jeton>), QR d'entrée affiché à la porte (/entree/<événement>?k=…),
+    // invitation d'un membre (/invitation-evenement/<jeton>) : écrans de l'application.
+    if (segs.length == 2 && segs[0] == 'billet' && RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(segs[1])) {
+      return ScanTarget(ScanKind.route, '/billet/${segs[1]}');
+    }
+    if (segs.length == 2 &&
+        segs[0] == 'entree' &&
+        RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(segs[1]) &&
+        RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(uri.queryParameters['k'] ?? '')) {
+      return ScanTarget(ScanKind.route, Uri(path: '/entree/${segs[1]}', queryParameters: {'k': uri.queryParameters['k']}).toString());
+    }
+    if (segs.length == 2 && segs[0] == 'invitation-evenement' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[1])) {
+      return ScanTarget(ScanKind.route, '/invitation-evenement/${segs[1]}');
+    }
     if (segs.length == 2 &&
         segs[0] == 'directs' &&
         RegExp(r'^[0-9a-f-]{36}$').hasMatch(segs[1])) {

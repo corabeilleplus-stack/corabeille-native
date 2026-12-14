@@ -99,6 +99,10 @@
                 <data android:host="www.corabeille.com"/>
                 <data android:pathPrefix="/v/"/>
                 <data android:pathPrefix="/directs/"/>
+                <!-- Billets, QR d'entrée et invitations d'événement (14/12/2026). -->
+                <data android:pathPrefix="/billet/"/>
+                <data android:pathPrefix="/entree/"/>
+                <data android:pathPrefix="/invitation-evenement/"/>
             </intent-filter>
             <!-- Raccourcis, tuile et widget : com.corabeille.app://open/<page>. -->
             <intent-filter>

@@ -20,7 +20,7 @@ télévision, appels selon l'appareil, direct avec la caméra (moteurs natifs), 
 
 | Lot | Rubrique | Déjà natif | Ce qui manque (site → application) | Origine |
 |---|---|---|---|---|
-| 1 | Événements | 33 % | billetterie, paiement et contrôle des entrées, QR d'entrée, réglages d'entrée, suppression, traductions | relevé |
+| 1 ✅ 0.70.0 | Événements | fait | billetterie, paiement et contrôle des entrées, QR d'entrée, réglages d'entrée, suppression, traductions | relevé |
 | 2 | Urgences abeilles | 35 % | facturation, organismes publics, équipes, versements des apiculteurs, réglages, rapport PDF | B (lot 62, 63) |
 | 3 | Producteurs | 38 % | visites, dépôts, documents, zones, réglages, réputation, annonces | B (lot 62) |
 | 4 | Boîtes de réception | 46 % | réponses types, catégories, transfert, historique d'une personne, réglages | B (lot 62) |
