@@ -1142,3 +1142,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Correction : l'état « vérifié » du dossier est `verified` (les essais utilisaient `approved`).
 - Tests : `test/producer_onboarding_test.dart` ; hub `src/test/producteur-pieces-natif.test.ts`.
 - Reste du lot 3 : proposition et modification d'un produit (`producerProposeProduct`), onglet Gestion (stock, lots, dépenses, sites, alertes, statistiques, historique), avis des clients sur une commande.
+
+## Lot 78 — 0.80.0, session A (14/12/2026) : proposer et corriger un produit (lot 3, septième partie)
+
+- `lib/screens/producer_product_form.dart` : formulaire `producerProposeProduct` (nom, description, catégorie parmi les siennes, poids, dépôt ou chez soi avec quantité, prix proposé et part après commission `producerShare`, 8 photos). Ouvert par « Proposer un produit » et « Modifier » (produit proposé ou à corriger) dans l'onglet Produits.
+- Hub 3a2965b : `MEDIA_PURPOSES.product` accepte aussi le rôle `producer` (photos de ses produits, dans son dossier, comme l'envoi direct du site).
+- Reste du lot 3 : onglet Gestion (stock, lots, dépenses, sites, alertes, statistiques, historique), avis des clients sur une commande.

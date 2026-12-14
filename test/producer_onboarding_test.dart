@@ -9,6 +9,7 @@ import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/media_upload.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/producer_onboarding.dart';
+import 'package:corabeille/screens/producer_product_form.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, SingleChildScrollView, Widget;
 import 'package:flutter_test/flutter_test.dart';
@@ -139,5 +140,33 @@ void main() {
     await tester.tap(find.byKey(const Key('prf-send')));
     await tester.pumpAndSettle();
     expect(c2.where((c) => c.$1 == 'producerReferralCreate').single.$2, {'email': 'awa@exemple.test'});
+  });
+
+  test('part du producteur', () {
+    final r = producerShare(5000, 'agricole', {'agricole': 15});
+    expect((r.pct, r.fee, r.net), (15, 750, 4250));
+  });
+
+  testWidgets('proposer un produit stocké chez soi', (tester) async {
+    final data = {..._home('verified'), 'settings': {'enabled': true, 'commission': {'agricole': 15}}};
+    final calls = await _show(tester, ProducerProductForm(data: data));
+    await tester.enterText(find.byKey(const Key('ppf-name')), 'Gombo frais, 1 kg');
+    await tester.tap(find.byKey(const Key('ppf-home')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('ppf-qty')), '20');
+    await tester.enterText(find.byKey(const Key('ppf-price')), '1500');
+    await tester.pump();
+    expect(find.textContaining('commission 15 %'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('ppf-send')));
+    await tester.tap(find.byKey(const Key('ppf-send')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerProposeProduct').single.$2, {
+      'name': 'Gombo frais, 1 kg',
+      'category': 'agricole',
+      'stock_location': 'producteur',
+      'proposed_price_xof': 1500,
+      'declared_qty': 20,
+      'images': [],
+    });
   });
 }

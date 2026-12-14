@@ -22,6 +22,7 @@ import 'guide_screen.dart' show HelpButton;
 import 'producer_docs.dart';
 import 'producer_lives.dart';
 import 'producer_onboarding.dart';
+import 'producer_product_form.dart';
 
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
@@ -298,6 +299,11 @@ class _ProducerSpaceState extends State<ProducerSpace>
     );
   }
 
+  Future<void> _openForm(Map<String, dynamic> d, Map<String, dynamic>? item) async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProducerProductForm(data: d, item: item)));
+    if (ok == true) await _load();
+  }
+
   Widget _products(BuildContext context, Map<String, dynamic> d) {
     final s = S.of(context);
     final items = jsonList(d['products']);
@@ -305,14 +311,20 @@ class _ProducerSpaceState extends State<ProducerSpace>
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        Text(
-          s.t('pr_proposeHint'),
-          style: Theme.of(context).textTheme.bodySmall,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            key: const Key('pr-propose'),
+            onPressed: () => _openForm(d, null),
+            icon: const Icon(Icons.add),
+            label: Text(s.t('ppf_propose')),
+          ),
         ),
+        const SizedBox(height: 8),
         if (items.isEmpty)
           EmptyState(s.t('pr_noProducts'), icon: Icons.spa_outlined),
         for (final p in items)
-          _ProductCard(p: p, commission: commission, busy: _busy, act: _act),
+          _ProductCard(p: p, commission: commission, busy: _busy, act: _act, onEdit: () => _openForm(d, p)),
       ],
     );
   }
@@ -455,11 +467,13 @@ class _ProductCard extends StatefulWidget {
     required this.commission,
     required this.busy,
     required this.act,
+    required this.onEdit,
   });
   final Map<String, dynamic> p;
   final Map<String, dynamic> commission;
   final bool busy;
   final _Act act;
+  final VoidCallback onEdit;
   @override
   State<_ProductCard> createState() => _ProductCardState();
 }
@@ -544,6 +558,12 @@ class _ProductCardState extends State<_ProductCard> {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.end,
               children: [
+                if (status == 'proposed' || status == 'changes_requested')
+                  OutlinedButton(
+                    key: Key('pr-edit-${p['product_id']}'),
+                    onPressed: widget.onEdit,
+                    child: Text(s.t('ppf_editBtn')),
+                  ),
                 if (status == 'approved' &&
                     p['stock_location'] == 'producteur') ...[
                   SizedBox(
