@@ -1044,3 +1044,12 @@ Site (lot-3a, déployé) : `socialSources`, `socialPrefill`, `stateFromApp`, pag
 `/retour-application`. Essais `diffusion_test`, `diffusion-native.test.ts`.
 Suite de la session A : campagnes e-mail/SMS, annonces du fil, contenus du site (Communication),
 puis les rubriques les plus en retard du relevé.
+
+## Lot 67 — 0.69.0, session A (14/12/2026) : annonces du fil et pages du site dans l'application
+
+`lib/screens/staff_contents.dart` (`/equipe/contenus`, module « Annonces et pages du site »,
+admin et marketing) : annonces du fil (liste, nouvelle annonce avec image envoyée depuis
+l'appareil, lien interne + libellé ensemble, épinglée, fin ; retrait du fil) ; pages « Accueil »
+et « À propos » du site (tous les champs, fondateur, valeurs, galerie, documents, publication).
+Mêmes fonctions que /admin/contenus (`feedAnnouncementsAdmin`, `feedAnnounce`,
+`feedAnnounceArchive`, `siteContentAdmin`, `siteContentSave`). Essai `contents_test`.

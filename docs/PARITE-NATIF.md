@@ -14,7 +14,6 @@ boutique                10/25   40%  manque: contentTranslationReview, contentTr
 formations              14/33   42%  manque: attestationIssue, attestationRevoke, attestationSettingsSave, contentTranslationReview, contentTranslationSave, contentTranslations, evenementDelete, formationAttestations, formationCancel, formationCreateCode, formationDelete, formationMarkCompleted, formationRevokeCode, paymentScheduleGet …
 boites                  13/28   46%  manque: inboxAssignees, inboxBoxCounts, inboxCategories, inboxCategorySave, inboxFeaturesSave, inboxPersonHistory, inboxSetCategory, inboxTemplateDelete, inboxTemplateSave, inboxTemplates, inboxTransfer, mailboxChoices, mailboxSave, socialInboxBoard …
 blog                     9/18   50%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, evenementDelete, formationDelete, productCommand, toggleCatalogue, translateTexts, translationConfig
-contenus                 5/10   50%  manque: feedAnnounce, feedAnnounceArchive, feedAnnouncementsAdmin, siteContentAdmin, siteContentSave
 partenaires              5/9    55%  manque: businessCommand, contentTranslations, partnersPageSave, partnersPageSettings
 preparation             22/38   57%  manque: collectionReceiveAtDepot, collectionsForDepot, pickingList, prepCheckRef, prepPickLot, prepResolveIssue, prepUnpickLot, siteOrigin, svcCheck, svcComplete, svcMine, svcPlan, svcProofUpload, svcTeamList …
 directs.$id              8/13   61%  manque: contentTranslations, liveInvitationRespond, liveJoinRequest, liveWatchPing, turnstileConfig
@@ -45,6 +44,7 @@ crm                     10/11   90%  manque: contactErase
 mes-directs             19/20   95%  manque: trainerStreams
 diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
+contenus                10/10  100%  manque: 
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 350  registre: 844
+natif total fonctions: 355  registre: 844
 ```
