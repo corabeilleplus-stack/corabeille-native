@@ -1071,3 +1071,11 @@ Money `ui/mobile_money.dart` réutilisable, versements), « Mes billets » dans 
 de la porte `/entree/<événement>?k=…`, invitation reçue `/invitation-evenement/<jeton>` ; liens
 https de ces pages ouverts par l'application (scanner, App Links Android).
 Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
+
+## Lot 69 — 0.71.0, session A (14/12/2026) : urgences abeilles complètes (lot 2 du plan unifié)
+
+- `lib/screens/staff_bee_more.dart` : blocs ajoutés à la fiche équipe (`BeeAlertExtras`) : analyse par l'IA, trajet depuis l'appareil (`routeLine`), forces de l'ordre (état, annulation avec motif, numéro confirmé), secours proches prévenus par message ou appel, payeur et renvoi du lien de paiement, organisme public payeur (type de lieu, choix, envoi au référent, contestation levée), équipe d'intervention avec parts à 100 %, estimation du versement, demande de preuves.
+- Signalement saisi par l'équipe (`BeeStaffReportSheet`, bouton de la liste).
+- Administrateur : `BeeSettingsScreen` (réglages, forces de l'ordre, barème des versements, annuaire des secours) et `BeeBodiesScreen` (organismes, conventions, relevés envoyés ou payés avec référence, coordonnées du virement).
+- Reste : la facture PDF d'un lieu public est fabriquée dans le navigateur sur le site (`bee-alert-report.js`). La fabriquer dans l'application demande un module PDF (accord du propriétaire attendu) ; d'ici là, l'envoi au référent par `beeAlertBodySend` couvre les organismes.
+- Tests : `test/bee_lot2_test.dart` (5 cas).

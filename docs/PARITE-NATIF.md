@@ -7,7 +7,6 @@ mon-profil               5/18   27%  manque: gestionAddKeyFinish, gestionAddKeyS
 api                      5/14   35%  manque: contentTranslations, exchangeRulesBoard, exchangeSave, exchangeSaveEventType, exchangeSaveRule, exchangeSetOutbound, exchangeTest, exchangesBoard, exchangesJournal
 opportunites             5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
 services                 5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
-urgences                15/42   35%  manque: beeAlertAnalyseStaff, beeAlertBodies, beeAlertBodySave, beeAlertBodySettingsSave, beeAlertCrewSet, beeAlertForcesCancel, beeAlertForcesSettingsSave, beeAlertInvoicePrepare, beeAlertInvoiceResend, beeAlertInvoiceSend, beeAlertPayerSet, beeAlertPayoutGridSave, beeAlertPayoutQuote, beeAlertProofsRequest …
 producteurs             19/49   38%  manque: cosignCancel, cosignRequest, cosignStatus, myReputation, orderReviewTargets, pawapayTransfers, producerAdminRate, producerAnnounce, producerComplianceGet, producerComplianceSave, producerFileUrl, producerInbox, producerRecordVisit, producerReferralSettingsGet …
 boutique                11/25   44%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, productReviewApprove, productVariants, productsPendingReview, stockAlerts, stockAlertsSave, toggleCatalogue, translateTexts, translationConfig, variantCommand
 boites                  13/28   46%  manque: inboxAssignees, inboxBoxCounts, inboxCategories, inboxCategorySave, inboxFeaturesSave, inboxPersonHistory, inboxSetCategory, inboxTemplateDelete, inboxTemplateSave, inboxTemplates, inboxTransfer, mailboxChoices, mailboxSave, socialInboxBoard …
@@ -38,6 +37,7 @@ apiculteurs              5/6    83%  manque: beekeeperBoard
 bienvenue                5/6    83%  manque: contentTranslations
 campagnes                5/6    83%  manque: contentTranslations
 stats                    5/6    83%  manque: statsAnalysis
+urgences                35/42   83%  manque: beeAlertInvoicePrepare, beeAlertInvoiceSend, beeAlertReportUpload, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 materiel                 5/6    83%  manque: contentTranslations
 mes-taches               6/7    85%  manque: contentTranslations
 crm                     10/11   90%  manque: contactErase
@@ -46,5 +46,5 @@ diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
 contenus                10/10  100%  manque: 
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 378  registre: 844
+natif total fonctions: 401  registre: 844
 ```

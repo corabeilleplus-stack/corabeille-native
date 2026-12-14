@@ -17,6 +17,7 @@ import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'staff_bee_more.dart';
 import 'staff_field.dart' show openMap;
 
 const kBeeStaffRoles = {'admin', 'operations_manager'};
@@ -31,6 +32,8 @@ class BeeAlertsStaffScreen extends StatefulWidget {
 }
 
 class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
+  bool _admin = false;
+
   String _filter = 'ouvertes';
   List<Map<String, dynamic>>? _items;
   Object? _error;
@@ -42,6 +45,13 @@ class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
     if (!_started) {
       _started = true;
       unawaited(_load());
+      // Organismes et réglages : administrateur (le serveur refuse les autres de toute façon).
+      unawaited(() async {
+        try {
+          final me = await AppScope.of(context).api.me();
+          if (mounted) setState(() => _admin = me.role == 'admin');
+        } catch (_) {}
+      }());
     }
   }
 
@@ -69,7 +79,7 @@ class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
             ListGroup(
               children: [
@@ -95,7 +105,45 @@ class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('bs_title'))),
+      appBar: AppBar(
+        title: Text(s.t('bs_title')),
+        actions: [
+          if (_admin)
+            IconButton(
+              key: const Key('bs-bodies'),
+              tooltip: s.t('bm_bodies'),
+              icon: const Icon(Icons.account_balance_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BeeBodiesScreen())),
+            ),
+          if (_admin)
+            IconButton(
+              key: const Key('bs-settings'),
+              tooltip: s.t('bm_settings'),
+              icon: const Icon(Icons.tune),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BeeSettingsScreen())),
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('bs-report'),
+        onPressed: () async {
+          final v = await showModalBottomSheet<Map<String, dynamic>>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => const BeeStaffReportSheet(),
+          );
+          if (v == null || !context.mounted) return;
+          try {
+            await AppScope.of(context).api.fn('beeAlertStaffReport', v);
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('bm_reported'))));
+            await _load();
+          } catch (e) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+          }
+        },
+        icon: const Icon(Icons.add_alert_outlined),
+        label: Text(s.t('bm_report')),
+      ),
       body: Column(
         children: [
           Padding(
@@ -483,6 +531,7 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
               ],
             ),
             if (events.isNotEmpty) ...[
+              BeeAlertExtras(data: d, onChanged: _load),
               SectionTitle(s.t('bs_history')),
               ListGroup(
                 children: [
