@@ -119,7 +119,7 @@ class _ProducerLivesSectionState extends State<ProducerLivesSection> {
             ),
           ]),
         ),
-      for (final pass in jsonList(it['passes']))
+      for (final pass in jsonList(it['passes'])) ...[
         CompactTile(
           key: Key('pl-pass-${pass['stream_id']}'),
           icon: pass['status'] == 'live' ? Icons.sensors : Icons.schedule,
@@ -134,6 +134,15 @@ class _ProducerLivesSectionState extends State<ProducerLivesSection> {
             onPressed: () => SharePlus.instance.share(ShareParams(text: s.t('pl_shareText', {'t': '${pass['title'] ?? ''}', 'u': '${pass['share_url'] ?? ''}'}))),
           ),
         ),
+        if (status == 'accepted' && pass['status'] != 'ended')
+          CompactTile(
+            key: Key('pl-stage-${pass['stream_id']}'),
+            icon: Icons.groups_2_outlined,
+            title: s.t('stg_join'),
+            subtitle: s.t('pl_stageHint'),
+            onTap: () => context.push('/plateau/${pass['stream_id']}'),
+          ),
+      ],
     ];
   }
 }

@@ -27,6 +27,7 @@ import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
+import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
 import 'screens/staff_accounts.dart';
 import 'screens/staff_articles.dart';
@@ -685,6 +686,11 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/verifier/:code',
       redirect: (_, st) => isValidSerial(st.pathParameters['code'] ?? '') ? null : '/scanner',
       builder: (_, st) => VerifyScreen(code: normalizeSerial(st.pathParameters['code']!)),
+    ),
+    GoRoute(
+      path: '/plateau/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/directs',
+      builder: (_, st) => LiveStageScreen(streamId: st.pathParameters['id']!),
     ),
     GoRoute(
       path: '/direct/:id',

@@ -575,6 +575,19 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                 child: Text(s.t('std_cameraHint'), style: t.bodySmall),
               ),
             ],
+            if (!ended) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const Key('std-stage'),
+                onPressed: () => context.push('/plateau/${widget.streamId}'),
+                icon: const Icon(Icons.groups_2_outlined),
+                label: Text(s.t('stg_open')),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(s.t('stg_openHint'), style: t.bodySmall),
+              ),
+            ],
             if (!ended && caps.liveStudio) ...[
               const SizedBox(height: 8),
               BroadcastSection(streamId: widget.streamId, caps: caps),

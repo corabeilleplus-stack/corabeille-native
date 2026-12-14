@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/screens/live_stage_screen.dart';
 import 'package:corabeille/screens/lives_screen.dart';
 import 'package:corabeille/screens/producer_lives.dart';
 import 'package:corabeille/ui/common.dart';
@@ -140,5 +141,23 @@ void main() {
     expect(calls.where((c) => c.$1 == 'producerBranchesSave').single.$2, {
       'branches': ['b1'],
     });
+  });
+
+  testWidgets('co-animateur accepté : bouton du plateau ; plateau sur téléphone seulement', (tester) async {
+    _feed = {
+      'ready': true,
+      'join_mode': 'request',
+      'comments': [],
+      'buttons': [],
+      'me': [
+        {'id': 'p1', 'role': 'cohost', 'origin': 'invitation', 'status': 'accepted'},
+      ],
+    };
+    await _show(tester, const LiveWatchScreen(id: _id));
+    expect(find.byKey(const Key('li-stage')), findsOneWidget);
+    final calls = await _show(tester, const LiveStageScreen(streamId: _id));
+    // Banc d'essai (ordinateur) : pas de module Daily, explication, aucun appel au serveur.
+    expect(find.text("Le plateau se rejoint depuis un téléphone ou une tablette (caméra et micro)."), findsOneWidget);
+    expect(calls.where((c) => c.$1 == 'liveStageJoin'), isEmpty);
   });
 }

@@ -1096,3 +1096,14 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/producer_lives.dart` (espace producteur) : invitations aux programmes (`myPrograms`, `programRespond`), passages prévus avec l'heure, lien à partager, filières (`producerBranches`, `producerBranchesSave`).
 - Le site non plus ne met pas plusieurs personnes à l'image : un co-animateur accepté n'a qu'une pastille. Proposition « plateau » (salon Daily + diffusion vers l'entrée Cloudflare du direct) en attente de la décision du propriétaire.
 - Tests : `test/live_cohost_test.dart` (4 cas).
+
+## Lot 72 — 0.74.0, session A (14/12/2026) : plateau des directs (Daily, plusieurs personnes à l'image)
+
+- Décision du propriétaire (14/12/2026) : Daily plutôt qu'un moteur hébergé par nous (LiveKit reste possible plus tard : seules les fonctions du serveur et cet écran changeraient).
+- Serveur (hub 401542d) : `src/functions/stage.functions.ts` + `src/lib/live-stage.server.ts`.
+  - `liveStageJoin` : rôle vérifié sur le serveur (équipe des directs = animateur ; co-animateur ou invité accepté ; producteur avec un passage dans ce direct), salon Daily privé `cb-plateau-<direct>` (10 personnes, 6 h), jeton personnel.
+  - `liveStageBroadcast` (équipe des directs seulement) : start / layout / stop ; Daily envoie l'image assemblée en RTMPS dans l'entrée Cloudflare du direct (adresse et clé lues sur le serveur, jamais renvoyées). Mises en page : grille, orateur actif, une personne (`session_id` Daily), vertical.
+  - Test : `src/test/plateau-directs.test.ts`.
+- Application : `lib/screens/live_stage_screen.dart` (`/plateau/<direct>`), entrées : studio (« Ouvrir le plateau »), page du direct pour un co-animateur ou invité accepté, passages acceptés de l'espace producteur. Téléphone et tablette seulement (module Daily), sans renvoi vers le site.
+- Coût Daily : envoi RTMP à la minute + minutes des participants (au-delà des 10 000 gratuites par mois).
+- À essayer sur de vrais téléphones avec un direct de test avant le premier direct public.

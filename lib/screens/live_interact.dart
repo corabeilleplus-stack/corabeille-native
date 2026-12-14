@@ -104,11 +104,19 @@ class _LiveParticipationState extends State<LiveParticipation> {
       );
     }
     if (accepted != null) {
-      return Chip(
-        key: const Key('li-participating'),
-        avatar: const Icon(Icons.check_circle, size: 18),
-        label: Text(s.t('li_participating', {'r': _roleText(s, accepted['role'])})),
-      );
+      return Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Chip(
+          key: const Key('li-participating'),
+          avatar: const Icon(Icons.check_circle, size: 18),
+          label: Text(s.t('li_participating', {'r': _roleText(s, accepted['role'])})),
+        ),
+        FilledButton.icon(
+          key: const Key('li-stage'),
+          onPressed: () => context.push('/plateau/${widget.id}'),
+          icon: const Icon(Icons.groups_2_outlined),
+          label: Text(s.t('stg_join')),
+        ),
+      ]);
     }
     if (request != null) {
       return Row(key: const Key('li-request'), children: [
