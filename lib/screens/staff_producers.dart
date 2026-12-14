@@ -17,6 +17,7 @@ import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_producer_dossier.dart';
+import 'staff_producer_stock.dart';
 
 const kProducerStaffRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -145,9 +146,12 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
     final products = {for (final p in jsonList(d['products'])) '${p['id']}': p};
     final names = {for (final p in profiles) '${p['user_id']}': '${p['display_name'] ?? s.t('pa_unnamed')}'};
     final statements = jsonList(d['statements']);
-    final tabs = ['dossiers', 'produits', if (money) 'releves'];
+    final field = d['scope'] == 'field';
+    final tabs = ['dossiers', if (!field) 'produits', 'depots', 'colis', if (money) 'releves'];
     final Widget body = switch (_tab) {
       'produits' => _products(context, links.where((l) => l['status'] == 'proposed').toList(), products, names, money),
+      'depots' => ProducerDepositsTab(board: d, onChanged: _load),
+      'colis' => ProducerPickupsTab(board: d),
       'releves' => _statements(context, statements, names, d['is_admin'] == true),
       _ => _profiles(context, profiles),
     };
@@ -157,10 +161,13 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: SegmentedButton<String>(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<String>(
               segments: [for (final t in tabs) ButtonSegment(value: t, label: Text(s.t('pa_tab_$t')))],
               selected: {tabs.contains(_tab) ? _tab : 'dossiers'},
               onSelectionChanged: (v) => setState(() => _tab = v.first),
+              ),
             ),
           ),
           Expanded(child: RefreshIndicator(onRefresh: _load, child: body)),

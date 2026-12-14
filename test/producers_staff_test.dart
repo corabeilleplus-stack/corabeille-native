@@ -86,6 +86,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'producerReviewProduct').single.$2,
         {'product_id': 'miel1', 'decision': 'approve', 'price_xof': 4500});
+    await tester.ensureVisible(find.text('Relevés'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Relevés'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pa-st-menu-$_id')));

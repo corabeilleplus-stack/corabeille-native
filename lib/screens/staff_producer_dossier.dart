@@ -17,6 +17,7 @@ import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_field.dart' show openMap;
+import 'staff_producer_stock.dart' show QualityHistorySection;
 import 'staff_producers.dart' show ProducerDocsStaffSheet;
 
 /// Grille de visite : le texte français est la référence enregistrée dans le dossier (comme le
@@ -324,6 +325,7 @@ class _ProducerDossierScreenState extends State<ProducerDossierScreen> {
           ]),
         ],
         if (status == 'verified') ProducerReputationStaff(producerId: id),
+        if (!field && status == 'verified') QualityHistorySection(producerId: id),
       ],
     );
   }

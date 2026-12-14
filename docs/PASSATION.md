@@ -1114,3 +1114,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Espace terrain : visites de producteurs à faire (`producerVisitsForTechnician`) avec itinéraire, pièces et compte rendu.
 - Reste du lot 3 (prochaines versions) : dépôts et contrôle qualité, colis, messages et annonces, vérifications de la vente directe, zones et réglages (produits réservés, parrainage, conformité), espace producteur (candidature, gestion, réputation, liste d'attente), avis des clients.
 - Tests : `test/producer_dossier_test.dart`.
+
+## Lot 74 — 0.76.0, session A (14/12/2026) : dépôts, contrôle qualité et colis des producteurs (lot 3, troisième partie)
+
+- `lib/screens/staff_producer_stock.dart` : onglet Dépôts (mouvement de dépôt ou de retour `producerRecordMove` avec quantité annoncée et reçue, invendus anciens, derniers mouvements), contrôle qualité des lignes reçues (`qualityPending`, `qualityPhotoUpload` + dépôt signé, `qualityCheck` : grille, humidité, refus motivé, photo, DLUO), historique qualité dans le dossier (`qualityHistory`), onglet Colis (contenu, code de remise, essais erronés, itinéraire).
+- Onglets de l'écran Producteurs : Dossiers, Produits proposés (hors terrain), Dépôts, Colis, Relevés (finances) ; barre d'onglets défilante.
+- Tests : `test/producer_stock_test.dart`.
