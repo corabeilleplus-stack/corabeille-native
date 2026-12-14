@@ -17,6 +17,7 @@ import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_field.dart' show openMap;
+import 'producer_manager.dart' show ProducerGestionTab;
 import 'settings_producers_more.dart' show DossierZoneConflicts;
 import 'staff_producer_stock.dart' show QualityHistorySection;
 import 'staff_producers.dart' show ProducerDocsStaffSheet;
@@ -328,6 +329,21 @@ class _ProducerDossierScreenState extends State<ProducerDossierScreen> {
         ],
         if (status == 'verified') ProducerReputationStaff(producerId: id),
         if (!field && status == 'verified') QualityHistorySection(producerId: id),
+        if (!field && status == 'verified')
+          ListGroup(children: [
+            CompactTile(
+              key: const Key('pdo-gestion'),
+              icon: Icons.insights_outlined,
+              title: s.t('pdo_gestion'),
+              subtitle: s.t('pdo_gestionHint'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text('${s.t('pmg_tab')} · ${p['display_name'] ?? ''}')),
+                  body: ProducerGestionTab(products: const [], producerId: id),
+                ),
+              )),
+            ),
+          ]),
       ],
     );
   }

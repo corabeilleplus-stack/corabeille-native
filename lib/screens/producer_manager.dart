@@ -24,7 +24,18 @@ const kUnits = ['kg', 'g', 'l', 'piece', 'sac', 'botte', 'plateau', 'autre'];
 const kExpenseKinds = ['semences', 'intrants', 'emballage', 'main_oeuvre', 'transport', 'materiel', 'autre'];
 const kSiteKinds = ['parcelle', 'atelier', 'elevage', 'autre'];
 const kHistoryGroups = {
-  'dossier': ['submitted', 'contract_accepted', 'document_added', 'document_approved', 'document_rejected', 'review_verified', 'review_rejected', 'review_suspended', 'review_reinstated', 'visit_recorded'],
+  'dossier': [
+    'submitted',
+    'contract_accepted',
+    'document_added',
+    'document_approved',
+    'document_rejected',
+    'review_verified',
+    'review_rejected',
+    'review_suspended',
+    'review_reinstated',
+    'visit_recorded',
+  ],
   'produits': ['product_proposed', 'product_updated', 'product_withdrawn', 'move_deposit', 'move_return'],
   'colis': ['pickup_ready', 'pickup_collected', 'pickup_code_wrong'],
   'ventes': ['sale', 'reversal', 'review_added', 'vente_autre'],
@@ -57,8 +68,7 @@ String _monthLabel(BuildContext context, String m) {
   return DateFormat('MMM yyyy', Localizations.localeOf(context).languageCode).format(d);
 }
 
-void _snack(BuildContext context, String t) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+void _snack(BuildContext context, String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
 /// Texte d'un événement de l'historique (mêmes gabarits que le site).
 String historyText(S s, Map<String, dynamic> r) {
@@ -74,8 +84,11 @@ String historyText(S s, Map<String, dynamic> r) {
 }
 
 class ProducerGestionTab extends StatefulWidget {
-  const ProducerGestionTab({super.key, required this.products});
+  const ProducerGestionTab({super.key, required this.products, this.producerId});
   final List<Map<String, dynamic>> products;
+
+  /// Équipe : gestion de CE producteur, en lecture seule (producerGestionStaff).
+  final String? producerId;
   @override
   State<ProducerGestionTab> createState() => _ProducerGestionTabState();
 }
@@ -85,31 +98,36 @@ class _ProducerGestionTabState extends State<ProducerGestionTab> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-        child: SegmentedButton<String>(
-          segments: [for (final k in const ['gestion', 'stats', 'historique']) ButtonSegment(value: k, label: Text(s.t('pmg_part_$k')))],
-          selected: {_part},
-          onSelectionChanged: (v) => setState(() => _part = v.first),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: SegmentedButton<String>(
+            segments: [
+              for (final k in const ['gestion', 'stats', 'historique']) ButtonSegment(value: k, label: Text(s.t('pmg_part_$k'))),
+            ],
+            selected: {_part},
+            onSelectionChanged: (v) => setState(() => _part = v.first),
+          ),
         ),
-      ),
-      Expanded(
-        child: switch (_part) {
-          'stats' => const ProducerStatsPart(),
-          'historique' => const ProducerHistoryPart(),
-          _ => ProducerManagerPart(products: widget.products),
-        },
-      ),
-    ]);
+        Expanded(
+          child: switch (_part) {
+            'stats' => ProducerStatsPart(producerId: widget.producerId),
+            'historique' => ProducerHistoryPart(producerId: widget.producerId),
+            _ => ProducerManagerPart(products: widget.products, producerId: widget.producerId),
+          },
+        ),
+      ],
+    );
   }
 }
 
 // ── Gestion ───────────────────────────────────────────────────────────────────────────────
 
 class ProducerManagerPart extends StatefulWidget {
-  const ProducerManagerPart({super.key, required this.products});
+  const ProducerManagerPart({super.key, required this.products, this.producerId});
   final List<Map<String, dynamic>> products;
+  final String? producerId;
   @override
   State<ProducerManagerPart> createState() => _ProducerManagerPartState();
 }
@@ -135,14 +153,25 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
     final api = AppScope.of(context).api;
     final b = periodBounds(_period);
     try {
-      final d = jsonMap(await api.fn('producerManager', {'from': b.from, 'to': b.to}));
+      final pid = widget.producerId;
+      final d = jsonMap(
+        await (pid == null ? api.fn('producerManager', {'from': b.from, 'to': b.to}) : api.fn('producerGestionStaff', {'producer_id': pid, 'part': 'manager', 'from': b.from, 'to': b.to})),
+      );
       if (mounted) setState(() => (_d = d, _error = null));
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+    if (widget.producerId != null) return;
     try {
       final a = await api.fn('producerStockAlerts', {});
-      if (mounted && a is List) setState(() => _alerts = {for (final x in a) if (x is Map) '${x['item']}': Map<String, dynamic>.from(x)});
+      if (mounted && a is List) {
+        setState(
+          () => _alerts = {
+            for (final x in a)
+              if (x is Map) '${x['item']}': Map<String, dynamic>.from(x),
+          },
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => _alerts = null);
     }
@@ -165,7 +194,11 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
   }
 
   Future<void> _move(Map<String, dynamic> item, String kind) async {
-    final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => _MoveSheet(label: '${item['label'] ?? ''}', kind: kind));
+    final v = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _MoveSheet(label: '${item['label'] ?? ''}', kind: kind),
+    );
     if (v == null || !mounted) return;
     await _save('producerStockMove', {'kind': kind, 'item': item['item'], ...v});
   }
@@ -178,7 +211,12 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.t('pmg_alertLabel')),
-        content: TextField(key: const Key('pmg-alert-field'), controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(suffixText: s.t('pmg_u_${item['unit'] ?? 'autre'}'))),
+        content: TextField(
+          key: const Key('pmg-alert-field'),
+          controller: c,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: s.t('pmg_u_${item['unit'] ?? 'autre'}')),
+        ),
         actions: [
           if (cur != null) TextButton(onPressed: () => Navigator.pop(ctx, 'remove'), child: Text(s.t('pmg_alertRemove'))),
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('cancel'))),
@@ -223,45 +261,54 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
     final batches = jsonList(d['batches']);
     final sites = jsonList(d['sites']);
     final expenses = jsonList(d['expenses']);
+    final ro = widget.producerId != null;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
         children: [
-          Text(s.t('pmg_intro'), style: Theme.of(context).textTheme.bodySmall),
+          Text(s.t(ro ? 'pmg_introStaff' : 'pmg_intro'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SegmentedButton<String>(
-                  segments: [for (final p in const ['month', 'quarter', 'year']) ButtonSegment(value: p, label: Text(s.t('pmg_p_$p')))],
-                  selected: {_period},
-                  onSelectionChanged: (v) {
-                    setState(() => (_period = v.first, _d = null));
-                    unawaited(_load());
-                  },
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SegmentedButton<String>(
+                    segments: [
+                      for (final p in const ['month', 'quarter', 'year']) ButtonSegment(value: p, label: Text(s.t('pmg_p_$p'))),
+                    ],
+                    selected: {_period},
+                    onSelectionChanged: (v) {
+                      setState(() => (_period = v.first, _d = null));
+                      unawaited(_load());
+                    },
+                  ),
                 ),
               ),
-            ),
-            IconButton(key: const Key('pmg-pdf'), tooltip: s.t('pmg_pdf'), onPressed: _pdf, icon: const Icon(Icons.picture_as_pdf_outlined)),
-          ]),
+              IconButton(key: const Key('pmg-pdf'), tooltip: s.t('pmg_pdf'), onPressed: _pdf, icon: const Icon(Icons.picture_as_pdf_outlined)),
+            ],
+          ),
           SectionTitle(s.t('pmg_money')),
-          KpiGrid(items: [
-            Kpi(id: 'pmg-ic', label: s.t('pmg_incomeCorabeille'), value: _xof(sum('income_corabeille')), icon: Icons.storefront_outlined),
-            Kpi(id: 'pmg-io', label: s.t('pmg_incomeOther'), value: _xof(sum('income_other')), icon: Icons.point_of_sale_outlined),
-            Kpi(id: 'pmg-ex', label: s.t('pmg_expenses'), value: _xof(sum('expenses')), icon: Icons.receipt_long_outlined),
-            Kpi(id: 'pmg-pr', label: s.t('pmg_profit'), value: _xof(sum('profit')), icon: Icons.savings_outlined, urgent: sum('profit') < 0),
-          ]),
+          KpiGrid(
+            items: [
+              Kpi(id: 'pmg-ic', label: s.t('pmg_incomeCorabeille'), value: _xof(sum('income_corabeille')), icon: Icons.storefront_outlined),
+              Kpi(id: 'pmg-io', label: s.t('pmg_incomeOther'), value: _xof(sum('income_other')), icon: Icons.point_of_sale_outlined),
+              Kpi(id: 'pmg-ex', label: s.t('pmg_expenses'), value: _xof(sum('expenses')), icon: Icons.receipt_long_outlined),
+              Kpi(id: 'pmg-pr', label: s.t('pmg_profit'), value: _xof(sum('profit')), icon: Icons.savings_outlined, urgent: sum('profit') < 0),
+            ],
+          ),
           if (money.length > 1)
-            ListGroup(children: [
-              for (final m in money)
-                CompactTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: _monthLabel(context, '${m['month'] ?? ''}'),
-                  subtitle: '${s.t('pmg_profit')} ${_xof(num.tryParse('${m['profit'] ?? 0}'))} · ${s.t('pmg_expenses')} ${_xof(num.tryParse('${m['expenses'] ?? 0}'))}',
-                ),
-            ]),
+            ListGroup(
+              children: [
+                for (final m in money)
+                  CompactTile(
+                    icon: Icons.calendar_month_outlined,
+                    title: _monthLabel(context, '${m['month'] ?? ''}'),
+                    subtitle: '${s.t('pmg_profit')} ${_xof(num.tryParse('${m['profit'] ?? 0}'))} · ${s.t('pmg_expenses')} ${_xof(num.tryParse('${m['expenses'] ?? 0}'))}',
+                  ),
+              ],
+            ),
           Text(s.t('pmg_moneyNote'), style: Theme.of(context).textTheme.bodySmall),
           SectionTitle(s.t('pmg_stock')),
           if (stock.isEmpty) Text(s.t('pmg_stockEmpty')),
@@ -270,55 +317,67 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
               key: Key('pmg-stock-${it['item']}'),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text('${it['label'] ?? ''}', style: Theme.of(context).textTheme.titleSmall)),
-                    Text(
-                      s.t('pmg_onHand', {'q': _qty(it['on_hand']), 'u': s.t('pmg_u_${it['unit'] ?? 'autre'}')}),
-                      style: TextStyle(fontWeight: FontWeight.w600, color: (num.tryParse('${it['on_hand']}') ?? 0) <= 0 ? Theme.of(context).colorScheme.error : null),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('${it['label'] ?? ''}', style: Theme.of(context).textTheme.titleSmall)),
+                        Text(
+                          s.t('pmg_onHand', {'q': _qty(it['on_hand']), 'u': s.t('pmg_u_${it['unit'] ?? 'autre'}')}),
+                          style: TextStyle(fontWeight: FontWeight.w600, color: (num.tryParse('${it['on_hand']}') ?? 0) <= 0 ? Theme.of(context).colorScheme.error : null),
+                        ),
+                      ],
                     ),
-                  ]),
-                  Text(
-                    s.t('pmg_stockLine', {'p': _qty(it['produced']), 'c': _qty(it['sold_corabeille']), 'o': _qty(it['sold_other']), 'l': _qty(it['lost'])}),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (_alerts?['${it['item']}']?['low'] == true) Text(s.t('pmg_alertLow'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  Wrap(spacing: 4, children: [
-                    for (final k in const ['vente_autre', 'perte', 'ajustement'])
-                      TextButton(key: Key('pmg-move-$k-${it['item']}'), onPressed: _busy ? null : () => _move(it, k), child: Text(s.t('pmg_mv_$k'))),
-                    if (_alerts != null)
-                      TextButton.icon(
-                        key: Key('pmg-alert-${it['item']}'),
-                        onPressed: _busy ? null : () => _alert(it),
-                        icon: const Icon(Icons.notifications_active_outlined, size: 18),
-                        label: Text(_alerts!['${it['item']}'] == null
-                            ? s.t('pmg_alertSet')
-                            : s.t('pmg_alertCurrent', {'q': _qty(_alerts!['${it['item']}']!['threshold']), 'u': s.t('pmg_u_${it['unit'] ?? 'autre'}')})),
+                    Text(
+                      s.t('pmg_stockLine', {'p': _qty(it['produced']), 'c': _qty(it['sold_corabeille']), 'o': _qty(it['sold_other']), 'l': _qty(it['lost'])}),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (_alerts?['${it['item']}']?['low'] == true) Text(s.t('pmg_alertLow'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    if (!ro)
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          for (final k in const ['vente_autre', 'perte', 'ajustement'])
+                            TextButton(key: Key('pmg-move-$k-${it['item']}'), onPressed: _busy ? null : () => _move(it, k), child: Text(s.t('pmg_mv_$k'))),
+                          if (_alerts != null)
+                            TextButton.icon(
+                              key: Key('pmg-alert-${it['item']}'),
+                              onPressed: _busy ? null : () => _alert(it),
+                              icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                              label: Text(
+                                _alerts!['${it['item']}'] == null
+                                    ? s.t('pmg_alertSet')
+                                    : s.t('pmg_alertCurrent', {'q': _qty(_alerts!['${it['item']}']!['threshold']), 'u': s.t('pmg_u_${it['unit'] ?? 'autre'}')}),
+                              ),
+                            ),
+                        ],
                       ),
-                  ]),
-                ]),
+                  ],
+                ),
               ),
             ),
           Text(s.t('pmg_stockNote'), style: Theme.of(context).textTheme.bodySmall),
           SectionTitle(s.t('pmg_production')),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonalIcon(
-              key: const Key('pmg-batch'),
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      final v = await showModalBottomSheet<Map<String, dynamic>>(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => _BatchSheet(products: widget.products.where((p) => p['status'] == 'approved').toList(), sites: sites.where((x) => x['active'] != false).toList()),
-                      );
-                      if (v != null && mounted) await _save('producerBatchAdd', v);
-                    },
-              icon: const Icon(Icons.add),
-              label: Text(s.t('pmg_addBatch')),
+          if (!ro)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                key: const Key('pmg-batch'),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final v = await showModalBottomSheet<Map<String, dynamic>>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => _BatchSheet(products: widget.products.where((p) => p['status'] == 'approved').toList(), sites: sites.where((x) => x['active'] != false).toList()),
+                        );
+                        if (v != null && mounted) await _save('producerBatchAdd', v);
+                      },
+                icon: const Icon(Icons.add),
+                label: Text(s.t('pmg_addBatch')),
+              ),
             ),
-          ),
           for (final b in batches)
             CompactTile(
               icon: b['kind'] == 'fabrication' ? Icons.blender_outlined : Icons.agriculture_outlined,
@@ -326,28 +385,28 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
               subtitle: '${dateTime(context, DateTime.tryParse('${b['produced_on'] ?? ''}'), time: false)} · ${s.t('pmg_lot', {'c': '${b['lot_code'] ?? ''}'})}',
             ),
           SectionTitle(s.t('pmg_expensesTitle')),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonalIcon(
-              key: const Key('pmg-expense'),
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => const _ExpenseSheet());
-                      if (v != null && mounted) await _save('producerExpenseAdd', v);
-                    },
-              icon: const Icon(Icons.add),
-              label: Text(s.t('pmg_addExpense')),
+          if (!ro)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                key: const Key('pmg-expense'),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => const _ExpenseSheet());
+                        if (v != null && mounted) await _save('producerExpenseAdd', v);
+                      },
+                icon: const Icon(Icons.add),
+                label: Text(s.t('pmg_addExpense')),
+              ),
             ),
-          ),
           for (final x in expenses)
             CompactTile(
               icon: Icons.receipt_outlined,
               title: '${x['label'] ?? ''} · ${_xof(num.tryParse('${x['amount_xof'] ?? 0}'))}',
-              subtitle: '${dateTime(context, DateTime.tryParse('${x['spent_on'] ?? ''}'), time: false)} · ${s.t('pmg_ex_${x['category'] ?? 'autre'}')}${x['cancelled_at'] != null ? ' · ${s.t('pmg_cancelled')}' : ''}',
-              trailing: x['cancelled_at'] == null
-                  ? TextButton(onPressed: _busy ? null : () => _save('producerExpenseCancel', {'id': x['id']}), child: Text(s.t('cancel')))
-                  : null,
+              subtitle:
+                  '${dateTime(context, DateTime.tryParse('${x['spent_on'] ?? ''}'), time: false)} · ${s.t('pmg_ex_${x['category'] ?? 'autre'}')}${x['cancelled_at'] != null ? ' · ${s.t('pmg_cancelled')}' : ''}',
+              trailing: x['cancelled_at'] == null && !ro ? TextButton(onPressed: _busy ? null : () => _save('producerExpenseCancel', {'id': x['id']}), child: Text(s.t('cancel'))) : null,
             ),
           SectionTitle(s.t('pmg_sites')),
           for (final x in sites)
@@ -355,25 +414,28 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
               icon: Icons.place_outlined,
               title: '${s.t('pmg_site_${x['kind'] ?? 'autre'}')} · ${x['name'] ?? ''}${x['area_m2'] != null ? ' · ${_qty(x['area_m2'])} m²' : ''}',
               subtitle: x['active'] == false ? s.t('pmg_archived') : null,
-              trailing: TextButton(
-                onPressed: _busy ? null : () => _save('producerSiteSave', {'id': x['id'], 'active': x['active'] == false}),
-                child: Text(s.t(x['active'] == false ? 'pmg_restore' : 'pmg_archive')),
+              trailing: ro
+                  ? null
+                  : TextButton(
+                      onPressed: _busy ? null : () => _save('producerSiteSave', {'id': x['id'], 'active': x['active'] == false}),
+                      child: Text(s.t(x['active'] == false ? 'pmg_restore' : 'pmg_archive')),
+                    ),
+            ),
+          if (!ro)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('pmg-site'),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => const _SiteSheet());
+                        if (v != null && mounted) await _save('producerSiteSave', v);
+                      },
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: Text(s.t('pmg_addSite')),
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: const Key('pmg-site'),
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => const _SiteSheet());
-                      if (v != null && mounted) await _save('producerSiteSave', v);
-                    },
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(s.t('pmg_addSite')),
-            ),
-          ),
         ],
       ),
     );
@@ -382,38 +444,40 @@ class _ProducerManagerPartState extends State<ProducerManagerPart> {
 
 /// Relevé de gestion de la période en PDF (entrées, dépenses, bénéfice par mois).
 Future<Uint8List> buildMoneyPdf(S s, {required String from, required String to, required List<(String, Map<String, dynamic>)> months, (pw.Font, pw.Font)? fonts}) async {
-  final f = fonts ??
-      (
-        pw.Font.ttf(await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf')),
-        pw.Font.ttf(await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf')),
-      );
+  final f = fonts ?? (pw.Font.ttf(await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf')), pw.Font.ttf(await rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf')));
   num v(Map<String, dynamic> m, String k) => num.tryParse('${m[k] ?? 0}') ?? 0;
   num total(String k) => months.fold<num>(0, (a, m) => a + v(m.$2, k));
-  final doc = pw.Document(theme: pw.ThemeData.withFont(base: f.$1, bold: f.$2), title: s.t('pmg_pdfTitle'), author: 'CORABEILLE');
-  doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.all(40),
-    build: (_) => [
-      pw.Container(height: 5, color: PdfColor.fromInt(0xFFD4AF37)),
-      pw.SizedBox(height: 10),
-      pw.Text('CORABEILLE', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 18)),
-      pw.Text(s.t('pmg_pdfTitle'), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
-      pw.Text(s.t('pmg_pdfPeriod', {'f': from, 't': to}), style: const pw.TextStyle(fontSize: 10)),
-      pw.SizedBox(height: 14),
-      pw.TableHelper.fromTextArray(
-        headers: [s.t('pmg_month'), s.t('pmg_incomeCorabeille'), s.t('pmg_incomeOther'), s.t('pmg_expenses'), s.t('pmg_profit')],
-        data: [
-          for (final m in months) [m.$1, _xof(v(m.$2, 'income_corabeille')), _xof(v(m.$2, 'income_other')), _xof(v(m.$2, 'expenses')), _xof(v(m.$2, 'profit'))],
-          [s.t('pmg_total'), _xof(total('income_corabeille')), _xof(total('income_other')), _xof(total('expenses')), _xof(total('profit'))],
-        ],
-        headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
-        cellStyle: const pw.TextStyle(fontSize: 9),
-        cellAlignments: {for (var i = 1; i < 5; i++) i: pw.Alignment.centerRight},
-      ),
-      pw.SizedBox(height: 10),
-      pw.Text(s.t('pmg_moneyNote'), style: const pw.TextStyle(fontSize: 8)),
-    ],
-  ));
+  final doc = pw.Document(
+    theme: pw.ThemeData.withFont(base: f.$1, bold: f.$2),
+    title: s.t('pmg_pdfTitle'),
+    author: 'CORABEILLE',
+  );
+  doc.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(40),
+      build: (_) => [
+        pw.Container(height: 5, color: PdfColor.fromInt(0xFFD4AF37)),
+        pw.SizedBox(height: 10),
+        pw.Text('CORABEILLE', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 18)),
+        pw.Text(s.t('pmg_pdfTitle'), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
+        pw.Text(s.t('pmg_pdfPeriod', {'f': from, 't': to}), style: const pw.TextStyle(fontSize: 10)),
+        pw.SizedBox(height: 14),
+        pw.TableHelper.fromTextArray(
+          headers: [s.t('pmg_month'), s.t('pmg_incomeCorabeille'), s.t('pmg_incomeOther'), s.t('pmg_expenses'), s.t('pmg_profit')],
+          data: [
+            for (final m in months) [m.$1, _xof(v(m.$2, 'income_corabeille')), _xof(v(m.$2, 'income_other')), _xof(v(m.$2, 'expenses')), _xof(v(m.$2, 'profit'))],
+            [s.t('pmg_total'), _xof(total('income_corabeille')), _xof(total('income_other')), _xof(total('expenses')), _xof(total('profit'))],
+          ],
+          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+          cellStyle: const pw.TextStyle(fontSize: 9),
+          cellAlignments: {for (var i = 1; i < 5; i++) i: pw.Alignment.centerRight},
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text(s.t('pmg_moneyNote'), style: const pw.TextStyle(fontSize: 8)),
+      ],
+    ),
+  );
   return doc.save();
 }
 
@@ -443,24 +507,30 @@ class _MoveSheetState extends State<_MoveSheet> {
     final ok = q != null && q != 0 && (widget.kind == 'ajustement' || q > 0) && (widget.kind != 'vente_autre' || (a != null && a >= 0));
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${s.t('pmg_mv_${widget.kind}')} · ${widget.label}', style: Theme.of(context).textTheme.titleMedium),
-        TextField(
-          key: const Key('pmg-mv-qty'),
-          controller: _q,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: s.t(widget.kind == 'ajustement' ? 'pmg_adjustQty' : 'pmg_quantity')),
-        ),
-        if (widget.kind == 'vente_autre')
-          TextField(key: const Key('pmg-mv-amount'), controller: _a, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_amount'))),
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const Key('pmg-mv-ok'),
-          onPressed: ok ? () => Navigator.pop(context, {'quantity': q, if (widget.kind == 'vente_autre') 'amount_xof': a}) : null,
-          child: Text(s.t('save')),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${s.t('pmg_mv_${widget.kind}')} · ${widget.label}', style: Theme.of(context).textTheme.titleMedium),
+          TextField(
+            key: const Key('pmg-mv-qty'),
+            controller: _q,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.t(widget.kind == 'ajustement' ? 'pmg_adjustQty' : 'pmg_quantity')),
+          ),
+          if (widget.kind == 'vente_autre')
+            TextField(
+              key: const Key('pmg-mv-amount'),
+              controller: _a,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: s.t('pmg_amount')),
+            ),
+          const SizedBox(height: 12),
+          FilledButton(key: const Key('pmg-mv-ok'), onPressed: ok ? () => Navigator.pop(context, {'quantity': q, if (widget.kind == 'vente_autre') 'amount_xof': a}) : null, child: Text(s.t('save'))),
+        ],
+      ),
     );
   }
 }
@@ -498,72 +568,88 @@ class _BatchSheetState extends State<_BatchSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s.t('pmg_addBatch'), style: Theme.of(context).textTheme.titleMedium),
-          SegmentedButton<String>(
-            segments: [ButtonSegment(value: 'recolte', label: Text(s.t('pmg_recolte'))), ButtonSegment(value: 'fabrication', label: Text(s.t('pmg_fabrication')))],
-            selected: {_kind},
-            onSelectionChanged: (v) => setState(() => _kind = v.first),
-          ),
-          DropdownButtonFormField<String?>(
-            isExpanded: true,
-            initialValue: _product,
-            decoration: InputDecoration(labelText: s.t('pmg_productField')),
-            items: [
-              DropdownMenuItem<String?>(value: null, child: Text(s.t('pmg_otherProduct'))),
-              for (final p in widget.products) DropdownMenuItem<String?>(value: '${p['product_id']}', child: Text('${jsonMap(p['product'])['name'] ?? ''}')),
-            ],
-            onChanged: (v) => setState(() => _product = v),
-          ),
-          if (_product == null) TextField(key: const Key('pmg-batch-label'), controller: _label, maxLength: 120, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_label'))),
-          Row(children: [
-            Expanded(child: TextField(key: const Key('pmg-batch-qty'), controller: _qty, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_quantity')))),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _unit,
-                decoration: InputDecoration(labelText: s.t('pmg_unit')),
-                items: [for (final u in kUnits) DropdownMenuItem(value: u, child: Text(s.t('pmg_u_$u')))],
-                onChanged: (v) => setState(() => _unit = v ?? _unit),
-              ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.t('pmg_addBatch'), style: Theme.of(context).textTheme.titleMedium),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'recolte', label: Text(s.t('pmg_recolte'))),
+                ButtonSegment(value: 'fabrication', label: Text(s.t('pmg_fabrication'))),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (v) => setState(() => _kind = v.first),
             ),
-          ]),
-          if (widget.sites.isNotEmpty)
             DropdownButtonFormField<String?>(
               isExpanded: true,
-              initialValue: _site,
-              decoration: InputDecoration(labelText: s.t('pmg_site')),
+              initialValue: _product,
+              decoration: InputDecoration(labelText: s.t('pmg_productField')),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('—')),
-                for (final x in widget.sites) DropdownMenuItem<String?>(value: '${x['id']}', child: Text('${x['name'] ?? ''}')),
+                DropdownMenuItem<String?>(value: null, child: Text(s.t('pmg_otherProduct'))),
+                for (final p in widget.products) DropdownMenuItem<String?>(value: '${p['product_id']}', child: Text('${jsonMap(p['product'])['name'] ?? ''}')),
               ],
-              onChanged: (v) => setState(() => _site = v),
+              onChanged: (v) => setState(() => _product = v),
             ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event),
-            title: Text(dateTime(context, _date, time: false)),
-            onTap: () async {
-              final d = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: _date);
-              if (d != null) setState(() => _date = d);
-            },
-          ),
-          FilledButton(
-            key: const Key('pmg-batch-ok'),
-            onPressed: ok
-                ? () => Navigator.pop(context, {
-                    'kind': _kind,
-                    'label': label,
-                    'quantity': q,
-                    'unit': _unit,
-                    'produced_on': _iso(_date),
-                    'product_id': ?_product,
-                    'site_id': ?_site,
-                  })
-                : null,
-            child: Text(s.t('pmg_addBatch')),
-          ),
-        ]),
+            if (_product == null)
+              TextField(
+                key: const Key('pmg-batch-label'),
+                controller: _label,
+                maxLength: 120,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: s.t('pmg_label')),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('pmg-batch-qty'),
+                    controller: _qty,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(labelText: s.t('pmg_quantity')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _unit,
+                    decoration: InputDecoration(labelText: s.t('pmg_unit')),
+                    items: [for (final u in kUnits) DropdownMenuItem(value: u, child: Text(s.t('pmg_u_$u')))],
+                    onChanged: (v) => setState(() => _unit = v ?? _unit),
+                  ),
+                ),
+              ],
+            ),
+            if (widget.sites.isNotEmpty)
+              DropdownButtonFormField<String?>(
+                isExpanded: true,
+                initialValue: _site,
+                decoration: InputDecoration(labelText: s.t('pmg_site')),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('—')),
+                  for (final x in widget.sites) DropdownMenuItem<String?>(value: '${x['id']}', child: Text('${x['name'] ?? ''}')),
+                ],
+                onChanged: (v) => setState(() => _site = v),
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event),
+              title: Text(dateTime(context, _date, time: false)),
+              onTap: () async {
+                final d = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: _date);
+                if (d != null) setState(() => _date = d);
+              },
+            ),
+            FilledButton(
+              key: const Key('pmg-batch-ok'),
+              onPressed: ok
+                  ? () => Navigator.pop(context, {'kind': _kind, 'label': label, 'quantity': q, 'unit': _unit, 'produced_on': _iso(_date), 'product_id': ?_product, 'site_id': ?_site})
+                  : null,
+              child: Text(s.t('pmg_addBatch')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -594,32 +680,48 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
     final ok = a != null && a >= 1 && _label.text.trim().length >= 2;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s.t('pmg_addExpense'), style: Theme.of(context).textTheme.titleMedium),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _cat,
-          decoration: InputDecoration(labelText: s.t('pmg_category')),
-          items: [for (final k in kExpenseKinds) DropdownMenuItem(value: k, child: Text(s.t('pmg_ex_$k')))],
-          onChanged: (v) => setState(() => _cat = v ?? _cat),
-        ),
-        TextField(key: const Key('pmg-ex-label'), controller: _label, maxLength: 120, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_label'))),
-        TextField(key: const Key('pmg-ex-amount'), controller: _amount, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_amount'))),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event),
-          title: Text(dateTime(context, _date, time: false)),
-          onTap: () async {
-            final d = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: _date);
-            if (d != null) setState(() => _date = d);
-          },
-        ),
-        FilledButton(
-          key: const Key('pmg-ex-ok'),
-          onPressed: ok ? () => Navigator.pop(context, {'category': _cat, 'label': _label.text.trim(), 'amount_xof': a, 'spent_on': _iso(_date)}) : null,
-          child: Text(s.t('pmg_addExpense')),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.t('pmg_addExpense'), style: Theme.of(context).textTheme.titleMedium),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: _cat,
+            decoration: InputDecoration(labelText: s.t('pmg_category')),
+            items: [for (final k in kExpenseKinds) DropdownMenuItem(value: k, child: Text(s.t('pmg_ex_$k')))],
+            onChanged: (v) => setState(() => _cat = v ?? _cat),
+          ),
+          TextField(
+            key: const Key('pmg-ex-label'),
+            controller: _label,
+            maxLength: 120,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.t('pmg_label')),
+          ),
+          TextField(
+            key: const Key('pmg-ex-amount'),
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.t('pmg_amount')),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event),
+            title: Text(dateTime(context, _date, time: false)),
+            onTap: () async {
+              final d = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: _date);
+              if (d != null) setState(() => _date = d);
+            },
+          ),
+          FilledButton(
+            key: const Key('pmg-ex-ok'),
+            onPressed: ok ? () => Navigator.pop(context, {'category': _cat, 'label': _label.text.trim(), 'amount_xof': a, 'spent_on': _iso(_date)}) : null,
+            child: Text(s.t('pmg_addExpense')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -647,23 +749,37 @@ class _SiteSheetState extends State<_SiteSheet> {
     final area = num.tryParse(_area.text.trim().replaceAll(',', '.'));
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s.t('pmg_addSite'), style: Theme.of(context).textTheme.titleMedium),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _kind,
-          decoration: InputDecoration(labelText: s.t('pmg_siteKind')),
-          items: [for (final k in kSiteKinds) DropdownMenuItem(value: k, child: Text(s.t('pmg_site_$k')))],
-          onChanged: (v) => setState(() => _kind = v ?? _kind),
-        ),
-        TextField(key: const Key('pmg-site-name'), controller: _name, maxLength: 80, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_siteName'))),
-        TextField(controller: _area, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('pmg_area'))),
-        FilledButton(
-          key: const Key('pmg-site-ok'),
-          onPressed: _name.text.trim().length >= 2 ? () => Navigator.pop(context, {'kind': _kind, 'name': _name.text.trim(), if (area != null && area > 0) 'area_m2': area}) : null,
-          child: Text(s.t('pmg_addSite')),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.t('pmg_addSite'), style: Theme.of(context).textTheme.titleMedium),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: _kind,
+            decoration: InputDecoration(labelText: s.t('pmg_siteKind')),
+            items: [for (final k in kSiteKinds) DropdownMenuItem(value: k, child: Text(s.t('pmg_site_$k')))],
+            onChanged: (v) => setState(() => _kind = v ?? _kind),
+          ),
+          TextField(
+            key: const Key('pmg-site-name'),
+            controller: _name,
+            maxLength: 80,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.t('pmg_siteName')),
+          ),
+          TextField(
+            controller: _area,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: s.t('pmg_area')),
+          ),
+          FilledButton(
+            key: const Key('pmg-site-ok'),
+            onPressed: _name.text.trim().length >= 2 ? () => Navigator.pop(context, {'kind': _kind, 'name': _name.text.trim(), if (area != null && area > 0) 'area_m2': area}) : null,
+            child: Text(s.t('pmg_addSite')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -671,7 +787,8 @@ class _SiteSheetState extends State<_SiteSheet> {
 // ── Statistiques ──────────────────────────────────────────────────────────────────────────
 
 class ProducerStatsPart extends StatefulWidget {
-  const ProducerStatsPart({super.key});
+  const ProducerStatsPart({super.key, this.producerId});
+  final String? producerId;
   @override
   State<ProducerStatsPart> createState() => _ProducerStatsPartState();
 }
@@ -695,7 +812,13 @@ class _ProducerStatsPartState extends State<ProducerStatsPart> {
     final now = DateTime.now();
     final from = DateTime(now.year, now.month - (_months - 1), 1);
     try {
-      final d = jsonMap(await AppScope.of(context).api.fn('producerStats', {'from': _iso(from), 'to': _iso(now)}));
+      final api = AppScope.of(context).api;
+      final pid = widget.producerId;
+      final d = jsonMap(
+        await (pid == null
+            ? api.fn('producerStats', {'from': _iso(from), 'to': _iso(now)})
+            : api.fn('producerGestionStaff', {'producer_id': pid, 'part': 'stats', 'from': _iso(from), 'to': _iso(now)})),
+      );
       if (mounted) setState(() => (_d = d, _error = null));
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -722,7 +845,9 @@ class _ProducerStatsPartState extends State<ProducerStatsPart> {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
       children: [
         SegmentedButton<int>(
-          segments: [for (final n in const [3, 6, 12]) ButtonSegment(value: n, label: Text(s.t('pmg_nMonths', {'n': '$n'})))],
+          segments: [
+            for (final n in const [3, 6, 12]) ButtonSegment(value: n, label: Text(s.t('pmg_nMonths', {'n': '$n'}))),
+          ],
           selected: {_months},
           onSelectionChanged: (v) {
             setState(() => (_months = v.first, _d = null));
@@ -730,12 +855,14 @@ class _ProducerStatsPartState extends State<ProducerStatsPart> {
           },
         ),
         const SizedBox(height: 8),
-        KpiGrid(items: [
-          Kpi(id: 'pst-c', label: s.t('pmg_statCorabeille'), value: _xof(num.tryParse('${totals['corabeille_xof'] ?? 0}')), icon: Icons.storefront_outlined),
-          Kpi(id: 'pst-o', label: s.t('pmg_incomeOther'), value: _xof(num.tryParse('${totals['other_xof'] ?? 0}')), icon: Icons.point_of_sale_outlined),
-          Kpi(id: 'pst-r', label: s.t('pmg_rating'), value: rating['average'] != null ? '${rating['average']} / 5' : '—', icon: Icons.star_outline),
-          Kpi(id: 'pst-p', label: s.t('pmg_pickups'), value: '${pickups['collected'] ?? 0}', icon: Icons.local_shipping_outlined),
-        ]),
+        KpiGrid(
+          items: [
+            Kpi(id: 'pst-c', label: s.t('pmg_statCorabeille'), value: _xof(num.tryParse('${totals['corabeille_xof'] ?? 0}')), icon: Icons.storefront_outlined),
+            Kpi(id: 'pst-o', label: s.t('pmg_incomeOther'), value: _xof(num.tryParse('${totals['other_xof'] ?? 0}')), icon: Icons.point_of_sale_outlined),
+            Kpi(id: 'pst-r', label: s.t('pmg_rating'), value: rating['average'] != null ? '${rating['average']} / 5' : '—', icon: Icons.star_outline),
+            Kpi(id: 'pst-p', label: s.t('pmg_pickups'), value: '${pickups['collected'] ?? 0}', icon: Icons.local_shipping_outlined),
+          ],
+        ),
         Text(
           [
             s.t('pmg_units', {'n': '${totals['qty'] ?? 0}'}),
@@ -747,36 +874,49 @@ class _ProducerStatsPartState extends State<ProducerStatsPart> {
         SectionTitle(s.t('pmg_byMonth')),
         SizedBox(
           height: 160,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final m in months)
-              Expanded(
-                child: Tooltip(
-                  message: '${_monthLabel(context, '${m['month']}')} : ${_xof(num.tryParse('${m['corabeille_xof'] ?? 0}'))} + ${_xof(num.tryParse('${m['other_xof'] ?? 0}'))}',
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      Container(height: 120 * ((num.tryParse('${m['other_xof'] ?? 0}') ?? 0) / max), color: gold.withValues(alpha: 0.35)),
-                      Container(height: 120 * ((num.tryParse('${m['corabeille_xof'] ?? 0}') ?? 0) / max), color: gold),
-                      const SizedBox(height: 4),
-                      Text(_monthLabel(context, '${m['month']}'), style: const TextStyle(fontSize: 10), overflow: TextOverflow.ellipsis),
-                    ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final m in months)
+                Expanded(
+                  child: Tooltip(
+                    message: '${_monthLabel(context, '${m['month']}')} : ${_xof(num.tryParse('${m['corabeille_xof'] ?? 0}'))} + ${_xof(num.tryParse('${m['other_xof'] ?? 0}'))}',
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(height: 120 * ((num.tryParse('${m['other_xof'] ?? 0}') ?? 0) / max), color: gold.withValues(alpha: 0.35)),
+                          Container(height: 120 * ((num.tryParse('${m['corabeille_xof'] ?? 0}') ?? 0) / max), color: gold),
+                          const SizedBox(height: 4),
+                          Text(_monthLabel(context, '${m['month']}'), style: const TextStyle(fontSize: 10), overflow: TextOverflow.ellipsis),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
-        ListGroup(children: [
-          for (final m in months)
-            CompactTile(
-              icon: Icons.calendar_month_outlined,
-              title: _monthLabel(context, '${m['month']}'),
-              subtitle: '${_xof(num.tryParse('${m['corabeille_xof'] ?? 0}'))} + ${_xof(num.tryParse('${m['other_xof'] ?? 0}'))} · ${s.t('pmg_units', {'n': '${m['qty'] ?? 0}'})}${m['rating'] != null ? ' · ${m['rating']}/5' : ''}',
-            ),
-        ]),
+        ListGroup(
+          children: [
+            for (final m in months)
+              CompactTile(
+                icon: Icons.calendar_month_outlined,
+                title: _monthLabel(context, '${m['month']}'),
+                subtitle:
+                    '${_xof(num.tryParse('${m['corabeille_xof'] ?? 0}'))} + ${_xof(num.tryParse('${m['other_xof'] ?? 0}'))} · ${s.t('pmg_units', {'n': '${m['qty'] ?? 0}'})}${m['rating'] != null ? ' · ${m['rating']}/5' : ''}',
+              ),
+          ],
+        ),
         SectionTitle(s.t('pmg_top')),
         if (top.isEmpty) Text(s.t('pmg_noSales')),
         for (final (i, p) in top.indexed)
-          CompactTile(icon: Icons.emoji_events_outlined, title: '${i + 1}. ${p['name'] ?? s.t('pmg_product')}', subtitle: '${s.t('pmg_units', {'n': '${p['qty'] ?? 0}'})} · ${_xof(num.tryParse('${p['net_xof'] ?? 0}'))}'),
+          CompactTile(
+            icon: Icons.emoji_events_outlined,
+            title: '${i + 1}. ${p['name'] ?? s.t('pmg_product')}',
+            subtitle: '${s.t('pmg_units', {'n': '${p['qty'] ?? 0}'})} · ${_xof(num.tryParse('${p['net_xof'] ?? 0}'))}',
+          ),
       ],
     );
   }
@@ -785,7 +925,8 @@ class _ProducerStatsPartState extends State<ProducerStatsPart> {
 // ── Historique ────────────────────────────────────────────────────────────────────────────
 
 class ProducerHistoryPart extends StatefulWidget {
-  const ProducerHistoryPart({super.key});
+  const ProducerHistoryPart({super.key, this.producerId});
+  final String? producerId;
   @override
   State<ProducerHistoryPart> createState() => _ProducerHistoryPartState();
 }
@@ -816,7 +957,13 @@ class _ProducerHistoryPartState extends State<ProducerHistoryPart> {
 
   Future<void> _load() async {
     try {
-      final d = jsonMap(await AppScope.of(context).api.fn('producerHistory', {'from': _iso(_from), 'to': _iso(_to)}));
+      final api = AppScope.of(context).api;
+      final pid = widget.producerId;
+      final d = jsonMap(
+        await (pid == null
+            ? api.fn('producerHistory', {'from': _iso(_from), 'to': _iso(_to)})
+            : api.fn('producerGestionStaff', {'producer_id': pid, 'part': 'history', 'from': _iso(_from), 'to': _iso(_to)})),
+      );
       if (mounted) setState(() => (_d = d, _error = null));
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -850,36 +997,45 @@ class _ProducerHistoryPartState extends State<ProducerHistoryPart> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
       children: [
-        Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          OutlinedButton.icon(onPressed: () => _pick(true), icon: const Icon(Icons.event), label: Text('${s.t('pmg_from')} ${dateTime(context, _from, time: false)}')),
-          OutlinedButton.icon(onPressed: () => _pick(false), icon: const Icon(Icons.event), label: Text('${s.t('pmg_to')} ${dateTime(context, _to, time: false)}')),
-        ]),
-        TextField(key: const Key('pmg-h-search'), controller: _q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: s.t('pmg_search'), prefixIcon: const Icon(Icons.search))),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(onPressed: () => _pick(true), icon: const Icon(Icons.event), label: Text('${s.t('pmg_from')} ${dateTime(context, _from, time: false)}')),
+            OutlinedButton.icon(onPressed: () => _pick(false), icon: const Icon(Icons.event), label: Text('${s.t('pmg_to')} ${dateTime(context, _to, time: false)}')),
+          ],
+        ),
+        TextField(
+          key: const Key('pmg-h-search'),
+          controller: _q,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: s.t('pmg_search'), prefixIcon: const Icon(Icons.search)),
+        ),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final g in ['all', ...kHistoryGroups.keys])
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(key: Key('pmg-h-$g'), selected: _group == g, label: Text(s.t('pmg_g_$g')), onSelected: (_) => setState(() => _group = g)),
-              ),
-          ]),
+          child: Row(
+            children: [
+              for (final g in ['all', ...kHistoryGroups.keys])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(key: Key('pmg-h-$g'), selected: _group == g, label: Text(s.t('pmg_g_$g')), onSelected: (_) => setState(() => _group = g)),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         if (_error != null)
           ErrorState(_error!, onRetry: _load)
         else if (d == null)
-          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          const Center(
+            child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+          )
         else ...[
           if (d['truncated'] == true) Text(s.t('pmg_truncated'), style: Theme.of(context).textTheme.bodySmall),
           if (rows.isEmpty) EmptyState(s.t('pmg_hEmpty'), icon: Icons.history),
-          for (final r in rows)
-            CompactTile(
-              icon: Icons.history,
-              title: historyText(s, r),
-              subtitle: dateTime(context, DateTime.tryParse('${r['at'] ?? ''}')),
-            ),
+          for (final r in rows) CompactTile(icon: Icons.history, title: historyText(s, r), subtitle: dateTime(context, DateTime.tryParse('${r['at'] ?? ''}'))),
         ],
       ],
     );

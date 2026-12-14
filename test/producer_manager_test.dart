@@ -43,6 +43,16 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget c
             'sites': [],
             'expenses': [],
           });
+        case 'producerGestionStaff':
+          return _ok({
+            'money': [
+              {'month': '2026-12', 'income_corabeille': 30000, 'income_other': 0, 'expenses': 0, 'profit': 30000},
+            ],
+            'stock': [
+              {'item': 'gombo', 'label': 'Gombo', 'unit': 'kg', 'on_hand': 4, 'produced': 4},
+            ],
+            'batches': [], 'sites': [], 'expenses': [],
+          });
         case 'producerStockAlerts':
           return _ok([]);
         case 'producerStats':
@@ -140,5 +150,15 @@ void main() {
       ('déc. 2026', {'income_corabeille': 30000, 'income_other': 5000, 'expenses': 8000, 'profit': 27000}),
     ]);
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
+  testWidgets('équipe : gestion d\'un producteur en lecture seule', (tester) async {
+    final calls = await _show(tester, const ProducerManagerPart(products: [], producerId: 'p1'));
+    expect(find.text('30 000 F CFA'), findsWidgets);
+    expect(calls.where((c) => c.$1 == 'producerGestionStaff').single.$2['producer_id'], 'p1');
+    expect(calls.where((c) => c.$1 == 'producerManager' || c.$1 == 'producerStockAlerts'), isEmpty);
+    expect(find.byKey(const Key('pmg-batch')), findsNothing);
+    expect(find.byKey(const Key('pmg-expense')), findsNothing);
+    expect(find.byKey(const Key('pmg-move-perte-gombo')), findsNothing);
   });
 }

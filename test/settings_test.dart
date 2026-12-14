@@ -296,6 +296,11 @@ void main() {
     expect(siteSettingsPath('securite'), '/admin/reglages?s=securite');
   });
 
+  testWidgets('centre : l\'administrateur voit Producteurs', (tester) async {
+    await _show(tester, const SettingsCenterScreen(), role: 'admin');
+    expect(find.byKey(const Key('set-cat-producteurs')), findsOneWidget);
+  });
+
   testWidgets('centre : le gestionnaire boutique ne voit que ses catégories', (
     tester,
   ) async {

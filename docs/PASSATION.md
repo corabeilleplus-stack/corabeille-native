@@ -1163,3 +1163,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/order_producer_reviews.dart`, dans le détail d'une commande livrée (« Mes commandes ») : producteurs de la commande et avis déjà donnés (`orderReviewTargets`), note de 1 à 5 et commentaire (`producerReviewAdd`), délai passé indiqué.
 - Lot 3 (Producteurs) terminé : parité 38 % → 91 % ; il reste les contre-signatures et virements, traités avec le lot 7 (Finances).
 - Tests : `test/order_reviews_test.dart`.
+
+## Lot 81 — 0.82.0, session A (14/12/2026) : la gestion d'un producteur vue par l'administration
+
+- Demande du propriétaire : voir depuis l'administration la gestion d'un producteur.
+- Hub : `producerGestionStaff` (part = manager | stats | history ; administration et boutique ; lecture seule ; `prod_manager_view` appelée pour ce producteur après le contrôle du rôle) ; site : section repliable dans le dossier (`ProducerGestionStaff.jsx`).
+- Application : ligne « Gestion du producteur » dans le dossier → `ProducerGestionTab(producerId:)` en lecture seule (aucun bouton d'écriture, pas d'alertes).
+- À venir (accord du propriétaire le 14/12/2026, migration à faire valider) : modes de reversement par catégorie (après chaque vente, semaine, mois, seuil), compte de réception Mobile Money ou banque choisi par le producteur et verrouillé (changement sur demande écrite validée par l'administration), commission sur le prix HT, détail TVA et AIB collectées et reversées sur chaque vente et relevé.
