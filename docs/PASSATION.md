@@ -1177,3 +1177,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Hub : `src/functions/fiscal.functions.ts` (fiscalHome, fiscalUploadSlot, fiscalSaveProfile, fiscalSignMandate, fiscalSubmit, producerLogoSave, fiscalFileUrl, fiscalBoard, fiscalScaleSave, fiscalReview, fiscalOverride, proofJournal, proofCheck, proofExport) ; code de confirmation au motif « producer » pour le logo, le profil fiscal et le mandat.
 - Application : `producer_fiscal.dart` (logo, profil fiscal, mandat, envoi, taux, journal) dans le dossier en cours et l'onglet Profil ; `staff_producer_fiscal.dart` (onglets Fiscalité et Preuves, administrateur seulement) ; `core/proof_pdf.dart` (dossier de preuve PDF, logo tel quel).
 - À venir : étape 2 (catalogue des frais de CORABEILLE), étape 3 (calcul à chaque vente, intégration des écrans de reversement de 0177), étapes 4 à 6 (versements à l'État, rapports et reçus, facture normalisée après avis du comptable).
+
+## Lot 83 — 0.84.0, session A (14/12/2026) : frais de CORABEILLE (caisse fiscale, étape 2)
+
+- Base : 0180 appliquée avec l'accord écrit du propriétaire (catalogue `fee_types` vide au départ, registre `producer_fees`, campagne choisie par le producteur, abonnements automatiques chaque nuit à 00:40, annulation avec motif, preuve chaînée).
+- Hub : feeMine, feeSubscribe (code « producer »), feeBoard, feeTypeSave, feeCharge, feeCancel ; site : `Fees.jsx` (onglet Argent du producteur, onglet Fiscalité de l'administration).
+- Application : `fees.dart` (`ProducerFeesSection` dans l'onglet Argent, `FeesAdminSection` dans l'onglet Fiscalité).
+- À venir : étape 3 (calcul à chaque vente : taxes selon le profil fiscal, commission sur le HT, frais « à chaque vente », retenue des frais dus sur le relevé, écrans de reversement de 0177).

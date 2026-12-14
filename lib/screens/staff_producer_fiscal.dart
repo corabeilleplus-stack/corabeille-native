@@ -16,6 +16,7 @@ import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/reason_dialog.dart';
 import 'bee_invoice.dart' show sharePdf;
+import 'fees.dart';
 import 'producer_fiscal.dart';
 
 /// Tests : remplace la fabrication du PDF (polices et logo chargés depuis les ressources).
@@ -266,6 +267,7 @@ class _FiscalAdminTabState extends State<FiscalAdminTab> {
               ]),
             ),
           ),
+        const FeesAdminSection(),
       ],
     );
   }

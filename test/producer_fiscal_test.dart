@@ -10,6 +10,7 @@ import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/core/proof_pdf.dart';
 import 'package:corabeille/screens/bee_invoice.dart' show debugSharePdf;
+import 'package:corabeille/screens/fees.dart';
 import 'package:corabeille/screens/producer_fiscal.dart';
 import 'package:corabeille/screens/staff_producer_fiscal.dart';
 import 'package:corabeille/strings.dart';
@@ -230,5 +231,65 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     final bytes = await buildProofPdf(S('fr'), {'producer': {'display_name': 'Ferme'}, 'chain': {'ok': true, 'checked': 0}});
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
+  test('frais : charge utile', () {
+    expect(
+      feePayload({'code': ' Abo ', 'label': 'Abo', 'kind': 'subscription', 'trigger': 'period', 'calc': 'fixed', 'amount_xof': '2000', 'vat_pct': '', 'categories': <String>[], 'active': true}),
+      {'code': 'abo', 'label': 'Abo', 'kind': 'subscription', 'trigger': 'period', 'calc': 'fixed', 'active': true, 'amount_xof': 2000, 'period': 'month', 'categories': <String>[]},
+    );
+  });
+
+  testWidgets('frais : campagne choisie seulement après le code', (tester) async {
+    final calls = await _show(tester, const SingleChildScrollView(child: ProducerFeesSection()), {
+      'feeMine': {
+        'fees': [
+          {'id': 'a', 'label': 'Logistique', 'total_xof': 450, 'vat_xof': 0, 'status': 'due', 'created_at': '2026-12-14T10:00:00Z', 'reference': 'BL-12'},
+        ],
+        'campaigns': [
+          {'id': '11111111-1111-4111-8111-111111111111', 'label': 'Campagne A', 'trigger': 'subscribe', 'calc': 'fixed', 'amount_xof': 5000},
+        ],
+        'rates': [],
+      },
+    });
+    expect(find.textContaining('À retenir'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fe-choose-11111111-1111-4111-8111-111111111111')));
+    await tester.pumpAndSettle();
+    expect(calls.any((c) => c.$1 == 'feeSubscribe'), isFalse);
+    await tester.enterText(find.byKey(const Key('acc-code')), '123456');
+    await tester.tap(find.byKey(const Key('acc-code-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'feeSubscribe').single.$2, {
+      'ticket': '11111111-1111-4111-8111-111111111111',
+      'fee_type_id': '11111111-1111-4111-8111-111111111111',
+    });
+  });
+
+  testWidgets('frais : catalogue, création d\'un abonnement', (tester) async {
+    final calls = await _show(tester, const SingleChildScrollView(child: FeesAdminSection()), {
+      'feeBoard': {'types': [], 'fees': [], 'producers': []},
+    });
+    await tester.tap(find.byKey(const Key('fe-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fe-f-code')), 'abo_mois');
+    await tester.enterText(find.byKey(const Key('fe-f-label')), 'Abonnement plateforme');
+    await tester.tap(find.byKey(const Key('fe-f-trigger')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abonnement').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fe-f-amount_xof')), '2000');
+    await tester.tap(find.byKey(const Key('fe-f-save')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'feeTypeSave').single.$2, {
+      'code': 'abo_mois',
+      'label': 'Abonnement plateforme',
+      'kind': 'platform',
+      'trigger': 'period',
+      'calc': 'fixed',
+      'active': false,
+      'amount_xof': 2000,
+      'period': 'month',
+      'categories': <String>[],
+    });
   });
 }

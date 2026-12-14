@@ -5,6 +5,7 @@
 // 6 chiffres) puis producerPickupHandover (code à donner au livreur), producerThread /
 // producerMessagePost (messages avec l'équipe, annonces). Le serveur vérifie que le compte est
 // bien celui du producteur. Mise à jour toutes les 30 s et au retour dans l'application.
+import 'fees.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -443,6 +444,8 @@ class _ProducerSpaceState extends State<ProducerSpace>
             ),
             trailing: Text(fcfa(context, (x['net_xof'] as num?)?.toInt())),
           ),
+        // Frais de CORABEILLE (0180) : retenus sur le prochain versement.
+        const ProducerFeesSection(),
       ],
     );
   }
