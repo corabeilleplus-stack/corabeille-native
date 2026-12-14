@@ -1089,3 +1089,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   - fiche équipe, lieu privé : facture ou reçu en PDF à partager ;
   - payeur, `/urgences/facture/<jeton>` (lien SMS ou WhatsApp, sans compte) : rapport, facture, paiement Mobile Money (`beeAlertInvoicePayPrepare` / `beeAlertInvoicePayConfirm`), PDF. App Link `/urgences/facture/` et lecture par `understandScan`.
 - Tests : `test/bee_invoice_test.dart` (5 cas, dont un vrai PDF).
+
+## Lot 71 — 0.73.0, session A (14/12/2026) : directs de présentation des producteurs (lot 3, première partie)
+
+- `lib/screens/live_interact.dart` (page d'un direct) : invitation à co-animer ou à intervenir à l'écran (accepter / refuser, `liveInvitationRespond`), demande de participation et son annulation (`liveJoinRequest`), demande d'accès à un direct privé, producteur en cours de présentation avec ses produits (`current_producer` de `liveFeed`), commentaire épinglé, boutons de l'animateur ouverts dans l'application.
+- `lib/screens/producer_lives.dart` (espace producteur) : invitations aux programmes (`myPrograms`, `programRespond`), passages prévus avec l'heure, lien à partager, filières (`producerBranches`, `producerBranchesSave`).
+- Le site non plus ne met pas plusieurs personnes à l'image : un co-animateur accepté n'a qu'une pastille. Proposition « plateau » (salon Daily + diffusion vers l'entrée Cloudflare du direct) en attente de la décision du propriétaire.
+- Tests : `test/live_cohost_test.dart` (4 cas).

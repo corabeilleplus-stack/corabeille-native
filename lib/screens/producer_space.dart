@@ -20,6 +20,7 @@ import '../core/live_sync.dart';
 import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
 import 'producer_docs.dart';
+import 'producer_lives.dart';
 
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
@@ -258,6 +259,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
           SectionTitle(s.t('staffTodayTodo')),
           todo,
           const ProducerDocsSection(),
+          const ProducerLivesSection(),
           ProducerDirectSection(names: names),
         ];
         if (c.maxWidth >= 900) {

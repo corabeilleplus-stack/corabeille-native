@@ -13,6 +13,7 @@ import 'package:video_player/video_player.dart';
 import '../core/live_sync.dart';
 import '../core/pip.dart';
 import '../models.dart';
+import 'live_interact.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -208,6 +209,8 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
   bool _started = false;
   final _input = TextEditingController();
   bool _sending = false;
+  // Fil du direct : ma place (invitation, demande), producteur présenté, épinglé, boutons.
+  Map<String, dynamic> _meta = const {};
 
   @override
   void didChangeDependencies() {
@@ -239,6 +242,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
       setState(() => _data = d);
       final hls = '${jsonMap(d['player'])['hls'] ?? ''}';
       if (hls.startsWith('https://')) await _play(hls);
+      if (d['can_watch'] != true && mounted && AppScope.of(context).auth.signedIn) unawaited(_feed());
       if (d['can_watch'] == true) {
         unawaited(_feed());
         _poll = Timer.periodic(const Duration(seconds: 6), (_) {
@@ -291,6 +295,7 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
         if (_after > 0) 'after': _after,
       }));
       if (!mounted || d['ready'] != true) return;
+      setState(() => _meta = d);
       final rows = jsonList(d['comments']);
       if (rows.isEmpty) return;
       setState(() {
@@ -396,7 +401,9 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
                     : s.t('liveLogin'),
             icon: Icons.lock_outline,
           ),
-          if (reason == 'login')
+          if (reason == 'login' && AppScope.of(context).auth.signedIn)
+            LiveAccessRequest(id: widget.id, me: jsonList(_meta['me']), onChanged: _feed)
+          else if (reason == 'login')
             FilledButton(
               onPressed: () => context.go('/moi'),
               child: Text(s.t('login')),
@@ -451,6 +458,19 @@ class _LiveWatchScreenState extends State<LiveWatchScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text('${stream['description']}'),
                 ),
+              LiveParticipation(
+                id: widget.id,
+                me: jsonList(_meta['me']),
+                joinMode: '${_meta['join_mode'] ?? stream['join_mode'] ?? 'request'}',
+                signedIn: AppScope.of(context).auth.signedIn,
+                onChanged: _feed,
+              ),
+              if (_meta['current_producer'] is Map) CurrentProducerCard(producer: jsonMap(_meta['current_producer'])),
+              LiveHighlights(
+                pinned: _meta['pinned'] is Map ? jsonMap(_meta['pinned']) : null,
+                buttons: jsonList(_meta['buttons']),
+              ),
+              const SizedBox(height: 8),
               Text(s.t('liveComments'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (_comments.isEmpty) Text(s.t('liveNoComments')),
