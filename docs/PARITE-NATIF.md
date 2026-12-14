@@ -7,17 +7,14 @@ mon-profil               5/18   27%  manque: gestionAddKeyFinish, gestionAddKeyS
 api                      5/14   35%  manque: contentTranslations, exchangeRulesBoard, exchangeSave, exchangeSaveEventType, exchangeSaveRule, exchangeSetOutbound, exchangeTest, exchangesBoard, exchangesJournal
 opportunites             5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
 services                 5/14   35%  manque: contentDelete, contentList, contentSave, contentTranslationReview, contentTranslationSave, contentTranslations, mailboxChoices, translateTexts, translationConfig
-producteurs             19/49   38%  manque: cosignCancel, cosignRequest, cosignStatus, myReputation, orderReviewTargets, pawapayTransfers, producerAdminRate, producerAnnounce, producerComplianceGet, producerComplianceSave, producerFileUrl, producerInbox, producerRecordVisit, producerReferralSettingsGet …
 boutique                11/25   44%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, productReviewApprove, productVariants, productsPendingReview, stockAlerts, stockAlertsSave, toggleCatalogue, translateTexts, translationConfig, variantCommand
 boites                  13/28   46%  manque: inboxAssignees, inboxBoxCounts, inboxCategories, inboxCategorySave, inboxFeaturesSave, inboxPersonHistory, inboxSetCategory, inboxTemplateDelete, inboxTemplateSave, inboxTemplates, inboxTransfer, mailboxChoices, mailboxSave, socialInboxBoard …
 formations              17/33   51%  manque: attestationIssue, attestationRevoke, attestationSettingsSave, contentTranslationReview, contentTranslationSave, contentTranslations, formationAttestations, formationCancel, formationCreateCode, formationDelete, formationMarkCompleted, formationRevokeCode, productCommand, toggleCatalogue …
 blog                    10/18   55%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, formationDelete, productCommand, toggleCatalogue, translateTexts, translationConfig
 partenaires              5/9    55%  manque: businessCommand, contentTranslations, partnersPageSave, partnersPageSettings
 preparation             22/38   57%  manque: collectionReceiveAtDepot, collectionsForDepot, pickingList, prepCheckRef, prepPickLot, prepResolveIssue, prepUnpickLot, siteOrigin, svcCheck, svcComplete, svcMine, svcPlan, svcProofUpload, svcTeamList …
-directs.$id              8/13   61%  manque: contentTranslations, liveInvitationRespond, liveJoinRequest, liveWatchPing, turnstileConfig
 images-ia                5/8    62%  manque: aiImageGenerate, aiImageSettingsSave, aiImageStudio
 commandes               17/27   62%  manque: cosignCancel, cosignRequest, cosignStatus, orderAssign, orderCancelCause, orderNoteAdd, orderTeam, ordersExport, ordersOverview, pawapayTransfers
-reglages               102/158  64%  manque: accountAdminView, accountNameRequests, accountNameReview, adminUserHistory, businessCommand, contentTranslations, cosignCancel, cosignRequest, cosignStatus, courierRatingsStaff, courierSosSettings, courierStatsView, fleetCourierDocuments, messagingSettings …
 flotte                  23/35   65%  manque: cosignCancel, cosignRequest, cosignStatus, courierRatingsStaff, courierSosSettings, courierStatsView, fleetCourierDocuments, pawapayTransfers, staffCourierBroadcast, staffCourierDocSettings, staffCourierStats, staffCourierStatsSettings
 ruchers                 11/16   68%  manque: contentTranslations, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 membre.ruchers          11/16   68%  manque: contentTranslations, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
@@ -32,7 +29,9 @@ tracabilite             16/21   76%  manque: contentTranslations, pickingList, s
 finances                10/13   76%  manque: cosignCancel, cosignRequest, cosignStatus
 notifications           10/13   76%  manque: pushPublicKey, pushSubscribe, pushUnsubscribe
 terrain                 10/13   76%  manque: pushPublicKey, pushSubscribe, pushUnsubscribe
+directs.$id             10/13   76%  manque: contentTranslations, liveWatchPing, turnstileConfig
 etiquettes              16/20   80%  manque: pickingList, siteOrigin, traceRights, voidUnit
+reglages               128/158  81%  manque: accountAdminView, accountNameRequests, accountNameReview, adminUserHistory, businessCommand, contentTranslations, cosignCancel, cosignRequest, cosignStatus, courierRatingsStaff, courierSosSettings, courierStatsView, fleetCourierDocuments, messagingSettings …
 apiculteurs              5/6    83%  manque: beekeeperBoard
 bienvenue                5/6    83%  manque: contentTranslations
 campagnes                5/6    83%  manque: contentTranslations
@@ -41,10 +40,11 @@ materiel                 5/6    83%  manque: contentTranslations
 mes-taches               6/7    85%  manque: contentTranslations
 urgences                38/42   90%  manque: cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 crm                     10/11   90%  manque: contactErase
+producteurs             45/49   91%  manque: cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 mes-directs             19/20   95%  manque: trainerStreams
 diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
 contenus                10/10  100%  manque: 
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 408  registre: 844
+natif total fonctions: 469  registre: 847
 ```

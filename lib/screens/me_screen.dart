@@ -1,5 +1,6 @@
 // Onglet « Moi » : connexion, puis le compte de la personne (`/api/app/v1/moi`) : compte à
 // compléter, puis une carte profil et trois listes groupées (Compte, Préférences, Assistance).
+import 'order_producer_reviews.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -495,6 +496,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   title: Text(s.t('st_$status')),
                   subtitle: Text(dateTime(context, at)),
                 ),
+              // Commande livrée : avis sur les producteurs (le serveur dit s'il y en a et si c'est ouvert).
+              if (widget.summary?.status == 'delivered' || d.steps.any((x) => x.$1 == 'delivered'))
+                OrderProducerReviews(orderId: widget.id),
             ],
           );
         },

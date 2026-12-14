@@ -1157,3 +1157,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   - Historique (`producerHistory` : dates, recherche, filtres par famille, mêmes textes que le site).
 - Tests : `test/producer_manager_test.dart`.
 - Reste du lot 3 : avis des clients sur les producteurs après une commande (`orderReviewTargets`, `producerReviewAdd`).
+
+## Lot 80 — 0.81.1, session A (14/12/2026) : avis des clients sur les producteurs — fin du lot 3
+
+- `lib/screens/order_producer_reviews.dart`, dans le détail d'une commande livrée (« Mes commandes ») : producteurs de la commande et avis déjà donnés (`orderReviewTargets`), note de 1 à 5 et commentaire (`producerReviewAdd`), délai passé indiqué.
+- Lot 3 (Producteurs) terminé : parité 38 % → 91 % ; il reste les contre-signatures et virements, traités avec le lot 7 (Finances).
+- Tests : `test/order_reviews_test.dart`.
