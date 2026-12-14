@@ -22,6 +22,7 @@ import 'guide_screen.dart' show HelpButton;
 import 'producer_docs.dart';
 import 'producer_lives.dart';
 import 'producer_onboarding.dart';
+import 'producer_manager.dart';
 import 'producer_product_form.dart';
 
 
@@ -131,7 +132,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
       );
     }
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('space_producteur')),
@@ -152,6 +153,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
               Tab(text: s.t('pr_money')),
               Tab(text: s.t('pr_messages')),
               Tab(text: s.t('pr_profile')),
+              Tab(text: s.t('pmg_tab')),
             ],
           ),
         ),
@@ -167,6 +169,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
                   _refresh(_money(context, d)),
                   const ProducerMessages(),
                   ProducerProfileTab(data: d, onChanged: _load),
+                  ProducerGestionTab(products: jsonList(d['products'])),
                 ],
               ),
       ),

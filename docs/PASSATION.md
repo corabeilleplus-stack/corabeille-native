@@ -1148,3 +1148,12 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/producer_product_form.dart` : formulaire `producerProposeProduct` (nom, description, catégorie parmi les siennes, poids, dépôt ou chez soi avec quantité, prix proposé et part après commission `producerShare`, 8 photos). Ouvert par « Proposer un produit » et « Modifier » (produit proposé ou à corriger) dans l'onglet Produits.
 - Hub 3a2965b : `MEDIA_PURPOSES.product` accepte aussi le rôle `producer` (photos de ses produits, dans son dossier, comme l'envoi direct du site).
 - Reste du lot 3 : onglet Gestion (stock, lots, dépenses, sites, alertes, statistiques, historique), avis des clients sur une commande.
+
+## Lot 79 — 0.81.0, session A (14/12/2026) : onglet Gestion du producteur (lot 3, huitième partie)
+
+- `lib/screens/producer_manager.dart` (onglet « Gestion » de l'espace producteur, trois parties) :
+  - Gestion (`producerManager` sur ce mois / 3 mois / l'année) : argent par mois (part CORABEILLE, autres ventes, dépenses, bénéfice), stock (vente hors CORABEILLE, perte, inventaire : `producerStockMove`), seuils d'alerte (`producerStockAlerts`, `producerStockAlertSave`), récoltes et fabrications (`producerBatchAdd`, lot automatique), dépenses (`producerExpenseAdd`, `producerExpenseCancel`), sites (`producerSiteSave`), relevé de la période en PDF à partager (module pdf) ;
+  - Statistiques (`producerStats`, 3/6/12 mois : chiffres, barres par mois, meilleurs produits) ;
+  - Historique (`producerHistory` : dates, recherche, filtres par famille, mêmes textes que le site).
+- Tests : `test/producer_manager_test.dart`.
+- Reste du lot 3 : avis des clients sur les producteurs après une commande (`orderReviewTargets`, `producerReviewAdd`).
