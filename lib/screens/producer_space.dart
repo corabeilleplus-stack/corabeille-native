@@ -154,7 +154,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
                   _refresh(_products(context, d)),
                   _refresh(_pickups(context, d)),
                   _refresh(_money(context, d)),
-                  const _ProducerMessages(),
+                  const ProducerMessages(),
                 ],
               ),
       ),
@@ -762,13 +762,17 @@ class _PickupCardState extends State<_PickupCard> {
   }
 }
 
-class _ProducerMessages extends StatefulWidget {
-  const _ProducerMessages();
+/// Fil producteur ↔ équipe. Sans [producerId] : le producteur connecté ; avec : l'équipe dans le
+/// fil de ce producteur (le serveur vérifie le rôle).
+class ProducerMessages extends StatefulWidget {
+  const ProducerMessages({super.key, this.producerId});
+  final String? producerId;
   @override
-  State<_ProducerMessages> createState() => _ProducerMessagesState();
+  State<ProducerMessages> createState() => _ProducerMessagesState();
 }
 
-class _ProducerMessagesState extends State<_ProducerMessages> {
+class _ProducerMessagesState extends State<ProducerMessages> {
+  Map<String, dynamic> get _who => {'producer_id': ?widget.producerId};
   Map<String, dynamic>? _d;
   final _c = TextEditingController();
   bool _sending = false;
@@ -791,7 +795,7 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
 
   Future<void> _load() async {
     try {
-      final d = jsonMap(await AppScope.of(context).api.fn('producerThread', {}));
+      final d = jsonMap(await AppScope.of(context).api.fn('producerThread', _who));
       if (mounted) setState(() => _d = d);
     } catch (_) {
       if (mounted) setState(() => _d = const {'messages': []});
@@ -803,7 +807,7 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
     if ((text.isEmpty && files.isEmpty) || _sending) return;
     setState(() => _sending = true);
     try {
-      await AppScope.of(context).api.fn('producerMessagePost', {'body': text, 'files': files});
+      await AppScope.of(context).api.fn('producerMessagePost', {..._who, 'body': text, 'files': files});
       _c.clear();
       await _load();
     } catch (e) {
@@ -902,7 +906,7 @@ class _ProducerMessagesState extends State<_ProducerMessages> {
                       : () async {
                           final api = AppScope.of(context).api;
                           try {
-                            final path = await attachChatPhoto(context, api, 'producerChatUpload');
+                            final path = await attachChatPhoto(context, api, 'producerChatUpload', _who);
                             if (path != null) await _send(files: [path]);
                           } catch (e) {
                             if (context.mounted) {

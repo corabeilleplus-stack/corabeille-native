@@ -1120,3 +1120,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/staff_producer_stock.dart` : onglet Dépôts (mouvement de dépôt ou de retour `producerRecordMove` avec quantité annoncée et reçue, invendus anciens, derniers mouvements), contrôle qualité des lignes reçues (`qualityPending`, `qualityPhotoUpload` + dépôt signé, `qualityCheck` : grille, humidité, refus motivé, photo, DLUO), historique qualité dans le dossier (`qualityHistory`), onglet Colis (contenu, code de remise, essais erronés, itinéraire).
 - Onglets de l'écran Producteurs : Dossiers, Produits proposés (hors terrain), Dépôts, Colis, Relevés (finances) ; barre d'onglets défilante.
 - Tests : `test/producer_stock_test.dart`.
+
+## Lot 75 — 0.77.0, session A (14/12/2026) : messages, annonces et vérifications de la vente directe (lot 3, quatrième partie)
+
+- `lib/screens/staff_producer_messages.dart` : onglet Messages (`producerInbox` : fils et non-lus, relu toutes les minutes ; fil d'un producteur avec `ProducerMessages(producerId:)`, même widget que l'espace producteur, `producer_id` passé à `producerThread`, `producerMessagePost`, `producerChatUpload`) et annonce à tous (`producerAnnounce`, si `can_announce`).
+- `lib/screens/staff_producer_direct.dart` : onglet Vente directe (`directBoard`) : preuves et analyses à valider ou refuser avec motif, échantillon CORABEILLE (`directAnalysisAdd` avec `producer_id`), notes des clients, visites surprises (`directSpotPlan`, `directSpotRecord`).
+- Tests ajoutés à `test/producer_stock_test.dart`.

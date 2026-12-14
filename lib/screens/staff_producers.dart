@@ -17,6 +17,8 @@ import '../ui/doc_view.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_producer_dossier.dart';
+import 'staff_producer_direct.dart';
+import 'staff_producer_messages.dart';
 import 'staff_producer_stock.dart';
 
 const kProducerStaffRoles = {'admin', 'shop_manager', 'operations_manager'};
@@ -147,11 +149,13 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
     final names = {for (final p in profiles) '${p['user_id']}': '${p['display_name'] ?? s.t('pa_unnamed')}'};
     final statements = jsonList(d['statements']);
     final field = d['scope'] == 'field';
-    final tabs = ['dossiers', if (!field) 'produits', 'depots', 'colis', if (money) 'releves'];
+    final tabs = ['dossiers', if (!field) 'produits', 'depots', 'colis', 'messages', 'verifications', if (money) 'releves'];
     final Widget body = switch (_tab) {
       'produits' => _products(context, links.where((l) => l['status'] == 'proposed').toList(), products, names, money),
       'depots' => ProducerDepositsTab(board: d, onChanged: _load),
       'colis' => ProducerPickupsTab(board: d),
+      'messages' => ProducerInboxTab(board: d),
+      'verifications' => DirectChecksTab(board: d),
       'releves' => _statements(context, statements, names, d['is_admin'] == true),
       _ => _profiles(context, profiles),
     };

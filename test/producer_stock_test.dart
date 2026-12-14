@@ -5,6 +5,8 @@ import 'dart:ui';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/screens/staff_producer_direct.dart';
+import 'package:corabeille/screens/staff_producer_messages.dart';
 import 'package:corabeille/screens/staff_producer_stock.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, Widget;
@@ -67,6 +69,32 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           });
         case 'producerRecordMove':
           return _ok({'code': 'DEP-0003', 'units': 5});
+        case 'directBoard':
+          return _ok({
+            'ready': true, 'can_review_proofs': true, 'can_review_analyses': true, 'can_plan': true, 'is_admin': true, 'me': 'moi',
+            'proofs': [
+              {'id': 'pr1', 'product_id': 'miel', 'producer_id': _p, 'photo_urls': [], 'lot_url': null},
+            ],
+            'analyses': [],
+            'ratings': {},
+            'spots': [
+              {'id': 'sp1', 'producer_id': _p, 'planned_for': '2026-12-18', 'technician': 'moi'},
+            ],
+          });
+        case 'producerInbox':
+          return _ok({
+            'ready': true,
+            'can_announce': true,
+            'threads': [
+              {'producer_id': _p, 'unread': 2, 'last': {'body': 'Le miel est prêt', 'created_at': '2026-12-14T09:00:00Z'}},
+            ],
+          });
+        case 'producerThread':
+          return _ok({'messages': [
+            {'body': 'Le miel est prêt', 'mine': false, 'created_at': '2026-12-14T09:00:00Z'},
+          ]});
+        case 'producerAnnounce':
+          return _ok({'recipients': 7});
         case 'qualityCheck':
           return _ok({'accepted': 5, 'refused': 1, 'lot_code': 'LOT-77'});
       }
@@ -137,5 +165,44 @@ void main() {
     await _show(tester, Scaffold(body: ProducerPickupsTab(board: _board)));
     expect(find.text('482913'), findsOneWidget);
     expect(find.text('Essais de code erronés : 1'), findsOneWidget);
+  });
+
+  testWidgets('messages : fil d\'un producteur et annonce à tous', (tester) async {
+    final calls = await _show(tester, Scaffold(body: ProducerInboxTab(board: _board)));
+    expect(find.text('2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pm-announce')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pm-title')), 'Collecte du mois');
+    await tester.enterText(find.byKey(const Key('pm-body')), 'Passage le 20 décembre.');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pm-send')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerAnnounce').single.$2, {'title': 'Collecte du mois', 'body': 'Passage le 20 décembre.'});
+    expect(find.text('Annonce envoyée à 7 producteurs.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pm-thread-$_p')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerThread').last.$2, {'producer_id': _p});
+    await tester.enterText(find.byKey(const Key('pr-msg-input')), 'Merci, on passe demain.');
+    await tester.tap(find.byKey(const Key('pr-msg-send')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'producerMessagePost').single.$2, {'producer_id': _p, 'body': 'Merci, on passe demain.', 'files': []});
+  });
+
+  testWidgets('vente directe : preuve refusée avec motif, visite surprise notée', (tester) async {
+    final calls = await _show(tester, Scaffold(body: DirectChecksTab(board: _board)));
+    await tester.tap(find.byKey(const Key('pdc-no-pr1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pdc-reject-reason')), 'Étiquette du lot illisible');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pdc-reject-reason-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'directProofReview').single.$2, {'id': 'pr1', 'decision': 'rejected', 'note': 'Étiquette du lot illisible'});
+    await tester.tap(find.byKey(const Key('pdc-record-sp1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pdc-spot-ok')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'directSpotRecord').single.$2, {'id': 'sp1', 'result': 'favorable'});
   });
 }
