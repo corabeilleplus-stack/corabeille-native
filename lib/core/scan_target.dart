@@ -110,6 +110,10 @@ ScanTarget understandScan(String raw, {String? role}) {
         RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(uri.queryParameters['k'] ?? '')) {
       return ScanTarget(ScanKind.route, Uri(path: '/entree/${segs[1]}', queryParameters: {'k': uri.queryParameters['k']}).toString());
     }
+    // Facture d'une urgence abeilles (lieu privé), lien du payeur.
+    if (segs.length == 3 && segs[0] == 'urgences' && segs[1] == 'facture' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[2])) {
+      return ScanTarget(ScanKind.route, '/urgences/facture/${segs[2]}');
+    }
     if (segs.length == 2 && segs[0] == 'invitation-evenement' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[1])) {
       return ScanTarget(ScanKind.route, '/invitation-evenement/${segs[1]}');
     }

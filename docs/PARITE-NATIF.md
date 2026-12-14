@@ -37,14 +37,14 @@ apiculteurs              5/6    83%  manque: beekeeperBoard
 bienvenue                5/6    83%  manque: contentTranslations
 campagnes                5/6    83%  manque: contentTranslations
 stats                    5/6    83%  manque: statsAnalysis
-urgences                35/42   83%  manque: beeAlertInvoicePrepare, beeAlertInvoiceSend, beeAlertReportUpload, cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 materiel                 5/6    83%  manque: contentTranslations
 mes-taches               6/7    85%  manque: contentTranslations
+urgences                38/42   90%  manque: cosignCancel, cosignRequest, cosignStatus, pawapayTransfers
 crm                     10/11   90%  manque: contactErase
 mes-directs             19/20   95%  manque: trainerStreams
 diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
 contenus                10/10  100%  manque: 
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 401  registre: 844
+natif total fonctions: 408  registre: 844
 ```

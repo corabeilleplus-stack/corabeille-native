@@ -27,6 +27,7 @@ import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
+import 'screens/bee_invoice.dart';
 import 'screens/staff_accounts.dart';
 import 'screens/staff_articles.dart';
 import 'screens/staff_diagnostics.dart';
@@ -623,6 +624,11 @@ GoRouter buildRouter(Api api) => GoRouter(
           ? null
           : '/mes-billets',
       builder: (_, st) => EntrySelfScreen(eventId: st.pathParameters['event']!, k: st.uri.queryParameters['k']!),
+    ),
+    GoRoute(
+      path: '/urgences/facture/:token',
+      redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.pathParameters['token'] ?? '') ? null : '/fil',
+      builder: (_, st) => BeeInvoiceScreen(token: st.pathParameters['token']!),
     ),
     GoRoute(
       path: '/invitation-evenement/:token',

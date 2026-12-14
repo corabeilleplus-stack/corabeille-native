@@ -1079,3 +1079,13 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Administrateur : `BeeSettingsScreen` (réglages, forces de l'ordre, barème des versements, annuaire des secours) et `BeeBodiesScreen` (organismes, conventions, relevés envoyés ou payés avec référence, coordonnées du virement).
 - Reste : la facture PDF d'un lieu public est fabriquée dans le navigateur sur le site (`bee-alert-report.js`). La fabriquer dans l'application demande un module PDF (accord du propriétaire attendu) ; d'ici là, l'envoi au référent par `beeAlertBodySend` couvre les organismes.
 - Tests : `test/bee_lot2_test.dart` (5 cas).
+
+## Lot 70 — 0.72.0, session A (14/12/2026) : factures des urgences abeilles en PDF (lieux publics et privés)
+
+- Module `pdf` ajouté avec l'accord du propriétaire (14/12/2026). Il demande `qr` 3.x (par `barcode`) : l'application passe de `qr` 4.0.1 à `^3.0.2` et `QrView` utilise `QrCode.fromData` (même rendu).
+- `lib/core/bee_report_pdf.dart` : rapport + facture, mêmes rubriques que le site (`bee-alert-report.js`), polices Atkinson Hyperlegible et logo tel quel.
+- `lib/screens/bee_invoice.dart` :
+  - fiche équipe, lieu public : envoi à l'adresse officielle (`beeAlertInvoicePrepare` → PDF → `beeAlertReportUpload` + dépôt signé → `beeAlertInvoiceSend`), PDF à partager, facture marquée payée (`beeAlertInvoicePaid`) ;
+  - fiche équipe, lieu privé : facture ou reçu en PDF à partager ;
+  - payeur, `/urgences/facture/<jeton>` (lien SMS ou WhatsApp, sans compte) : rapport, facture, paiement Mobile Money (`beeAlertInvoicePayPrepare` / `beeAlertInvoicePayConfirm`), PDF. App Link `/urgences/facture/` et lecture par `understandScan`.
+- Tests : `test/bee_invoice_test.dart` (5 cas, dont un vrai PDF).

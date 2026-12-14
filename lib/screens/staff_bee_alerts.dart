@@ -17,6 +17,7 @@ import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'bee_invoice.dart';
 import 'staff_bee_more.dart';
 import 'staff_field.dart' show openMap;
 
@@ -532,6 +533,7 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
             ),
             if (events.isNotEmpty) ...[
               BeeAlertExtras(data: d, onChanged: _load),
+              BeeInvoiceBlock(data: d, onChanged: _load),
               SectionTitle(s.t('bs_history')),
               ListGroup(
                 children: [

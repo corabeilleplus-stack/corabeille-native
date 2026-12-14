@@ -14,7 +14,7 @@ class QrView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = QrImage(
-      QrCode(payload: QrPayload.fromString(data), errorCorrectLevel: QrErrorCorrectLevel.high),
+      QrCode.fromData(data: data, errorCorrectLevel: QrErrorCorrectLevel.H),
     );
     final caption = size >= 140;
     return Semantics(

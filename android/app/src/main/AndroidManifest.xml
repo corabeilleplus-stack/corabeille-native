@@ -103,6 +103,8 @@
                 <data android:pathPrefix="/billet/"/>
                 <data android:pathPrefix="/entree/"/>
                 <data android:pathPrefix="/invitation-evenement/"/>
+                <!-- Facture d'une urgence abeilles (lien du payeur, 14/12/2026). -->
+                <data android:pathPrefix="/urgences/facture/"/>
             </intent-filter>
             <!-- Raccourcis, tuile et widget : com.corabeille.app://open/<page>. -->
             <intent-filter>
