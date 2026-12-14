@@ -21,6 +21,7 @@ import 'notifications_screen.dart' show NotificationBell;
 import 'guide_screen.dart' show HelpButton;
 import 'producer_docs.dart';
 import 'producer_lives.dart';
+import 'producer_onboarding.dart';
 
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
@@ -120,8 +121,16 @@ class _ProducerSpaceState extends State<ProducerSpace>
     final toPrepare = jsonList(
       d?['pickups'],
     ).where((p) => p['status'] == 'to_prepare').length;
+    // Dossier pas encore vérifié : étapes et formulaire, sans les onglets (comme le site).
+    final profileStatus = '${jsonMap(d?['profile'])['status'] ?? 'draft'}';
+    if (d != null && jsonMap(d['settings'])['enabled'] == true && profileStatus != 'verified') {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.t('space_producteur')), actions: const [HelpButton(), NotificationBell()]),
+        body: RefreshIndicator(onRefresh: _load, child: ProducerOnboarding(data: d, onChanged: _load)),
+      );
+    }
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('space_producteur')),
@@ -141,6 +150,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
               ),
               Tab(text: s.t('pr_money')),
               Tab(text: s.t('pr_messages')),
+              Tab(text: s.t('pr_profile')),
             ],
           ),
         ),
@@ -155,6 +165,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
                   _refresh(_pickups(context, d)),
                   _refresh(_money(context, d)),
                   const ProducerMessages(),
+                  ProducerProfileTab(data: d, onChanged: _load),
                 ],
               ),
       ),
@@ -192,7 +203,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
           const SizedBox(height: 12),
           ListGroup(children: [CompactTile(icon: Icons.info_outline, title: s.t('producerClosed'))]),
         ],
-        if (profile.isNotEmpty && profile['status'] != null && profile['status'] != 'approved') ...[
+        if (profile.isNotEmpty && profile['status'] != null && profile['status'] != 'verified') ...[
           const SizedBox(height: 12),
           ListGroup(
             children: [
@@ -260,6 +271,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
           todo,
           const ProducerDocsSection(),
           const ProducerLivesSection(),
+          const ProducerReferralSection(),
           ProducerDirectSection(names: names),
         ];
         if (c.maxWidth >= 900) {

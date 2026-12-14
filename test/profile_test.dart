@@ -78,6 +78,7 @@ Api server(
       case '/api/app/v1/fn/producerHome':
         return _ok({
           'settings': {'enabled': true},
+          'profile': {'status': 'verified'},
           'products': [
             {'product_id': 'a', 'status': 'approved'},
             {'product_id': 'b', 'status': 'proposed'},

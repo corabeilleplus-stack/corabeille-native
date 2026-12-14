@@ -55,7 +55,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(
               'commission': {'ruche': 20},
               'statement_days': 7,
             },
-            'profile': {'status': 'approved'},
+            'profile': {'status': 'verified'},
             'products': [
               {
                 'product_id': 'p1',

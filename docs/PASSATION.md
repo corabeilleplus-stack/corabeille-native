@@ -1132,3 +1132,13 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - `lib/screens/settings_producers_more.dart`, ajouté sous Réglages › Producteurs : produits réservés (`producerReservedGet/Save`), zones (`producerZoneBoard`, `producerZoneSettingsSave` rayon par défaut et paliers, `producerTypeSave` types/rayon/activation, `producerQuotaSave` plafonds commune/département/pays), pièces obligatoires (`producerComplianceGet/Save`), paliers de parrainage (`producerReferralSettingsGet/Save`).
 - Dossier d'un producteur : conflits de zone et exception motivée (`producerZoneConflicts`, `producerZoneException`).
 - Tests : `test/producer_settings_more_test.dart`.
+
+## Lot 77 — 0.79.0, session A (14/12/2026) : espace producteur — dossier, zone, profil, réputation, parrainage (lot 3, sixième partie)
+
+- `lib/screens/producer_onboarding.dart` :
+  - dossier non vérifié (l'espace n'affiche plus les onglets avant la vérification, comme le site) : étapes, notes de l'équipe, formulaire (`producerSaveProfile`), GPS, catégories hors produits réservés (`producerReservedGet`), zone et types avec liste d'attente (`producerZoneGet`, `producerZoneSave`, `producerWaitlistJoin`), photos publiques (`mediaUploadSlot` « profile »), pièces privées (`producerSurveyUpload`, nouvelle fonction du hub 7421285, même chemin que le site), Mobile Money, contrat accepté puis `producerSubmit` ;
+  - onglet Profil (vérifié) : résumé, numéro masqué, contrat, présentation et photos ;
+  - accueil : réputation (`myReputation`) et parrainage (`producerReferrals`, `producerReferralCreate`, lien partagé).
+- Correction : l'état « vérifié » du dossier est `verified` (les essais utilisaient `approved`).
+- Tests : `test/producer_onboarding_test.dart` ; hub `src/test/producteur-pieces-natif.test.ts`.
+- Reste du lot 3 : proposition et modification d'un produit (`producerProposeProduct`), onglet Gestion (stock, lots, dépenses, sites, alertes, statistiques, historique), avis des clients sur une commande.
