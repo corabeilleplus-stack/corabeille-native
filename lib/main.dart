@@ -33,6 +33,7 @@ import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
 import 'screens/my_refunds.dart';
+import 'screens/staff_diffusion.dart';
 import 'screens/staff_events.dart';
 import 'screens/my_diagnostics.dart';
 import 'screens/beekeeper_request.dart';
@@ -605,6 +606,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/producteurs', builder: (_, _) => const ProducersStaffScreen()),
     GoRoute(path: '/equipe/livraisons', builder: (_, _) => const FleetStaffScreen()),
     GoRoute(path: '/equipe/evenements', builder: (_, _) => const StaffEventsScreen()),
+    GoRoute(path: '/equipe/diffusion', builder: (_, _) => const DiffusionScreen()),
     GoRoute(
       path: '/equipe/boites/message/:id',
       redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/boites',

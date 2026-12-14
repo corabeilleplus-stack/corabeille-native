@@ -1019,3 +1019,28 @@ contact public avec pièces jointes, rapport PDF des urgences. Essais `media_upl
 - Coordination : la session A prend ensuite la **Diffusion** (/admin/diffusion : réseaux sociaux,
   publications, publicités, captures) puis le reste de la **Communication** (campagnes, annonces
   du fil, contenus du site). Relevé à jour : `docs/PARITE-NATIF.md`.
+
+## Lot 66 — 0.68.0, session A (14/12/2026) : Diffusion sur les réseaux dans l'application
+
+`lib/screens/staff_diffusion.dart` (`/equipe/diffusion`, module « Diffusion », admin et
+responsable marketing ; le serveur refait chaque contrôle) — même contenu que /admin/diffusion :
+- Publier : contenu publié de la plateforme (`socialSources`, nouveau) ou lien corabeille.com,
+  texte et image proposés (`socialPrefill`, nouveau), comptes, maintenant ou programmé.
+- Historique : état par réseau, chiffres (`socialPostStats`), annulation d'une programmée.
+- Comptes : interrupteur général (admin), comptes connectés et déconnexion, connexion par la page
+  d'autorisation du réseau (`socialConnectStart` avec `from: "app"` : l'état signé le garde, le
+  retour passe par /retour-application du site qui rouvre l'application sur la Diffusion ;
+  raccourci `diffusion`), par formulaire (Bluesky, Mastodon, Discord, webhook : clé de signature
+  montrée une seule fois), Telegram ; liens de bio à copier.
+- Automatique : publications à valider (texte modifiable ; refus avec motif), règles (créer,
+  modifier, allumer), analyse immédiate.
+- Campagnes payantes : brouillon, envoi pour accord, accord ou refus (admin, une autre personne),
+  pause, reprise, arrêt, plafond du mois.
+- Résultats : visites, inscriptions, commandes et ventes par réseau et par publication (7, 30,
+  90 jours).
+- Commun : `lib/ui/text_prompt.dart` (`promptText`) pour toute demande d'un texte dans une boîte :
+  le champ est libéré avec la boîte (corrige les « controller utilisé après libération »).
+Site (lot-3a, déployé) : `socialSources`, `socialPrefill`, `stateFromApp`, page
+`/retour-application`. Essais `diffusion_test`, `diffusion-native.test.ts`.
+Suite de la session A : campagnes e-mail/SMS, annonces du fil, contenus du site (Communication),
+puis les rubriques les plus en retard du relevé.

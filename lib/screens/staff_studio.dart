@@ -24,6 +24,7 @@ import 'live_camera_screen.dart';
 import '../ui/dashboard.dart';
 import '../core/live_sync.dart';
 import 'studio_more.dart';
+import '../ui/text_prompt.dart';
 
 const kStudioRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -763,28 +764,13 @@ class _BroadcastSectionState extends State<BroadcastSection> {
   /// Clé d'un relais enregistré à renouveler : collée ici, envoyée au serveur, jamais réaffichée.
   Future<void> _renewKey(Map<String, dynamic> d) async {
     final s = S.of(context);
-    final c = TextEditingController();
-    final key = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('sp2_renewKey', {'name': '${d['label'] ?? ''}'})),
-        content: TextField(
-          key: const Key('std-dest-key'),
-          controller: c,
-          obscureText: true,
-          decoration: InputDecoration(labelText: s.t('sp2_pasteKey')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('cancel'))),
-          FilledButton(
-            key: const Key('std-dest-key-ok'),
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: Text(s.t('save')),
-          ),
-        ],
-      ),
+    final key = await promptText(
+      context,
+      title: s.t('sp2_renewKey', {'name': '${d['label'] ?? ''}'}),
+      label: s.t('sp2_pasteKey'),
+      obscure: true,
+      keyPrefix: 'std-dest-key',
     );
-    c.dispose();
     if (key == null || key.length < 4 || !mounted) return;
     await _run('destinationKey', {'id': d['id'], 'key': key, 'attach_stream_id': widget.streamId}, s.t('std_outAdded'));
   }

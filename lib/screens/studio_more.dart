@@ -392,7 +392,8 @@ class _ProgramDetailScreenState extends State<ProgramDetailScreen> {
         ),
       ),
     );
-    title.dispose();
+    // Libéré après l'animation de fermeture de la feuille (jamais utilisé après libération).
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), title.dispose));
     if (v != null && mounted) await _run('studioSave', v, 'std_created');
   }
 

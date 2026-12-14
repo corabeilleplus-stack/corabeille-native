@@ -3,7 +3,6 @@
 Produit par /home/claude/tools/parite.py le 14/12/2026 : pour chaque rubrique de l'administration du site, fonctions serveur appelées et part déjà appelée par l'application native (toute chaîne qui nomme une fonction du registre). Les fonctions communes (traductions, contre-signatures, photos terrain) gonflent un peu chaque total.
 
 ```
-diffusion                6/23   26%  manque: adSave, adsBoard, captureBoard, dashboardJournal, socialBoard, socialCancelPost, socialConnectForm, socialConnectStart, socialCreatePost, socialDisconnect, socialPostStats, socialRuleDecide, socialRuleSave, socialRulesBoard …
 mon-profil               5/18   27%  manque: gestionAddKeyFinish, gestionAddKeyStart, gestionEndSessions, gestionEnrollFinish, gestionEnrollStart, gestionLinkApprove, gestionLinkDeny, gestionLinkPreview, gestionNewRecoveryCodes, gestionRevokeKey, gestionSecurity, translateTexts, translationConfig
 evenements              11/33   33%  manque: contentTranslationReview, contentTranslationSave, contentTranslations, entryPayCheck, entryPayRequest, entryQr, entrySettingsSave, evenementDelete, eventAccessGet, eventAudienceSave, eventInviteCreate, eventInviteRevoke, eventTicketingAdmin, eventTicketingSave …
 api                      5/14   35%  manque: contentTranslations, exchangeRulesBoard, exchangeSave, exchangeSaveEventType, exchangeSaveRule, exchangeSetOutbound, exchangeTest, exchangesBoard, exchangesJournal
@@ -44,7 +43,8 @@ materiel                 5/6    83%  manque: contentTranslations
 mes-taches               6/7    85%  manque: contentTranslations
 crm                     10/11   90%  manque: contactErase
 mes-directs             19/20   95%  manque: trainerStreams
+diffusion               22/23   95%  manque: dashboardJournal
 studio                  46/47   97%  manque: contentTranslations
 diagnostics             10/10  100%  manque: 
-natif total fonctions: 317  registre: 832
+natif total fonctions: 350  registre: 844
 ```

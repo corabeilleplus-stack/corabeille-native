@@ -25,6 +25,8 @@ const kShortcutPages = {
   'directs': '/directs',
   'moi': '/moi',
   'fil': '/fil',
+  // Retour après la connexion d'un réseau social (page /retour-application du site).
+  'diffusion': '/equipe/diffusion',
   // Commande vocale (appui long sur l'icône, bulle sur tout le téléphone) : écoute aussitôt.
   'voix': '/voix',
   // Scanner (widget, appui long, bulle) : caméra ouverte aussitôt.
