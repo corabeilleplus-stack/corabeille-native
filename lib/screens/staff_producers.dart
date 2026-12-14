@@ -6,6 +6,7 @@
 // (émettre les relevés dus), producerPayStatement (relevé payé, avec la référence),
 // producerCancelStatement (annuler avec motif). Administration, boutique, opérations ; l'argent :
 // administration et boutique (le serveur vérifie).
+import 'staff_producer_fiscal.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -149,7 +150,8 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
     final names = {for (final p in profiles) '${p['user_id']}': '${p['display_name'] ?? s.t('pa_unnamed')}'};
     final statements = jsonList(d['statements']);
     final field = d['scope'] == 'field';
-    final tabs = ['dossiers', if (!field) 'produits', 'depots', 'colis', 'messages', 'verifications', if (money) 'releves'];
+    final admin = d['is_admin'] == true;
+    final tabs = ['dossiers', if (!field) 'produits', 'depots', 'colis', 'messages', 'verifications', if (money) 'releves', if (admin) 'fiscalite', if (admin) 'preuves'];
     final Widget body = switch (_tab) {
       'produits' => _products(context, links.where((l) => l['status'] == 'proposed').toList(), products, names, money),
       'depots' => ProducerDepositsTab(board: d, onChanged: _load),
@@ -157,6 +159,9 @@ class _ProducersStaffScreenState extends State<ProducersStaffScreen> {
       'messages' => ProducerInboxTab(board: d),
       'verifications' => DirectChecksTab(board: d),
       'releves' => _statements(context, statements, names, d['is_admin'] == true),
+      // Administrateur seulement (0178, 0179) : le serveur refuse tout autre rôle.
+      'fiscalite' when admin => const FiscalAdminTab(),
+      'preuves' when admin => ProofAdminTab(profiles: profiles),
       _ => _profiles(context, profiles),
     };
     return Scaffold(

@@ -23,6 +23,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/media_field.dart';
+import 'producer_fiscal.dart';
 import 'producer_lives.dart' show ProducerBranchesScreen;
 
 const _cats = ['ruche', 'agricole', 'transforme', 'intrants'];
@@ -88,6 +89,12 @@ class ProducerOnboarding extends StatelessWidget {
             if (status == 'suspended')
               notice(s.t('pon_suspendedTitle'), s.t('pon_suspendedBody', {'r': '${p['review_note'] ?? ''}'.isEmpty ? s.t('pon_contactUs') : '${p['review_note']}'}), color: const Color(0xFFFDECEA)),
             if (status == 'draft' || status == 'rejected') ProducerDossierForm(data: data, onChanged: onChanged),
+            // Dès la création du compte (propriétaire, 14/12/2026) : logo et profil fiscal, une fois
+            // le dossier enregistré une première fois.
+            if (p.isNotEmpty) ...[
+              ProducerLogoCard(logoUrl: p['logo_url'] as String?, onChanged: onChanged),
+              const ProducerFiscalSection(),
+            ],
             if (['draft', 'rejected', 'submitted', 'visit_planned'].contains(status))
               ListGroup(children: [
                 CompactTile(
@@ -526,6 +533,7 @@ class _ProducerProfileTabState extends State<ProducerProfileTab> {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProducerBranchesScreen())),
           ),
         ]),
+        ProducerLogoCard(logoUrl: _p['logo_url'] as String?, onChanged: widget.onChanged),
         SectionTitle(s.t('pon_public')),
         TextField(key: const Key('pp-bio'), controller: _bio, minLines: 3, maxLines: 6, maxLength: 600, decoration: InputDecoration(labelText: s.t('pon_bio'))),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -582,6 +590,7 @@ class _ProducerProfileTabState extends State<ProducerProfileTab> {
                 },
           child: Text(s.t('save')),
         ),
+        const ProducerFiscalSection(),
       ],
     );
   }
