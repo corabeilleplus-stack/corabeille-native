@@ -1184,3 +1184,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Hub : feeMine, feeSubscribe (code « producer »), feeBoard, feeTypeSave, feeCharge, feeCancel ; site : `Fees.jsx` (onglet Argent du producteur, onglet Fiscalité de l'administration).
 - Application : `fees.dart` (`ProducerFeesSection` dans l'onglet Argent, `FeesAdminSection` dans l'onglet Fiscalité).
 - À venir : étape 3 (calcul à chaque vente : taxes selon le profil fiscal, commission sur le HT, frais « à chaque vente », retenue des frais dus sur le relevé, écrans de reversement de 0177).
+
+## Lot 84 — 0.85.0, session A (15/12/2026) : caisses et charges (trésorerie, fusion dans le moteur)
+
+- Base : 0182 appliquée avec l'accord écrit du propriétaire (caisses de 0181 rattachées aux comptes « funds » du moteur 0067, doublons retirés, activités, charges en coût brut, taux à double signature).
+- Hub : treasuryBoard, treasuryReceiverSave (administrateur, code « treasury »), treasuryCostSave, treasuryRatesPropose ; financeDecide choisit la décision selon le type (taux → fin_rates_decide, paie → hr_payroll_decide).
+- Application : `staff_treasury.dart` (bouton « Caisses et charges » dans Finances › Comptes) ; la file « À valider » décrit taux et paie.
+- À venir : rémunération et pointage (0183 appliquée : fonctions serveur et écrans).

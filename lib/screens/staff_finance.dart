@@ -20,6 +20,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/reason_dialog.dart';
+import 'staff_treasury.dart';
 
 const kFinanceRoles = {'admin', 'accountant'};
 
@@ -34,6 +35,10 @@ String financeErrorText(BuildContext context, Object e) {
     'proposal_decided',
     'reason_required',
     'engine_off',
+    'rates_over_100',
+    'note_required',
+    'status_invalid',
+    'timesheet_blocked',
   ]) {
     if (raw.contains(code)) return s.t('fin_err_$code');
   }
@@ -333,6 +338,18 @@ class _FinanceScreenState extends State<FinanceScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
+            FilledButton.icon(
+              key: const Key('fin-treasury'),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(
+                    builder: (_) => TreasuryScreen(balances: {
+                      for (final a in jsonList(_board?['accounts'])) '${a['code']}': asInt(a['balance']),
+                    }),
+                  ))
+                  .then((_) => _load()),
+              icon: const Icon(Icons.savings_outlined),
+              label: Text(s.t('trs_title')),
+            ),
             OutlinedButton.icon(
               key: const Key('fin-export'),
               onPressed: _export,
@@ -490,6 +507,19 @@ class _FinanceScreenState extends State<FinanceScreen> {
         return '${payload['entry_id'] ?? ''}';
       case 'account_code':
         return '${payload['code'] ?? ''} → ${payload['syscohada'] ?? ''}';
+      case 'rates':
+        final names = {
+          for (final a in jsonList(_board?['accounts'])) '${a['code']}': '${a['name_fr'] ?? a['code']}',
+        };
+        return [
+          S.of(context).t('fin_ratesFor', {'activity': '${payload['activity'] ?? ''}'}),
+          for (final e in jsonMap(payload['rates']).entries) '${names[e.key] ?? e.key} : ${e.value} %',
+        ].join('\n');
+      case 'payroll':
+        return S.of(context).t('fin_payrollOf', {
+          'count': '${jsonList(payload['sheets']).length}',
+          'amount': fcfa(context, asInt(payload['total_net_xof'])),
+        });
       default:
         return payload.entries
             .map((e) => '${e.key} : ${e.value is num ? fcfa(context, asInt(e.value)) : e.value}')
