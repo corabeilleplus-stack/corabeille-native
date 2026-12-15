@@ -416,7 +416,7 @@ class _TicketScreenState extends State<TicketScreen> {
         if (b?['entered'] == true)
           Card(
             key: const Key('tk-badge'),
-            color: const Color(0xFFE8F5E9),
+            color: toneColor(context, Tone.ok),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [

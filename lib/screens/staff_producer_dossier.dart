@@ -277,7 +277,7 @@ class _ProducerDossierScreenState extends State<ProducerDossierScreen> {
         if (p['visit_at'] != null)
           Card(
             key: const Key('pdo-visit'),
-            color: favorable ? const Color(0xFFE8F5E9) : const Color(0xFFFDECEA),
+            color: toneColor(context, favorable ? Tone.ok : Tone.bad),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

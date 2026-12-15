@@ -574,14 +574,14 @@ class _DossierZoneConflictsState extends State<DossierZoneConflicts> {
     if (_items.isEmpty) return const SizedBox.shrink();
     return Card(
       key: const Key('dossier-zone'),
-      color: const Color(0xFFFFF4DC),
+      color: toneColor(context, Tone.warn),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s.t('spm_conflictTitle'), style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
+          Text(s.t('spm_conflictTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
           for (final c in _items)
             Row(children: [
-              Expanded(child: Text(zoneConflictText(s, c), style: const TextStyle(color: Colors.black87))),
+              Expanded(child: Text(zoneConflictText(s, c))),
               TextButton(
                 key: Key('zone-grant-${c['type_id']}'),
                 onPressed: _reason.text.trim().length < 5

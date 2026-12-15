@@ -83,11 +83,11 @@ class ProducerOnboarding extends StatelessWidget {
               ],
             ]),
             const SizedBox(height: 12),
-            if (status == 'rejected') notice(s.t('pon_toComplete'), '${p['review_note'] ?? ''}'.isEmpty ? s.t('pon_toCompleteBody') : '${p['review_note']}', color: const Color(0xFFFFF4DC)),
+            if (status == 'rejected') notice(s.t('pon_toComplete'), '${p['review_note'] ?? ''}'.isEmpty ? s.t('pon_toCompleteBody') : '${p['review_note']}', color: toneColor(context, Tone.warn)),
             if (status == 'submitted') notice(s.t('pon_sentTitle'), s.t('pon_sentBody')),
             if (status == 'visit_planned') notice(s.t('pon_visitTitle'), s.t(p['visit_at'] != null ? 'pon_visitDone' : 'pon_visitComing')),
             if (status == 'suspended')
-              notice(s.t('pon_suspendedTitle'), s.t('pon_suspendedBody', {'r': '${p['review_note'] ?? ''}'.isEmpty ? s.t('pon_contactUs') : '${p['review_note']}'}), color: const Color(0xFFFDECEA)),
+              notice(s.t('pon_suspendedTitle'), s.t('pon_suspendedBody', {'r': '${p['review_note'] ?? ''}'.isEmpty ? s.t('pon_contactUs') : '${p['review_note']}'}), color: toneColor(context, Tone.bad)),
             if (status == 'draft' || status == 'rejected') ProducerDossierForm(data: data, onChanged: onChanged),
             // Dès la création du compte (propriétaire, 14/12/2026) : logo et profil fiscal, une fois
             // le dossier enregistré une première fois.

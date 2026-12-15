@@ -432,7 +432,7 @@ class _ProofAdminTabState extends State<ProofAdminTab> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
       children: [
         Card(
-          color: ok ? const Color(0xFFE6F4EA) : const Color(0xFFFDECEA),
+          color: toneColor(context, ok ? Tone.ok : Tone.bad),
           child: ListTile(
             key: const Key('pfa-chain'),
             leading: Icon(ok ? Icons.verified_user_outlined : Icons.warning_amber_outlined),
@@ -442,7 +442,7 @@ class _ProofAdminTabState extends State<ProofAdminTab> {
           ),
         ),
         Card(
-          color: ctxOk ? const Color(0xFFE6F4EA) : const Color(0xFFFFF4DC),
+          color: toneColor(context, ctxOk ? Tone.ok : Tone.warn),
           child: ListTile(
             key: const Key('pfa-ctx'),
             title: Text(s.t(ctxOk ? 'pfa_ctxOk' : 'pfa_ctxKo')),

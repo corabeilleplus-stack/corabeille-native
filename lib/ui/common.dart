@@ -154,6 +154,20 @@ class _TapToLoadState extends State<_TapToLoad> {
   }
 }
 
+/// Ton d'un bandeau d'état : succès, alerte, erreur. Fond adapté au thème clair ou sombre, pour
+/// que le texte du thème reste lisible (incident du 15/12/2026 : fonds clairs fixes en thème
+/// sombre, texte blanc illisible sur l'écran Preuves).
+enum Tone { ok, warn, bad }
+
+Color toneColor(BuildContext context, Tone tone) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return switch (tone) {
+    Tone.ok => dark ? const Color(0xFF1E3A2A) : const Color(0xFFE6F4EA),
+    Tone.warn => dark ? const Color(0xFF3A3017) : const Color(0xFFFFF4DC),
+    Tone.bad => dark ? const Color(0xFF3D1F1F) : const Color(0xFFFDECEA),
+  };
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState(this.text, {super.key, this.icon = Icons.hive_outlined});
   final String text;

@@ -204,7 +204,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
           EmptyState(s.t('fld_noAlerts'), icon: Icons.verified_user_outlined),
         for (final a in items)
           Card(
-            color: a['resolved_at'] == null ? const Color(0xFFFDECEA) : null,
+            color: a['resolved_at'] == null ? toneColor(context, Tone.bad) : null,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(

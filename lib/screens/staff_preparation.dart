@@ -294,7 +294,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
           ),
         if (_last != null)
           Material(
-            color: _last!.$1 ? const Color(0xFFEAF6EC) : const Color(0xFFFDECEA),
+            color: toneColor(context, _last!.$1 ? Tone.ok : Tone.bad),
             child: ListTile(
               key: const Key('prep-last'),
               dense: true,

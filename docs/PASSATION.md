@@ -1197,3 +1197,7 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Base : 0183 et 0184 appliquées avec l'accord écrit du propriétaire ; hub : 35 fonctions hr* (`src/functions/hr.functions.ts`), écrans du site /admin/mon-travail et /admin/personnel.
 - Application : `my_work.dart` (action rapide « Mon travail » : pointage, humeur facultative, contrat avec code « hr » et PDF, fiche d'assurance et d'urgence avec accord et code, certificats, arrêts, compte de paie, feuilles ; responsable : tâches, qualité, calcul et validation) ; `staff_personnel.dart` (tuile Personnel, administrateur et comptable : équipe, feuilles et paie, cotisations et comptes des organismes, modèles de contrat, santé, réglages) ; `core/hr_ping.dart` (temps actif seulement pendant le pointage sur l'appareil, un signe par minute au plus) ; `core/contract_pdf.dart`.
 - La file « À valider » des Finances décrit aussi les relevés de cotisations (décidés par hr_contrib_decide côté serveur).
+
+## Lot 86 — 0.86.1, session A (15/12/2026) : bandeaux d'état lisibles en thème sombre
+
+- Signalé par le propriétaire (capture Producteurs › Preuves) : fonds clairs fixes et texte blanc du thème sombre. `toneColor(context, Tone.ok|warn|bad)` dans `ui/common.dart`, appliqué aux 13 bandeaux ; test `tone_test.dart` interdit le retour d'un fond clair fixe.

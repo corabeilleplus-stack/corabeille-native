@@ -140,7 +140,7 @@ class _StockBadge extends StatelessWidget {
     final low = isLow(p);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: low ? const Color(0xFFFDECEA) : const Color(0xFFEAF6EC),
+        color: toneColor(context, low ? Tone.bad : Tone.ok),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
@@ -531,11 +531,11 @@ class _LotScreenState extends State<LotScreen> {
       children: [
         if (recalled)
           Card(
-            color: const Color(0xFFFDECEA),
+            color: toneColor(context, Tone.bad),
             child: ListTile(
               leading: const Icon(Icons.report, color: Color(0xFFC62828)),
-              title: Text(s.t('stk_recalled'), style: const TextStyle(color: Colors.black87)),
-              subtitle: Text('${lot['recall_reason'] ?? ''}', style: const TextStyle(color: Colors.black87)),
+              title: Text(s.t('stk_recalled')),
+              subtitle: Text('${lot['recall_reason'] ?? ''}'),
             ),
           ),
         for (final (label, value) in rows)

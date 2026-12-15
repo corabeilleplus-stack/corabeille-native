@@ -90,7 +90,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          color: bad ? const Color(0xFFFDECEA) : const Color(0xFFEAF6EC),
+          color: toneColor(context, bad ? Tone.bad : Tone.ok),
           child: ListTile(
             leading: Icon(
               bad ? Icons.warning_amber_rounded : Icons.verified,

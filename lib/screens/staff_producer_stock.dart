@@ -126,7 +126,7 @@ class _ProducerDepositsTabState extends State<ProducerDepositsTab> {
         if (unsold.isNotEmpty)
           Card(
             key: const Key('pst-unsold'),
-            color: const Color(0xFFFFF4DC),
+            color: toneColor(context, Tone.warn),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

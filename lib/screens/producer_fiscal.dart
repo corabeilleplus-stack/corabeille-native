@@ -292,7 +292,7 @@ class _ProducerFiscalSectionState extends State<ProducerFiscalSection> {
         SectionTitle(s.t('fx_title'), trailing: Chip(key: const Key('fx-status'), label: Text(s.t('fx_st_$status')))),
         Text(s.t('fx_intro')),
         if ('${p['review_note'] ?? ''}'.isNotEmpty)
-          Card(color: const Color(0xFFFFF4DC), child: ListTile(title: Text(s.t('fx_reviewNote', {'n': '${p['review_note']}'})))),
+          Card(color: toneColor(context, Tone.warn), child: ListTile(title: Text(s.t('fx_reviewNote', {'n': '${p['review_note']}'})))),
         if (locked) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.t('fx_locked'))),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
