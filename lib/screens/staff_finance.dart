@@ -515,6 +515,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
           S.of(context).t('fin_ratesFor', {'activity': '${payload['activity'] ?? ''}'}),
           for (final e in jsonMap(payload['rates']).entries) '${names[e.key] ?? e.key} : ${e.value} %',
         ].join('\n');
+      case 'contributions':
+        return S.of(context).t('fin_contributionsOf', {
+          'code': '${payload['contribution'] ?? ''}',
+          'amount': fcfa(context, asInt(payload['total_xof'])),
+        });
       case 'payroll':
         return S.of(context).t('fin_payrollOf', {
           'count': '${jsonList(payload['sheets']).length}',

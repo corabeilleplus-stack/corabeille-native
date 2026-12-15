@@ -52,6 +52,9 @@ import 'screens/lives_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/staff_preparation.dart';
 import 'screens/staff_stock.dart';
+import 'screens/my_work.dart';
+import 'screens/staff_personnel.dart';
+import 'core/hr_ping.dart';
 import 'screens/staff_finance.dart';
 import 'screens/staff_formations.dart';
 import 'screens/staff_entry.dart';
@@ -287,6 +290,8 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     super.initState();
     _wasSignedIn = widget.auth.signedIn;
     widget.auth.addListener(_onAuth);
+    // Temps actif (0183) : sans effet tant que la personne n'a pas pointé sur cet appareil.
+    unawaited(HrPing.instance.start(widget.api, () => _router.routerDelegate.currentConfiguration.uri.path));
     _display.onUserChange = (p) => unawaited(_pushDisplay(p));
     // Changement fait sur un autre appareil ou sur le site : affichage et espace suivent tout
     // de suite (core/live_sync.dart).
@@ -399,7 +404,11 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
                 localizationsDelegates: GlobalMaterialLocalizations.delegates,
                 routerConfig: _router,
                 builder: (context, child) {
-                  final app = child ?? const SizedBox.shrink();
+                  final app = Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (_) => HrPing.instance.touch(),
+                    child: child ?? const SizedBox.shrink(),
+                  );
                   final store = widget.welcome;
                   // Taille du texte et mouvement : réglage de l'application EN PLUS de celui
                   // de l'appareil (on ne peut que renforcer).
@@ -602,6 +611,8 @@ GoRouter buildRouter(Api api) => GoRouter(
       ),
     ),
     GoRoute(path: '/equipe/finances', builder: (_, _) => const FinanceScreen()),
+    GoRoute(path: '/equipe/personnel', builder: (_, _) => const PersonnelScreen()),
+    GoRoute(path: '/equipe/mon-travail', builder: (_, _) => const MyWorkScreen()),
     GoRoute(path: '/equipe/remboursements', builder: (_, _) => const RefundsScreen()),
     GoRoute(path: '/equipe/factures', builder: (_, _) => const EmcfScreen()),
     GoRoute(path: '/equipe/contre-signatures', builder: (_, _) => const CosignScreen()),

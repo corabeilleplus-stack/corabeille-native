@@ -1191,3 +1191,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Hub : treasuryBoard, treasuryReceiverSave (administrateur, code « treasury »), treasuryCostSave, treasuryRatesPropose ; financeDecide choisit la décision selon le type (taux → fin_rates_decide, paie → hr_payroll_decide).
 - Application : `staff_treasury.dart` (bouton « Caisses et charges » dans Finances › Comptes) ; la file « À valider » décrit taux et paie.
 - À venir : rémunération et pointage (0183 appliquée : fonctions serveur et écrans).
+
+## Lot 85 — 0.86.0, session A (15/12/2026) : rémunération, contrats, santé et cotisations
+
+- Base : 0183 et 0184 appliquées avec l'accord écrit du propriétaire ; hub : 35 fonctions hr* (`src/functions/hr.functions.ts`), écrans du site /admin/mon-travail et /admin/personnel.
+- Application : `my_work.dart` (action rapide « Mon travail » : pointage, humeur facultative, contrat avec code « hr » et PDF, fiche d'assurance et d'urgence avec accord et code, certificats, arrêts, compte de paie, feuilles ; responsable : tâches, qualité, calcul et validation) ; `staff_personnel.dart` (tuile Personnel, administrateur et comptable : équipe, feuilles et paie, cotisations et comptes des organismes, modèles de contrat, santé, réglages) ; `core/hr_ping.dart` (temps actif seulement pendant le pointage sur l'appareil, un signe par minute au plus) ; `core/contract_pdf.dart`.
+- La file « À valider » des Finances décrit aussi les relevés de cotisations (décidés par hr_contrib_decide côté serveur).

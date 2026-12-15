@@ -104,7 +104,7 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
     final v = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const _ReceiverSheet(),
+      builder: (_) => const ReceiverSheet(),
     );
     if (v == null || !mounted) return;
     final ticket = await askCode(context, purpose: 'treasury', intro: s.t('trs_codeHint'));
@@ -339,13 +339,14 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
   }
 }
 
-class _ReceiverSheet extends StatefulWidget {
-  const _ReceiverSheet();
+/// Compte de réception (Mobile Money ou banque) ; rend la charge utile du serveur.
+class ReceiverSheet extends StatefulWidget {
+  const ReceiverSheet({super.key});
   @override
-  State<_ReceiverSheet> createState() => _ReceiverSheetState();
+  State<ReceiverSheet> createState() => _ReceiverSheetState();
 }
 
-class _ReceiverSheetState extends State<_ReceiverSheet> {
+class _ReceiverSheetState extends State<ReceiverSheet> {
   String _channel = 'momo';
   String _op = 'mtn';
   final _number = TextEditingController();

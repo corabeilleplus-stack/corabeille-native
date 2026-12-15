@@ -9,6 +9,7 @@ import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
 import 'staff_finance.dart' show kFinanceRoles;
+import 'staff_personnel.dart' show kPersonnelRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
 import 'staff_studio.dart' show kStudioRoles;
@@ -274,6 +275,7 @@ final _kGroups = [
   ]),
   ('grp_admin', [
     _Module('finance', kFinanceRoles, Icons.account_balance, 'fin_title', '/equipe/finances', []),
+    _Module('personnel', kPersonnelRoles, Icons.badge_outlined, 'hr_personnel', '/equipe/personnel', []),
     _Module('refunds', kRefundRoles, Icons.currency_exchange, 'rf_title', '/equipe/remboursements', []),
     _Module('emcf', kEmcfRoles, Icons.receipt_long, 'emcf_title', '/equipe/factures', []),
     _Module('cosign', kCosignRoles, Icons.draw_outlined, 'cos_title', '/equipe/contre-signatures', []),
@@ -328,6 +330,7 @@ class _StaffBody extends StatelessWidget {
       if (kFieldManagerRoles.contains(role))
         QuickAction(id: 'mission', icon: Icons.add_task, label: s.t('qa_mission'), onTap: () => context.push('/equipe/terrain?nouveau=1')),
       QuickAction(id: 'tasks', icon: Icons.task_alt, label: s.t('staffTasks'), onTap: () => context.push('/equipe/taches')),
+      QuickAction(id: 'work', icon: Icons.schedule, label: s.t('hr_myWork'), onTap: () => context.push('/equipe/mon-travail')),
     ].take(4).toList();
 
     // 3. Espaces de travail, regroupés.
