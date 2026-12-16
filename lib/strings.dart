@@ -3716,6 +3716,11 @@ class S {
     'hr_recorded': {'fr': "Tâche enregistrée.", 'en': "Task recorded."},
     'hr_redo': {'fr': "À refaire", 'en': "To redo"},
     'hr_redoWhy': {'fr': "Ce qui est à refaire (au moins 10 caractères)", 'en': "What must be redone (at least 10 characters)"},
+    // Moyen de paiement d'une paie ou de cotisations (0191).
+    'hr_via': {'fr': 'Payé par', 'en': 'Paid by'},
+    'hr_viaBank': {'fr': 'Virement', 'en': 'Transfer'},
+    'hr_viaMomo': {'fr': 'Mobile Money', 'en': 'Mobile Money'},
+    'hr_viaCash': {'fr': 'Espèces', 'en': 'Cash'},
     'hr_reference': {'fr': "Référence du paiement", 'en': "Payment reference"},
     'hr_refuse': {'fr': "Refuser", 'en': "Refuse"},
     'hr_reject': {'fr': "Refuser", 'en': "Reject"},

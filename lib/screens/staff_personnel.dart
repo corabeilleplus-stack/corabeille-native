@@ -254,11 +254,15 @@ class _PersonnelScreenState extends State<PersonnelScreen> {
                         TextButton(
                           key: Key('hr-paid-${x['id']}'),
                           onPressed: () async {
-                            final ref = await _reason(s.t('hr_markPaid'), s.t('hr_reference'));
-                            if (ref != null && ref.trim().length >= 3) {
+                            final r = await showDialog<(String, String)>(
+                              context: context,
+                              builder: (_) => PaidViaDialog(title: s.t('hr_markPaid')),
+                            );
+                            if (r != null) {
                               await _act('hrTimesheetMarkPaid', {
                                 'sheet_id': x['id'],
-                                'reference': ref.trim(),
+                                'reference': r.$2,
+                                'via': r.$1,
                               }, s.t('hr_paidDone'));
                             }
                           },
@@ -346,12 +350,16 @@ class _PersonnelScreenState extends State<PersonnelScreen> {
                     onPressed: () async {
                       final uri = await pickHrDoc(context, 'receipt');
                       if (uri == null || !context.mounted) return;
-                      final ref = await _reason(s.t('hr_markPaid'), s.t('hr_reference'));
-                      if (ref != null && ref.trim().length >= 3) {
+                      final r = await showDialog<(String, String)>(
+                        context: context,
+                        builder: (_) => PaidViaDialog(title: s.t('hr_markPaid')),
+                      );
+                      if (r != null) {
                         await _act('hrContribMarkPaid', {
                           'statement_id': st['id'],
-                          'reference': ref.trim(),
+                          'reference': r.$2,
                           'receipt': uri,
+                          'via': r.$1,
                         }, s.t('hr_paidDone'));
                       }
                     },
@@ -1386,6 +1394,68 @@ class _TaskTypeSheetState extends State<TaskTypeSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Paiement d'une paie ou de cotisations (0191) : moyen (virement, Mobile Money, espèces) et
+/// référence. Le moyen choisit le compte de trésorerie débité par le moteur financier.
+class PaidViaDialog extends StatefulWidget {
+  const PaidViaDialog({super.key, required this.title});
+  final String title;
+  @override
+  State<PaidViaDialog> createState() => _PaidViaDialogState();
+}
+
+class _PaidViaDialogState extends State<PaidViaDialog> {
+  String _via = 'bank';
+  final _ref = TextEditingController();
+
+  @override
+  void dispose() {
+    _ref.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final ok = _ref.text.trim().length >= 3;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.t('hr_via')),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            key: const Key('hr-via'),
+            segments: [
+              ButtonSegment(value: 'bank', label: Text(s.t('hr_viaBank'))),
+              ButtonSegment(value: 'momo', label: Text(s.t('hr_viaMomo'))),
+              ButtonSegment(value: 'cash', label: Text(s.t('hr_viaCash'))),
+            ],
+            selected: {_via},
+            onSelectionChanged: (v) => setState(() => _via = v.first),
+          ),
+          TextField(
+            key: const Key('hr-paid-ref'),
+            controller: _ref,
+            maxLength: 120,
+            decoration: InputDecoration(labelText: s.t('hr_reference')),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
+        FilledButton(
+          key: const Key('hr-paid-ok'),
+          onPressed: ok ? () => Navigator.pop(context, (_via, _ref.text.trim())) : null,
+          child: Text(s.t('hr_markPaid')),
+        ),
+      ],
     );
   }
 }
