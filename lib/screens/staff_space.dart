@@ -13,6 +13,7 @@ import 'staff_personnel.dart' show kPersonnelRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
 import 'staff_studio.dart' show kStudioRoles;
+import 'staff_quotes.dart' show kQuoteRoles;
 import 'staff_refunds.dart' show kRefundRoles;
 import 'staff_emcf.dart' show kEmcfRoles;
 import 'staff_cosign.dart' show kCosignRoles;
@@ -277,6 +278,7 @@ final _kGroups = [
     _Module('finance', kFinanceRoles, Icons.account_balance, 'fin_title', '/equipe/finances', []),
     _Module('personnel', kPersonnelRoles, Icons.badge_outlined, 'hr_personnel', '/equipe/personnel', []),
     _Module('refunds', kRefundRoles, Icons.currency_exchange, 'rf_title', '/equipe/remboursements', []),
+    _Module('quotes', kQuoteRoles, Icons.request_quote_outlined, 'qt_title', '/equipe/devis', []),
     _Module('emcf', kEmcfRoles, Icons.receipt_long, 'emcf_title', '/equipe/factures', []),
     _Module('cosign', kCosignRoles, Icons.draw_outlined, 'cos_title', '/equipe/contre-signatures', []),
     _Module('formations', kFormationRoles, Icons.school, 'frm_title', '/equipe/formations', ['formations_draft']),

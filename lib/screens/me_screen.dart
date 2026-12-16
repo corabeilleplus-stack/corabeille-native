@@ -145,6 +145,14 @@ class _AccountState extends State<_Account>
                 title: s.t('myOrders'),
                 onTap: () => context.push('/commandes'),
               ),
+            // Mes documents (0186) : tous les comptes (factures, reçus, relevés, fiches de paie).
+            CompactTile(
+              key: const Key('open-documents'),
+              icon: Icons.description_outlined,
+              title: s.t('doc_title'),
+              subtitle: s.t('doc_menuHint'),
+              onTap: () => context.push('/mes-documents'),
+            ),
             CompactTile(
               key: const Key('open-tickets'),
               icon: Icons.confirmation_number_outlined,

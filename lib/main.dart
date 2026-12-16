@@ -34,6 +34,8 @@ import 'screens/staff_articles.dart';
 import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
+import 'screens/my_documents.dart';
+import 'screens/staff_quotes.dart';
 import 'screens/my_refunds.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -614,6 +616,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/personnel', builder: (_, _) => const PersonnelScreen()),
     GoRoute(path: '/equipe/mon-travail', builder: (_, _) => const MyWorkScreen()),
     GoRoute(path: '/equipe/remboursements', builder: (_, _) => const RefundsScreen()),
+    GoRoute(path: '/equipe/devis', builder: (_, _) => const QuotesScreen()),
     GoRoute(path: '/equipe/factures', builder: (_, _) => const EmcfScreen()),
     GoRoute(path: '/equipe/contre-signatures', builder: (_, _) => const CosignScreen()),
     GoRoute(path: '/equipe/urgences', builder: (_, _) => const BeeAlertsStaffScreen()),
@@ -712,6 +715,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(path: '/remboursements', builder: (_, _) => const MyRefundsScreen()),
+    GoRoute(path: '/mes-documents', builder: (_, _) => const MyDocumentsScreen()),
     GoRoute(path: '/mes-diagnostics', builder: (_, _) => const MyDiagnosticsScreen()),
     GoRoute(path: '/mon-rucher', builder: (_, _) => const BeekeeperRequestScreen()),
     GoRoute(
