@@ -5,6 +5,7 @@
 // 6 chiffres) puis producerPickupHandover (code à donner au livreur), producerThread /
 // producerMessagePost (messages avec l'équipe, annonces). Le serveur vérifie que le compte est
 // bien celui du producteur. Mise à jour toutes les 30 s et au retour dans l'application.
+import 'producer_taxes.dart';
 import 'fees.dart';
 import 'dart:async';
 
@@ -446,6 +447,8 @@ class _ProducerSpaceState extends State<ProducerSpace>
           ),
         // Frais de CORABEILLE (0180) : retenus sur le prochain versement.
         const ProducerFeesSection(),
+        // Mes taxes (0192) : retenues, reversements mensuels et quittances de la DGI.
+        const MyTaxesSection(),
       ],
     );
   }
