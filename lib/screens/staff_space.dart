@@ -13,6 +13,7 @@ import 'staff_personnel.dart' show kPersonnelRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
 import 'staff_studio.dart' show kStudioRoles;
+import 'marketing.dart' show kMarketingRoles;
 import 'staff_quotes.dart' show kQuoteRoles;
 import 'staff_refunds.dart' show kRefundRoles;
 import 'staff_emcf.dart' show kEmcfRoles;
@@ -260,6 +261,7 @@ final _kGroups = [
     _Module('stock', kStockRoles, Icons.inventory, 'stk_title', '/equipe/stock', ['low_stock']),
     _Module('producers', kProducerStaffRoles, Icons.agriculture, 'pa_title', '/equipe/producteurs', []),
     _Module('crm', kCrmRoles, Icons.contacts, 'crm_title', '/equipe/clients', ['contacts_new']),
+    _Module('marketing', kMarketingRoles, Icons.campaign_outlined, 'mk_staffTitle', '/equipe/marketing', []),
     _Module('inbox', kInboxRoles, Icons.inbox_outlined, 'ib_title', '/equipe/boites', []),
     _Module('articles', kArticleRoles, Icons.article_outlined, 'ar_title', '/equipe/articles', ['blog_drafts']),
   ]),

@@ -153,6 +153,14 @@ class _AccountState extends State<_Account>
               subtitle: s.t('doc_menuHint'),
               onTap: () => context.push('/mes-documents'),
             ),
+            // Nouvelles de CORABEILLE (0194) : inscription avec double confirmation.
+            CompactTile(
+              key: const Key('open-news'),
+              icon: Icons.mark_email_unread_outlined,
+              title: s.t('mk_title'),
+              subtitle: s.t('mk_menuHint'),
+              onTap: () => context.push('/nouvelles'),
+            ),
             CompactTile(
               key: const Key('open-tickets'),
               icon: Icons.confirmation_number_outlined,

@@ -34,6 +34,7 @@ import 'screens/staff_articles.dart';
 import 'screens/staff_diagnostics.dart';
 import 'screens/about_screen.dart';
 import 'screens/bee_alert_screen.dart';
+import 'screens/marketing.dart';
 import 'screens/my_documents.dart';
 import 'screens/staff_quotes.dart';
 import 'screens/my_refunds.dart';
@@ -716,6 +717,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(path: '/remboursements', builder: (_, _) => const MyRefundsScreen()),
     GoRoute(path: '/mes-documents', builder: (_, _) => const MyDocumentsScreen()),
+    GoRoute(path: '/nouvelles', builder: (_, _) => const NewsletterScreen()),
+    GoRoute(path: '/equipe/marketing', builder: (_, _) => const StaffMarketingScreen()),
     GoRoute(path: '/mes-diagnostics', builder: (_, _) => const MyDiagnosticsScreen()),
     GoRoute(path: '/mon-rucher', builder: (_, _) => const BeekeeperRequestScreen()),
     GoRoute(
