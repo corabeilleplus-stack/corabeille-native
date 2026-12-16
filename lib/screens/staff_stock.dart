@@ -559,6 +559,14 @@ class _LotScreenState extends State<LotScreen> {
             ],
           ),
         ],
+        const SizedBox(height: 16),
+        // Prix de revient par unité (0185) : à chaque vente, ce montant va dans la caisse
+        // Réapprovisionnement. Saisi par l'équipe ; rien n'est pré-rempli.
+        LotCostCard(
+          lotId: widget.lotId,
+          current: lot['unit_cost_xof'] == null ? null : asInt(lot['unit_cost_xof']),
+          onSaved: _load,
+        ),
         const SizedBox(height: 24),
         if (!recalled)
           OutlinedButton.icon(
@@ -755,6 +763,100 @@ class _LotSheetState extends State<_LotSheet> {
                       if (_internal.text.trim().isNotEmpty) 'internal_note': _internal.text.trim(),
                     }),
               child: Text(s.t('lot_create')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Prix de revient par unité d'un lot (même fonction que le site : lotCostSet).
+class LotCostCard extends StatefulWidget {
+  const LotCostCard({super.key, required this.lotId, required this.current, this.onSaved});
+  final String lotId;
+  final int? current;
+  final Future<void> Function()? onSaved;
+
+  /// Valeur saisie : vide (aucun prix) ou entier entre 1 et 100 000 000.
+  static int? parse(String v) => int.tryParse(v.trim().replaceAll(' ', ''));
+  static bool isValid(String v) {
+    if (v.trim().isEmpty) return true;
+    final n = parse(v);
+    return n != null && n >= 1 && n <= 100000000;
+  }
+
+  @override
+  State<LotCostCard> createState() => _LotCostCardState();
+}
+
+class _LotCostCardState extends State<LotCostCard> {
+  late final TextEditingController _c = TextEditingController(text: widget.current?.toString() ?? '');
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+
+  Future<void> _save() async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await AppScope.of(
+        context,
+      ).api.fn('lotCostSet', {'id': widget.lotId, 'unit_cost_xof': _c.text.trim().isEmpty ? null : LotCostCard.parse(_c.text)});
+      messenger.showSnackBar(SnackBar(content: Text(s.t('lotCost_saved'))));
+      await widget.onSaved?.call();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('lotCost_failed'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    return Card(
+      key: const Key('lot-cost'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.t('lotCost_label'), style: t.titleSmall),
+            const SizedBox(height: 4),
+            Text(s.t('lotCost_help'), style: t.bodySmall),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('lot-cost-input'),
+              controller: _c,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: s.t('lotCost_label'),
+                errorText: LotCostCard.isValid(_c.text) ? null : s.t('lotCost_invalid'),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton(
+                  key: const Key('lot-cost-save'),
+                  onPressed: _busy || !LotCostCard.isValid(_c.text) ? null : _save,
+                  child: Text(s.t('lotCost_save')),
+                ),
+                if (widget.current != null)
+                  Text(s.t('lotCost_current', {'amount': fcfa(context, widget.current)}), style: t.bodySmall),
+              ],
             ),
           ],
         ),

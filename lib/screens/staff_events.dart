@@ -271,6 +271,9 @@ class _StaffEventScreenState extends State<StaffEventScreen> {
                     }
                   },
           ),
+          // Activité de l'événement (0185) : caisse où ses recettes sont comptées. Administration
+          // seulement ; le serveur refuse les autres rôles (rien n'est alors affiché).
+          EventActivityTile(eventId: '${_e['id']}'),
           const SizedBox(height: 12),
           MediaListEditor(
             keyPrefix: 'ev-photo',
@@ -293,6 +296,79 @@ class _StaffEventScreenState extends State<StaffEventScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// « Compté dans » : Événements ou Formations et camps (mêmes fonctions que le site :
+/// eventActivities, eventActivitySet). Invisible si la personne n'est pas administrateur.
+class EventActivityTile extends StatefulWidget {
+  const EventActivityTile({super.key, required this.eventId});
+  final String eventId;
+  @override
+  State<EventActivityTile> createState() => _EventActivityTileState();
+}
+
+class _EventActivityTileState extends State<EventActivityTile> {
+  String? _value;
+  bool _allowed = false;
+  bool _busy = false;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final all = jsonMap(await AppScope.of(context).api.fn('eventActivities'));
+      if (!mounted) return;
+      setState(() {
+        _allowed = true;
+        _value = '${all[widget.eventId] ?? 'evenements'}';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _allowed = false);
+    }
+  }
+
+  Future<void> _set(String v) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final before = _value;
+    setState(() {
+      _busy = true;
+      _value = v;
+    });
+    try {
+      await AppScope.of(context).api.fn('eventActivitySet', {'id': widget.eventId, 'activity': v});
+      messenger.showSnackBar(SnackBar(content: Text(s.t('evAct_saved'))));
+    } catch (_) {
+      if (mounted) setState(() => _value = before);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('evAct_failed'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_allowed || _value == null) return const SizedBox.shrink();
+    final s = S.of(context);
+    return DropdownButtonFormField<String>(
+      key: const Key('ev-activity'),
+      initialValue: _value,
+      decoration: InputDecoration(labelText: s.t('evAct_label')),
+      items: [
+        DropdownMenuItem(value: 'evenements', child: Text(s.t('evAct_evenements'))),
+        DropdownMenuItem(value: 'formations', child: Text(s.t('evAct_formations'))),
+      ],
+      onChanged: _busy ? null : (v) => v == null || v == _value ? null : _set(v),
     );
   }
 }
