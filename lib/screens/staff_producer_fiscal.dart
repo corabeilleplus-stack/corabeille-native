@@ -18,6 +18,7 @@ import '../ui/reason_dialog.dart';
 import 'bee_invoice.dart' show sharePdf;
 import 'fees.dart';
 import 'producer_fiscal.dart';
+import 'producer_emcf.dart';
 
 /// Tests : remplace la fabrication du PDF (polices et logo chargés depuis les ressources).
 @visibleForTesting
@@ -267,6 +268,8 @@ class _FiscalAdminTabState extends State<FiscalAdminTab> {
               ]),
             ),
           ),
+        // e-MCF des producteurs (0193) : option de chacun ; retour au mandat par l'administration.
+        const EmcfProducersAdmin(),
         const FeesAdminSection(),
       ],
     );

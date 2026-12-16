@@ -14,6 +14,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/media_field.dart';
+import 'producer_emcf.dart';
 import 'account_screen.dart' show askCode;
 
 const kRegimes = ['tps', 'reel', 'informel', 'cooperative'];
@@ -365,6 +366,8 @@ class _ProducerFiscalSectionState extends State<ProducerFiscalSection> {
             ),
           ],
         ],
+        // Factures normalisées (0193) : mandat ou son propre e-MCF.
+        const ProducerEmcfCard(),
         SectionTitle(s.t('pf_title')),
         Text(s.t('pf_intro')),
         ProofJournalList(initial: jsonList(d['journal'])),
