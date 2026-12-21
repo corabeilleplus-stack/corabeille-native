@@ -4619,8 +4619,8 @@ class S {
           'A request arrives on this number: enter your PIN to accept. Do not close the app.',
     },
     'secureNote': {
-      'fr': 'Paiement Mobile Money sécurisé via pawaPay — MTN et Moov',
-      'en': 'Secure Mobile Money payment via pawaPay — MTN and Moov',
+      'fr': 'Paiement Mobile Money sécurisé — MTN et Moov',
+      'en': 'Secure Mobile Money payment — MTN and Moov',
     },
     'paySoonTitle': {
       'fr': 'Paiement en ligne bientôt disponible',
