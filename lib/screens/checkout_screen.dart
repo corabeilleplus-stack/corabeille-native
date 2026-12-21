@@ -17,6 +17,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import '../ui/pay_method.dart';
 
 const _pollEvery = Duration(seconds: 4);
 const _maxWait = Duration(minutes: 4);
@@ -27,6 +28,7 @@ const _startErrors = {
   'too_many': 'e_tooMany',
   'already_paid': 'e_alreadyPaid',
   'context_unknown': 'e_contextUnknown',
+  'country_unavailable': 'e_countryUnavailable',
 };
 const _failures = {
   'INSUFFICIENT_BALANCE': 'f_insufficient',
@@ -59,7 +61,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _notes = TextEditingController();
-  final _momo = TextEditingController();
+  final _choice = PayChoice();
   String? _mode;
   String? _zone;
   Position? _point;
@@ -92,7 +94,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _name.text = me.fullName ?? '';
     _email.text = me.email ?? '';
     _phone.text = me.phone ?? '';
-    _momo.text = (me.phone ?? '').replaceFirst(RegExp(r'^\+229'), '');
+    _choice.phone.text = (me.phone ?? '').replaceFirst(RegExp(r'^\+229'), '');
     final modes = _modes(settings);
     _mode = modes.length == 1 ? modes.first : null;
     return (settings, me);
@@ -107,7 +109,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in [_name, _email, _phone, _address, _notes, _momo]) {
+    _choice.dispose();
+    for (final c in [_name, _email, _phone, _address, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -191,6 +194,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       } catch (_) {
         info = {'enabled': false};
       }
+      if (info['enabled'] == true) await _choice.load(_api);
       if (!mounted) return;
       setState(() {
         _payment = Map<String, dynamic>.from(data as Map);
@@ -212,14 +216,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
     try {
       final r = Map<String, dynamic>.from(
-        await _api.fn('pawapayStart', {
-              'partnerId': _payment!['partnerId'],
-              'phone': _momo.text.trim(),
-            })
+        await _api.fn('pawapayStart', await _choice.startBody('${_payment!['partnerId']}'))
             as Map,
       );
       _depositId = '${r['depositId']}';
-      _operator = r['provider'] == 'MOOV_BEN' ? 'Moov Money' : 'MTN MoMo';
+      _operator = _choice.operatorName(r['provider'] as String?);
+      unawaited(_choice.afterStart(r['provider'] as String?));
       _startedAt = DateTime.now();
       setState(() => _step = _Step.waiting);
       _timer = Timer(_pollEvery, _tick);
@@ -329,7 +331,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (snap.hasError) {
             return ErrorState(
               snap.error!,
-              onRetry: () => setState(() => _setup = _load()),
+              onRetry: () => setState(() {
+                _setup = _load();
+              }),
             );
           }
           final (settings, me) = snap.data!;
@@ -550,20 +554,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 child: Text(s.t('sandboxNote')),
               ),
             ),
-          TextField(
-            controller: _momo,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: s.t('momoNumber'),
-              helperText: s.t('momoHelp'),
-              helperMaxLines: 3,
-            ),
+          PayMethodFields(
+            choice: _choice,
+            onChanged: () => setState(() {}),
+            phoneLabel: s.t('momoNumber'),
+            phoneHelp: s.t('momoHelp'),
           ),
           _errorLine(),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed:
-                _busy || _momo.text.replaceAll(RegExp(r'\D'), '').length < 8
+                _busy || !_choice.ready
                 ? null
                 : _startPay,
             icon: const Icon(Icons.smartphone),

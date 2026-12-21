@@ -49,7 +49,9 @@ class _DetailScreenState extends State<DetailScreen> {
                   const BackButton(),
                   ErrorState(
                     snap.error!,
-                    onRetry: () => setState(() => _future = _fetch()),
+                    onRetry: () => setState(() {
+                      _future = _fetch();
+                    }),
                   ),
                 ],
               ),

@@ -97,6 +97,7 @@ import 'theme.dart';
 import 'ui/common.dart';
 import 'ui/bee_bubble.dart';
 import 'ui/phone_bubble_overlay.dart';
+import 'screens/pay_methods_screen.dart';
 import 'ui/share_sheet.dart';
 import 'ui/update_banner.dart';
 import 'ui/voice_command.dart';
@@ -648,6 +649,8 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) => QuarantineHivesScreen(qr: st.uri.queryParameters['qr']),
     ),
     GoRoute(path: '/equipe/urgences/ruches', builder: (_, _) => const StaffQuarantineScreen()),
+    // Chaîne de paiement (0200) : numéros Mobile Money retenus du compte.
+    GoRoute(path: '/compte/numeros', builder: (_, _) => const PayMethodsScreen()),
     GoRoute(
       path: '/urgences/facture/:token',
       redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.pathParameters['token'] ?? '') ? null : '/fil',

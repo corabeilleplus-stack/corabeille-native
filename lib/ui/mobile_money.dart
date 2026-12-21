@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../strings.dart';
 import 'common.dart';
+import 'pay_method.dart';
 
 const _startErrors = {
   'phone_invalid': 'e_phoneInvalid',
@@ -19,6 +20,7 @@ const _startErrors = {
   'too_many': 'e_tooMany',
   'already_paid': 'e_alreadyPaid',
   'context_unknown': 'e_contextUnknown',
+  'country_unavailable': 'e_countryUnavailable',
 };
 const _failures = {
   'INSUFFICIENT_BALANCE': 'f_insufficient',
@@ -55,7 +57,8 @@ class _MobileMoneySheet extends StatefulWidget {
 class _MobileMoneySheetState extends State<_MobileMoneySheet> {
   static const _every = Duration(seconds: 4);
   static const _max = Duration(minutes: 4);
-  final _phone = TextEditingController();
+  final _choice = PayChoice();
+  bool _loading = true;
   String? _deposit;
   DateTime? _started;
   Timer? _timer;
@@ -65,9 +68,19 @@ class _MobileMoneySheetState extends State<_MobileMoneySheet> {
   bool _done = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_choice.loaded && _loading) {
+      _choice.load(AppScope.of(context).api).whenComplete(() {
+        if (mounted) setState(() => _loading = false);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
-    _phone.dispose();
+    _choice.dispose();
     super.dispose();
   }
 
@@ -83,8 +96,9 @@ class _MobileMoneySheetState extends State<_MobileMoneySheet> {
         final info = await api.fn('pawapayInfo');
         _sandbox = info is Map && info['mode'] == 'sandbox';
       } catch (_) {}
-      final r = await api.fn('pawapayStart', {'partnerId': widget.partnerId, 'phone': _phone.text.trim()});
+      final r = await api.fn('pawapayStart', await _choice.startBody(widget.partnerId));
       _deposit = '${(r as Map)['depositId']}';
+      unawaited(_choice.afterStart(r['provider'] as String?));
       _started = DateTime.now();
       _timer = Timer(_every, _tick);
     } on ApiError catch (e) {
@@ -153,17 +167,14 @@ class _MobileMoneySheetState extends State<_MobileMoneySheet> {
             Text(s.t('mm_waiting')),
           ] else ...[
             if (_deposit == null) ...[
-              TextField(
-                key: const Key('mm-phone'),
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(labelText: s.t('mm_phone'), helperText: s.t('mm_phoneHint')),
-              ),
+              if (_loading)
+                const LinearProgressIndicator()
+              else
+                PayMethodFields(choice: _choice, onChanged: () => setState(() {})),
               const SizedBox(height: 8),
               FilledButton(
                 key: const Key('mm-pay'),
-                onPressed: _busy || _phone.text.trim().length < 8 ? null : _start,
+                onPressed: _busy || _loading || !_choice.ready ? null : _start,
                 child: Text(s.t('mm_pay', {'x': fcfa(context, widget.amount)})),
               ),
             ],
