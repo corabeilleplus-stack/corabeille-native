@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'call_screen.dart';
 import '../ui/chat_files.dart';
 import 'courier_docs.dart';
+import 'courier_payout.dart';
 import '../core/phone_call.dart';
 import '../api.dart';
 import '../core/device.dart';
@@ -768,6 +769,12 @@ class _EarningsTabState extends State<_EarningsTab> {
                 box(s.t('c_paid'), d['paid']),
                 box(s.t('c_balance'), d['balance']),
               ],
+            ),
+            const SizedBox(height: 12),
+            PayoutRequestCard(
+              onChanged: () => setState(() {
+                _future = AppScope.of(context).api.fn('courierEarnings');
+              }),
             ),
             const SizedBox(height: 12),
             for (final e in jsonList(d['entries']))
