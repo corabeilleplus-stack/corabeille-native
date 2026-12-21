@@ -161,6 +161,13 @@ class _AccountState extends State<_Account>
               subtitle: s.t('mk_menuHint'),
               onTap: () => context.push('/nouvelles'),
             ),
+            // Urgence Abeille (0199) : ruches connectées de quarantaine du détenteur.
+            CompactTile(
+              key: const Key('open-quarantine'),
+              icon: Icons.hive_outlined,
+              title: s.t('p2_my_title'),
+              onTap: () => context.push('/urgences/ruches'),
+            ),
             CompactTile(
               key: const Key('open-tickets'),
               icon: Icons.confirmation_number_outlined,

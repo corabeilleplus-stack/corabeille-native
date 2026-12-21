@@ -29,6 +29,7 @@ import 'core/welcome.dart';
 import 'models.dart';
 import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
+import 'screens/bee_phase2.dart';
 import 'screens/staff_accounts.dart';
 import 'screens/staff_articles.dart';
 import 'screens/staff_diagnostics.dart';
@@ -641,6 +642,12 @@ GoRouter buildRouter(Api api) => GoRouter(
           : '/mes-billets',
       builder: (_, st) => EntrySelfScreen(eventId: st.pathParameters['event']!, k: st.uri.queryParameters['k']!),
     ),
+    // Urgence Abeille phase 2 (0199) : ruches de quarantaine du détenteur (lien des QR des ruches).
+    GoRoute(
+      path: '/urgences/ruches',
+      builder: (_, st) => QuarantineHivesScreen(qr: st.uri.queryParameters['qr']),
+    ),
+    GoRoute(path: '/equipe/urgences/ruches', builder: (_, _) => const StaffQuarantineScreen()),
     GoRoute(
       path: '/urgences/facture/:token',
       redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.pathParameters['token'] ?? '') ? null : '/fil',

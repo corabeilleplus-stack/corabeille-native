@@ -18,6 +18,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import 'bee_invoice.dart';
+import 'bee_phase2.dart';
 import 'staff_bee_more.dart';
 import 'staff_field.dart' show openMap;
 
@@ -109,6 +110,12 @@ class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
       appBar: AppBar(
         title: Text(s.t('bs_title')),
         actions: [
+          IconButton(
+            key: const Key('bs-quarantine'),
+            tooltip: s.t('p2_staff_title'),
+            icon: const Icon(Icons.hive_outlined),
+            onPressed: () => context.push('/equipe/urgences/ruches'),
+          ),
           if (_admin)
             IconButton(
               key: const Key('bs-bodies'),
@@ -472,6 +479,15 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
                 ),
               ],
             ],
+            // Phase 2 (0198–0199) : inspection, questionnaire, plan et approbation, quarantaine.
+            BeePhase2Section(
+              alertId: widget.id,
+              status: '${a['status']}',
+              isResponder: d['is_lead'] == true ||
+                  (a['responder_id'] != null && a['responder_id'] == AppScope.of(context).auth.userId),
+              staff: staff,
+              onChanged: _load,
+            ),
             if (lot3 && onSite && (d['is_lead'] == true || staff)) ...[
               SectionTitle(s.t('bs_report')),
               TextField(

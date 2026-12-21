@@ -91,6 +91,16 @@ ScanTarget understandScan(String raw, {String? role}) {
         q.isEmpty ? '/equipe/commandes' : Uri(path: '/equipe/commandes', queryParameters: {'q': q}).toString(),
       );
     }
+    // QR d'une ruche de quarantaine (0199) : écran du détenteur, qui enregistre le scan.
+    if (segs.length == 2 && segs[0] == 'urgences' && segs[1] == 'ruches') {
+      final qr = (uri.queryParameters['qr'] ?? '').trim().toUpperCase();
+      return ScanTarget(
+        ScanKind.route,
+        RegExp(r'^QR-[0-9A-Z]{4,8}$').hasMatch(qr)
+            ? Uri(path: '/urgences/ruches', queryParameters: {'qr': qr}).toString()
+            : '/urgences/ruches',
+      );
+    }
     // QR de connexion d'une télévision : confirmer depuis ce téléphone.
     if (segs.length == 1 && segs[0] == 'tv') {
       final c = (uri.queryParameters['code'] ?? '').trim();
