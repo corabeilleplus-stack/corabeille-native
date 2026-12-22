@@ -127,14 +127,38 @@ class Company {
   );
 }
 
+/// Annonce du Fil (la même que sur le Fil du site), servie par la vitrine.
+class Announcement {
+  Announcement({required this.id, required this.title, this.body, this.imageUrl, this.linkPath, this.linkLabel, this.pinned = false});
+  final String id;
+  final String title;
+  final String? body;
+  final String? imageUrl;
+  final String? linkPath;
+  final String? linkLabel;
+  final bool pinned;
+
+  factory Announcement.fromJson(Map<String, dynamic> j) => Announcement(
+        id: '${j['id']}',
+        title: '${j['title'] ?? ''}',
+        body: j['body'] as String?,
+        imageUrl: (j['image_url'] as String?)?.startsWith('https://') == true ? j['image_url'] as String : null,
+        linkPath: j['link_path'] as String?,
+        linkLabel: j['link_label'] as String?,
+        pinned: j['pinned'] == true,
+      );
+}
+
 class Showcase {
   Showcase({
+    this.announcements = const [],
     required this.company,
     required this.products,
     required this.formations,
     required this.events,
     required this.posts,
   });
+  final List<Announcement> announcements;
   final Company company;
   final List<Item> products;
   final List<Item> formations;
@@ -142,9 +166,10 @@ class Showcase {
   final List<Item> posts;
 
   bool get isEmpty =>
-      products.isEmpty && formations.isEmpty && events.isEmpty && posts.isEmpty;
+      announcements.isEmpty && products.isEmpty && formations.isEmpty && events.isEmpty && posts.isEmpty;
 
   factory Showcase.fromJson(Map<String, dynamic> j) => Showcase(
+    announcements: [for (final x in _list(j['announcements'])) Announcement.fromJson(x)],
     company: Company.fromJson(j['company'] as Map<String, dynamic>?),
     products: [
       for (final x in _list(j['products']))

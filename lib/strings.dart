@@ -2887,6 +2887,7 @@ class S {
     'wl_pace': {'fr': "À votre rythme des 4 dernières semaines (environ {perDay} par jour), ce montant sera atteint dans environ {days} jour(s).", 'en': "At your pace over the last 4 weeks (about {perDay} per day), this amount will be reached in about {days} day(s)."},
     'wl_paceTooEarly': {'fr': "Estimation disponible après 2 semaines d'activité.", 'en': "Estimate available after 2 weeks of activity."},
     'wl_paceReached': {'fr': "Votre solde atteint déjà ce montant : le versement part au prochain passage.", 'en': "Your balance already reaches this amount: the payout leaves at the next run."},
+    'ann_open': {'fr': "Voir", 'en': "See"},
     'wl_title': {'fr': "Mon portefeuille", 'en': "My wallet"},
     'wl_help': {'fr': "Ce que CORABEILLE vous doit, par activité, et la façon dont vous voulez le recevoir sur votre Mobile Money.", 'en': "What CORABEILLE owes you, per activity, and how you want to receive it on your Mobile Money."},
     'wl_empty': {'fr': "Aucune activité rémunérée pour le moment.", 'en': "No paid activity for now."},

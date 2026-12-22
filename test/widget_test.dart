@@ -46,6 +46,9 @@ Api fakeApi({bool up = true, List<String?>? seen}) => Api(
         return _ok({'build': 'abc123def456', 'releases': []});
       case '/api/app/v1/vitrine':
         return _ok({
+          'announcements': [
+            {'id': 'a1', 'title': 'Le meilleur de nos terres', 'body': 'Le vrai goût de la terre.', 'link_path': '/boutique', 'link_label': 'Goûter au vrai', 'pinned': true},
+          ],
           'company': {
             'phone': '+2290169927070',
             'phone_label': '+229 01 69 92 70 70',
@@ -108,6 +111,9 @@ void main() {
   testWidgets('fil : vitrine du serveur et contacts officiels', (tester) async {
     await _open(tester, fakeApi(), FakeAuth());
     expect(find.text('Bienvenue chez CORABEILLE'), findsOneWidget);
+    // Annonce du Fil du site, épinglée, avec son bouton vers la boutique.
+    expect(find.text('Le meilleur de nos terres'), findsOneWidget);
+    expect(find.text('Goûter au vrai'), findsOneWidget);
     expect(find.text('Miel de Djougou'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('WhatsApp'),
@@ -143,6 +149,8 @@ void main() {
     tester,
   ) async {
     await _open(tester, fakeApi(), FakeAuth());
+    await tester.ensureVisible(find.text('Miel de Djougou'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Miel de Djougou'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ajouter au panier'));

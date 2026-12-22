@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/phone_call.dart';
+import '../core/shortcuts.dart' show routeForLink;
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart';
 import 'guide_screen.dart' show HelpButton;
@@ -85,6 +87,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
                 const MySpaceCard(),
                 if (sc.isEmpty) EmptyState(s.t('emptyFeed')),
+                for (final a in sc.announcements) _AnnouncementCard(a),
                 _Section(s.t('products'), sc.products),
                 _Section(s.t('events'), sc.events),
                 _Section(s.t('trainings'), sc.formations),
@@ -94,6 +97,64 @@ class _FeedScreenState extends State<FeedScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Annonce du Fil : image, titre, texte et bouton vers la page indiquée (lien interne seulement).
+class _AnnouncementCard extends StatelessWidget {
+  const _AnnouncementCard(this.a);
+  final Announcement a;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final route = a.linkPath == null ? null : routeForLink(Uri.parse('https://corabeille.com${a.linkPath}'));
+    return Card(
+      key: Key('ann-${a.id}'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (a.imageUrl != null)
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Image.network(
+                a.imageUrl!,
+                fit: BoxFit.cover,
+                semanticLabel: a.title,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  if (a.pinned) ...[Icon(Icons.push_pin, size: 18, color: goldText(context)), const SizedBox(width: 6)],
+                  Expanded(child: Text(a.title, style: t.titleMedium)),
+                ]),
+                if (a.body != null && a.body!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(a.body!),
+                ],
+                if (route != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: () {
+                      const tabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
+                      tabs.contains(route) ? context.go(route) : context.push(route);
+                    },
+                    child: Text(a.linkLabel ?? S.of(context).t('ann_open')),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
