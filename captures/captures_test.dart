@@ -1,6 +1,6 @@
 // Captures d'écran réelles (polices de l'application) pour examiner la mise en page par appareil.
-// Lancement : flutter test test/shots/captures_test.dart --update-goldens
-// Images dans test/shots/png/ (non versionnées).
+// Lancement (hors des essais courants) : flutter test captures/captures_test.dart --update-goldens
+// Images dans captures/png/ (non versionnées).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -15,7 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import '../fakes.dart';
+import '../test/fakes.dart';
 
 final _json = {'content-type': 'application/json; charset=utf-8'};
 http.Response _ok(Object body) => http.Response(jsonEncode(body), 200, headers: _json);
