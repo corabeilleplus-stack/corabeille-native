@@ -49,3 +49,4 @@ app.*.map.json
 
 # Configuration Firebase des appareils Apple (jamais versionnée).
 GoogleService-Info.plist
+test/shots/png/

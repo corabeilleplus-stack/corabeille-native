@@ -2,6 +2,7 @@
 // chaque route s'ouvre sans erreur ni débordement, montre un seul logo, des boutons d'au moins
 // 48 points et aucun mot d'une autre plateforme (Android, iPhone, Windows…).
 // Lancement : flutter test test/audit/audit_ecrans_test.dart
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/main.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show BackButton, CloseButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -21,6 +23,7 @@ http.Response _ok(Object body) => http.Response(jsonEncode(body), 200, headers: 
 
 const _id = '11111111-2222-4333-8444-555555555555';
 
+// Liste historique (10/12/2026) ; la liste complète est lue dans lib/main.dart (kRoutesFromApp).
 const kAllRoutes = [
   '/fil', '/boutique', '/directs', '/panier', '/moi', '/affichage', '/reglages-notifications',
   '/livreur', '/equipe', '/equipe/commandes', '/producteur', '/terrain', '/urgence', '/guide',
@@ -61,6 +64,21 @@ Api _api(String role) => Api(
         return _ok({'items': [], 'page': 0, 'next_page': null});
       }),
     );
+
+/// Toutes les pages déclarées dans lib/main.dart (paramètres remplacés par un identifiant) :
+/// une page ajoutée est contrôlée sans oublier de l'inscrire ici.
+List<String> kRoutesFromApp() {
+  final src = File('lib/main.dart').readAsStringSync();
+  final out = <String>{};
+  for (final m in RegExp(r"path: '(/[^']*)'").allMatches(src)) {
+    final r = m[1]!.replaceAll(RegExp(r':[A-Za-z_]+'), _id);
+    if (r.contains('*')) continue;
+    out.add(r);
+  }
+  return out.toList()..sort();
+}
+
+const kTabs = {'/fil', '/boutique', '/directs', '/panier', '/moi'};
 
 final _platformWords = RegExp(r'\b(Android|iPhone|iPad|iOS|Windows|macOS|Linux|Play Store|App Store)\b');
 
@@ -112,12 +130,28 @@ void main() {
         await _settle(tester);
         final report = <String>[];
         const only = String.fromEnvironment('ROUTES');
-        for (final r in only.isEmpty ? kAllRoutes : only.split(',')) {
+        for (final r in only.isEmpty ? kRoutesFromApp() : only.split(',')) {
           final ctx = tester.element(find.byType(Navigator).first);
-          GoRouter.of(ctx).go(r);
+          // Comme une vraie personne : un onglet s'ouvre, toute autre page s'empile par-dessus.
+          GoRouter.of(ctx).go('/moi');
+          await _settle(tester);
+          if (kTabs.contains(r)) {
+            GoRouter.of(ctx).go(r);
+          } else {
+            unawaited(GoRouter.of(ctx).push(r));
+          }
           await _settle(tester);
           final ex = tester.takeException();
           if (ex != null) report.add('$r : ERREUR ${const bool.fromEnvironment('DETAIL') ? '$ex' : '$ex'.split('\n').first}');
+          // L'écran d'appel se quitte en raccrochant (pas de retour qui laisserait l'appel ouvert).
+          if (!kTabs.contains(r) && !r.startsWith('/appel/')) {
+            final back = find.byType(BackButton).evaluate().isNotEmpty ||
+                find.byType(CloseButton).evaluate().isNotEmpty ||
+                find.byTooltip('Retour').evaluate().isNotEmpty ||
+                find.byTooltip('Back').evaluate().isNotEmpty ||
+                find.byTooltip('Fermer').evaluate().isNotEmpty;
+            if (!back) report.add('$r : pas de bouton retour');
+          }
           final logos = find.image(const AssetImage('assets/brand/logo.png')).evaluate().length;
           if (logos > 1) report.add('$r : $logos logos');
           if (r != '/tv-installer') {
@@ -129,8 +163,12 @@ void main() {
           }
           final tap = await androidTapTargetGuideline.evaluate(tester);
           if (!tap.passed) {
-            final n = RegExp(r'expected tap target size').allMatches(tap.reason ?? '').length;
-            report.add('$r : $n bouton(s) < 48 pt');
+            // Texte en lecture seule (sélectionnable) : ce n'est pas un bouton.
+            final n = (tap.reason ?? '')
+                .split('SemanticsNode#')
+                .where((x) => x.contains('expected tap target size') && !x.contains('isReadOnly'))
+                .length;
+            if (n > 0) report.add('$r : $n bouton(s) < 48 pt');
             if (const bool.fromEnvironment('DETAIL')) report.add(tap.reason ?? '');
           }
         }

@@ -212,7 +212,7 @@ class _BeeAlertScreenState extends State<BeeAlertScreen> {
           children: [
             const BeeMark(size: 28),
             const SizedBox(width: 10),
-            Text(s.t('beeEmergency')),
+            Flexible(child: Text(s.t('beeEmergency'), overflow: TextOverflow.ellipsis)),
           ],
         ),
       ),

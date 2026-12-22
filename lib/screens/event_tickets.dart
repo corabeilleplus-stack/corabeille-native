@@ -603,7 +603,7 @@ class _EntrySelfScreenState extends State<EntrySelfScreen> {
                   if (r['seat'] != null) Text(s.t('ent_seat', {'seat': '${r['seat']}'}), style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 16),
                   if (r['ticket_id'] != null)
-                    FilledButton(onPressed: () => context.go('/billet/${r['ticket_id']}'), child: Text(s.t('tk_openTicket')))
+                    FilledButton(onPressed: () => context.push('/billet/${r['ticket_id']}'), child: Text(s.t('tk_openTicket')))
                   else if (r['login'] == true)
                     FilledButton(onPressed: () => context.push('/connexion'), child: Text(s.t('tk_signInBtn')))
                   else
@@ -679,7 +679,7 @@ class _EventInviteScreenState extends State<EventInviteScreen> {
         Text(s.t('tk_inviteOk', {'t': '${r['titre'] ?? ''}'}), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: () => context.go('/fiche/evenements/${r['evenement_id']}'),
+          onPressed: () => context.push('/fiche/evenements/${r['evenement_id']}'),
           child: Text(s.t('tk_seeEvent')),
         ),
       ]);
