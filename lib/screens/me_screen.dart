@@ -169,6 +169,12 @@ class _AccountState extends State<_Account>
               onTap: () => context.push('/urgences/ruches'),
             ),
             CompactTile(
+              key: const Key('open-wallet'),
+              icon: Icons.account_balance_wallet_outlined,
+              title: s.t('wl_title'),
+              onTap: () => context.push('/compte/portefeuille'),
+            ),
+            CompactTile(
               key: const Key('open-pay-methods'),
               icon: Icons.smartphone,
               title: s.t('pay_mine'),
