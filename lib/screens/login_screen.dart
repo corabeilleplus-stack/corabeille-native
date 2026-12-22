@@ -14,6 +14,7 @@ import '../core/auth.dart';
 import '../strings.dart';
 import '../ui/legal.dart';
 import '../ui/common.dart';
+import '../ui/season.dart' show SeasonLogo;
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -267,7 +268,7 @@ class _LoginViewState extends State<LoginView> {
           // Un seul logo : ni sur grand écran (barre latérale), ni à côté du QR de la télévision.
           if (!railShowsLogo(context) && DeviceCaps.of(context).form != DeviceForm.tv)
             Center(
-              child: Image.asset('assets/brand/logo.png', width: 88, height: 88),
+              child: SeasonLogo(size: 88),
             ),
           const SizedBox(height: 12),
           Text(

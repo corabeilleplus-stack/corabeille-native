@@ -102,6 +102,7 @@ import 'screens/wallet_screen.dart';
 import 'ui/share_sheet.dart';
 import 'ui/update_banner.dart';
 import 'ui/voice_command.dart';
+import 'ui/season.dart' show SeasonLogo;
 
 /// Moteur de la bulle abeille par-dessus les autres applications (flutter_overlay_window).
 @pragma('vm:entry-point')
@@ -851,11 +852,7 @@ class AppShell extends StatelessWidget {
                   labelType: NavigationRailLabelType.all,
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Image.asset(
-                      'assets/brand/logo.png',
-                      width: 48,
-                      height: 48,
-                    ),
+                    child: SeasonLogo(size: 48),
                   ),
                   destinations: [
                     for (final t in [for (final i in shown) tabs[i]])
@@ -998,7 +995,7 @@ class _BiometricGateState extends State<BiometricGate>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/brand/logo.png', width: 96, height: 96),
+            SeasonLogo(size: 96),
             const SizedBox(height: 16),
             Text(s.t('locked'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),

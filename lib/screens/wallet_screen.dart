@@ -2,6 +2,7 @@
 // CORABEILLE doit à la personne par activité, son rythme de versement dans les bornes de son profil
 // (frais annoncés avant de choisir un rythme plus rapide que celui offert), ses derniers versements.
 // Relevé seulement : aucun dépôt ni transfert.
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +66,7 @@ class _WalletScreenState extends State<WalletScreen> {
             children: [
               Text(s.t('wl_help')),
               const SizedBox(height: 12),
+              const _Tips(),
               if (profiles.isEmpty && recent.isEmpty) EmptyState(s.t('wl_empty'), icon: Icons.account_balance_wallet_outlined),
               for (final p in profiles)
                 _ProfileCard(
@@ -274,6 +276,91 @@ class _ProfileCardState extends State<_ProfileCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Conseils de la semaine (serveur 0205) : calculés sur les vrais chiffres ; masquables.
+class _Tips extends StatefulWidget {
+  const _Tips();
+  @override
+  State<_Tips> createState() => _TipsState();
+}
+
+class _TipsState extends State<_Tips> {
+  List<Map<String, dynamic>> _tips = const [];
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final api = AppScope.of(context).api;
+    unawaited(() async {
+      try {
+        final d = jsonMap(await api.fn('walletTips'));
+        if (mounted) {
+          setState(() {
+            _tips = jsonList(d['tips']);
+          });
+        }
+      } catch (_) {
+        // conseils facultatifs
+      }
+    }());
+  }
+
+  Future<void> _hide(String id) async {
+    final s = S.of(context);
+    final m = ScaffoldMessenger.of(context);
+    try {
+      await AppScope.of(context).api.fn('walletTipDismiss', {'id': id});
+      if (mounted) {
+        setState(() {
+          _tips = _tips.where((t) => '${t['id']}' != id).toList();
+        });
+      }
+    } catch (_) {
+      m.showSnackBar(SnackBar(content: Text(s.t('wl_tipsError'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_tips.isEmpty) return const SizedBox.shrink();
+    final s = S.of(context);
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.t('wl_tipsTitle'), style: tt.titleMedium),
+        for (final tip in _tips)
+          Card(
+            key: Key('wl-tip-${tip['id']}'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.t('wl_profile_${tip['profile']}'), style: tt.bodySmall),
+                        Text('${jsonMap(tip['content'])[s.lang] ?? jsonMap(tip['content'])['fr'] ?? ''}'),
+                      ],
+                    ),
+                  ),
+                  TextButton(onPressed: () => _hide('${tip['id']}'), child: Text(s.t('wl_tipsHide'))),
+                ],
+              ),
+            ),
+          ),
+        Text(s.t('wl_tipsHow'), style: tt.bodySmall),
+        const SizedBox(height: 12),
+      ],
     );
   }
 }

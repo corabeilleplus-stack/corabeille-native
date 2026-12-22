@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart';
 import 'guide_screen.dart' show HelpButton;
+import '../ui/season.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -44,7 +45,7 @@ class _FeedScreenState extends State<FeedScreen> {
         title: Row(
           children: [
             if (!railShowsLogo(context)) ...[
-              Image.asset('assets/brand/logo.png', width: 32, height: 32),
+              SeasonLogo(size: 32),
               const SizedBox(width: 10),
             ],
             const Flexible(child: Text('CORABEILLE', overflow: TextOverflow.ellipsis)),
@@ -84,6 +85,10 @@ class _FeedScreenState extends State<FeedScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(s.t('tagline')),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SeasonBanner(),
                 ),
                 const MySpaceCard(),
                 if (sc.isEmpty) EmptyState(s.t('emptyFeed')),

@@ -17,6 +17,7 @@ import '../core/display.dart' show DisplayScope;
 import '../ui/bee.dart';
 import '../ui/brand_video.dart';
 import '../ui/hive_art.dart';
+import '../ui/season.dart' show SeasonLogo;
 
 /// Ouverture : première installation → animation puis bienvenue ; mise à jour → animation seule,
 /// une fois ; ensuite plus jamais (sauf données effacées ou réinstallation). Les guides des
@@ -204,11 +205,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
                         child: Row(
                           children: [
-                            Image.asset(
-                              'assets/brand/logo.png',
-                              width: 32,
-                              height: 32,
-                            ),
+                            SeasonLogo(size: 32),
                             const SizedBox(width: 10),
                             Text(
                               'CORABEILLE',
@@ -321,7 +318,7 @@ class _Slide extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Image.asset('assets/brand/logo.png', width: 170, height: 170),
+                  SeasonLogo(size: 170),
                   const Positioned(right: 0, top: 8, child: LiveBee(size: 64)),
                 ],
               ),

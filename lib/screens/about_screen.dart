@@ -7,6 +7,7 @@ import '../strings.dart';
 import '../ui/legal.dart';
 import '../ui/update_banner.dart';
 import 'package:go_router/go_router.dart';
+import '../ui/season.dart' show SeasonLogo;
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key, required this.api});
@@ -37,11 +38,7 @@ class _AboutScreenState extends State<AboutScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           Center(
-            child: Image.asset(
-              'assets/brand/logo.png',
-              width: 120,
-              height: 120,
-            ),
+            child: SeasonLogo(size: 120),
           ),
           const SizedBox(height: 16),
           Text(
