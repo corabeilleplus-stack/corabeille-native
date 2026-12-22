@@ -13,6 +13,20 @@ import '../ui/common.dart';
 const _rhythms = ['on_request', 'per_task', 'daily', 'weekly', 'threshold'];
 const _slow = {'per_task': 0, 'daily': 1, 'weekly': 2};
 
+/// Délai estimé avant le plafond (0204) : seulement avec 14 jours d'activité et des gains récents.
+/// Rend (reached, tooEarly, days, perDay).
+({bool reached, bool tooEarly, int days, int perDay})? paceEstimate(Map<String, dynamic>? pace, int due, int? threshold) {
+  if (pace == null || threshold == null || threshold <= 0) return null;
+  final left = threshold - due;
+  if (left <= 0) return (reached: true, tooEarly: false, days: 0, perDay: 0);
+  final earned = asIntOrNull(pace['earned_28d_xof']) ?? 0;
+  if ((asIntOrNull(pace['history_days']) ?? 0) < 14 || earned <= 0) {
+    return (reached: false, tooEarly: true, days: 0, perDay: 0);
+  }
+  final perDay = earned / 28;
+  return (reached: false, tooEarly: false, days: (left / perDay).ceil().clamp(1, 100000), perDay: perDay.round());
+}
+
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
   @override
@@ -52,7 +66,13 @@ class _WalletScreenState extends State<WalletScreen> {
               Text(s.t('wl_help')),
               const SizedBox(height: 12),
               if (profiles.isEmpty && recent.isEmpty) EmptyState(s.t('wl_empty'), icon: Icons.account_balance_wallet_outlined),
-              for (final p in profiles) _ProfileCard(key: Key('wl-${p['profile']}'), p: p, onSaved: _reload),
+              for (final p in profiles)
+                _ProfileCard(
+                  key: Key('wl-${p['profile']}'),
+                  p: p,
+                  pace: w['pace'] is Map ? jsonMap(jsonMap(w['pace'])[p['profile']]) : null,
+                  onSaved: _reload,
+                ),
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(s.t('wl_recent'), style: Theme.of(context).textTheme.titleMedium),
@@ -79,8 +99,9 @@ class _WalletScreenState extends State<WalletScreen> {
 }
 
 class _ProfileCard extends StatefulWidget {
-  const _ProfileCard({super.key, required this.p, required this.onSaved});
+  const _ProfileCard({super.key, required this.p, required this.onSaved, this.pace});
   final Map<String, dynamic> p;
+  final Map<String, dynamic>? pace;
   final VoidCallback onSaved;
   @override
   State<_ProfileCard> createState() => _ProfileCardState();
@@ -164,6 +185,9 @@ class _ProfileCardState extends State<_ProfileCard> {
     final b = _bounds;
     final free = b['free_rhythm'] as String?;
     final note = _rhythm == null ? null : _feeNote(s);
+    final est = _rhythm == 'threshold'
+        ? paceEstimate(widget.pace == null || widget.pace!.isEmpty ? null : widget.pace, asIntOrNull(p['due_xof']) ?? 0, int.tryParse(_threshold.text))
+        : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -224,6 +248,18 @@ class _ProfileCardState extends State<_ProfileCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(s.t('wl_minimum', {'amount': fcfa(context, asIntOrNull(b['min_payout_xof']))}), style: t.bodySmall),
+              ),
+            if (est != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  est.reached
+                      ? s.t('wl_paceReached')
+                      : est.tooEarly
+                          ? s.t('wl_paceTooEarly')
+                          : s.t('wl_pace', {'days': '${est.days}', 'perDay': fcfa(context, est.perDay)}),
+                  key: const Key('wl-pace'),
+                ),
               ),
             if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, key: const Key('wl-fee-note'))),
             const SizedBox(height: 8),

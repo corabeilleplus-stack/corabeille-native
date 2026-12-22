@@ -55,6 +55,9 @@ Future<List<(String, Map<String, dynamic>)>> _show(
 
 
 const _wallet = {
+  'pace': {
+    'courier': {'history_days': 30, 'earned_28d_xof': 28000},
+  },
   'profiles': [
     {
       'profile': 'courier',
@@ -80,6 +83,13 @@ Future<void> _pick(WidgetTester tester, String key, String label) async {
 }
 
 void main() {
+  test('délai estimé : 14 jours au moins, arrondi au jour supérieur, plafond atteint', () {
+    expect(paceEstimate({'history_days': 10, 'earned_28d_xof': 28000}, 0, 25000)?.tooEarly, isTrue);
+    expect(paceEstimate({'history_days': 30, 'earned_28d_xof': 28000}, 4500, 25000)?.days, 21);
+    expect(paceEstimate({'history_days': 30, 'earned_28d_xof': 28000}, 30000, 25000)?.reached, isTrue);
+    expect(paceEstimate(null, 0, 25000), isNull);
+  });
+
   testWidgets('dû, rythme offert, frais annoncés, plafond dans les bornes, relevé', (tester) async {
     final calls = await _show(tester, const WalletScreen(), {
       'walletMine': () => _ok(_wallet),
@@ -97,6 +107,7 @@ void main() {
     expect(tester.widget<FilledButton>(find.byKey(const Key('wl-save-courier'))).onPressed, isNull);
     await tester.enterText(find.byKey(const Key('wl-threshold-courier')), '25000');
     await tester.pump();
+    expect(find.textContaining('environ 21 jour'), findsOneWidget);
     await tester.tap(find.byKey(const Key('wl-save-courier')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'walletPrefSave').single.$2, {'profile': 'courier', 'rhythm': 'threshold', 'threshold_xof': 25000});
