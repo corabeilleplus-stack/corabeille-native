@@ -45,6 +45,7 @@ List<GuideStep> guideSteps(String role) {
       (icon: Icons.delivery_dining, key: 'g_courier1', route: '/livreur'),
       (icon: Icons.near_me, key: 'g_courier2', route: '/livreur'),
       (icon: Icons.pin, key: 'g_courier3', route: '/livreur'),
+      (icon: Icons.account_balance_wallet_outlined, key: 'g_courier4', route: '/livreur'),
     ];
   }
   if (role == 'producer') {
@@ -52,6 +53,7 @@ List<GuideStep> guideSteps(String role) {
       (icon: Icons.spa, key: 'g_prod1', route: '/producteur'),
       (icon: Icons.inventory_2, key: 'g_prod2', route: '/producteur'),
       (icon: Icons.payments, key: 'g_prod3', route: '/producteur'),
+      (icon: Icons.account_balance_wallet_outlined, key: 'g_wallet', route: '/compte/portefeuille'),
     ];
   }
   if (role == 'field_technician') {
@@ -117,6 +119,7 @@ List<GuideStep> guideSteps(String role) {
     (icon: Icons.local_shipping, key: 'g_member3', route: '/commandes'),
     (icon: Icons.sensors, key: 'g_member4', route: '/directs'),
     (icon: Icons.emergency, key: 'g_member5', route: '/urgence'),
+    (icon: Icons.account_balance_wallet_outlined, key: 'g_wallet', route: '/compte/portefeuille'),
   ];
 }
 
