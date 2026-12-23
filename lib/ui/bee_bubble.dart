@@ -9,6 +9,7 @@ import '../core/display.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'bee.dart';
+import 'season.dart' show SeasonHatOn;
 
 class BeeBubble extends StatefulWidget {
   const BeeBubble({super.key, required this.child, this.bottomInset = 0});
@@ -75,14 +76,17 @@ class _BeeBubbleState extends State<BeeBubble> {
                       _saved = _pos;
                     }),
                     onTap: () => _menu(context),
-                    child: Material(
-                      elevation: 8,
-                      shape: const CircleBorder(
-                        side: BorderSide(color: Brand.gold, width: 2.5),
+                    child: SeasonHatOn(
+                      size: _size,
+                      child: Material(
+                        elevation: 8,
+                        shape: const CircleBorder(
+                          side: BorderSide(color: Brand.gold, width: 2.5),
+                        ),
+                        color: Brand.black,
+                        clipBehavior: Clip.antiAlias,
+                        child: const LiveBee(size: _size),
                       ),
-                      color: Brand.black,
-                      clipBehavior: Clip.antiAlias,
-                      child: const LiveBee(size: _size),
                     ),
                   ),
                 ),

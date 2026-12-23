@@ -33,7 +33,13 @@ class SeasonLogo extends StatelessWidget {
                 ),
                 child: logo,
               ),
-              if (glyph.isNotEmpty)
+              if (th.hatAsset != null)
+                Positioned(
+                  top: -size * 0.42,
+                  left: size * 0.1,
+                  child: SeasonHat(asset: th.hatAsset!, width: size * 0.66),
+                )
+              else if (glyph.isNotEmpty)
                 Positioned(
                   top: -size * 0.22,
                   right: -size * 0.22,
@@ -100,4 +106,45 @@ class _SeasonBannerState extends State<SeasonBanner> {
       },
     );
   }
+}
+
+
+/// Accessoire de saison (image), légèrement incliné, sans interaction ni lecture d'écran.
+class SeasonHat extends StatelessWidget {
+  const SeasonHat({super.key, required this.asset, required this.width});
+  final String asset;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Transform.rotate(
+        angle: -0.24,
+        child: Image.asset(asset, key: const Key('season-hat'), width: width, height: width * 0.9),
+      ),
+    ),
+  );
+}
+
+/// Pose l'accessoire de saison sur le haut d'un bouton rond (bulle d'urgence).
+class SeasonHatOn extends StatelessWidget {
+  const SeasonHatOn({super.key, required this.size, required this.child});
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<SeasonTheme?>(
+    valueListenable: Season.notifier,
+    builder: (context, th, _) {
+      final hat = th?.hatAsset;
+      if (hat == null) return child;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          Positioned(top: -size * 0.34, left: 0, child: SeasonHat(asset: hat, width: size * 0.7)),
+        ],
+      );
+    },
+  );
 }
