@@ -18,7 +18,10 @@ mkdir -p "$PKG/DEBIAN" "$PKG/opt/corabeille" "$PKG/usr/bin" \
 cp -r "$BUNDLE"/. "$PKG/opt/corabeille/"
 ln -s /opt/corabeille/corabeille "$PKG/usr/bin/corabeille"
 cp linux/packaging/corabeille.desktop "$PKG/usr/share/applications/com.corabeille.app.desktop"
-cp assets/brand/logo.png "$PKG/usr/share/icons/hicolor/512x512/apps/com.corabeille.app.png"
+# Icône de saison si elle a été préparée (tool/season_icons.py), sinon le logo.
+ICON=assets/brand/logo.png
+[ -f build/season/linux-icon.png ] && ICON=build/season/linux-icon.png
+cp "$ICON" "$PKG/usr/share/icons/hicolor/512x512/apps/com.corabeille.app.png"
 SIZE=$(du -sk "$PKG/opt" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: corabeille

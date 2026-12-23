@@ -34,6 +34,22 @@ void main() {
     expect(find.byKey(const Key('season-hat')), findsNothing);
   });
 
+  testWidgets('couronne autour du logo et de la photo', (tester) async {
+    Season.notifier.value = SeasonTheme.fromJson({...json, 'theme': {...(json['theme'] as Map), 'frame': 'wreath'}});
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(height: 40),
+        SeasonLogo(size: 48),
+        SizedBox(height: 40),
+        SeasonFrame(size: 88, child: SizedBox(width: 88, height: 88)),
+      ]))),
+    ));
+    expect(find.byKey(const Key('season-wreath')), findsNWidgets(2));
+    Season.notifier.value = null;
+    await tester.pump();
+    expect(find.byKey(const Key('season-wreath')), findsNothing);
+  });
+
   test('thème lu, valeurs inconnues refusées', () {
     final th = SeasonTheme.fromJson(json)!;
     expect(th.glyph, '★');

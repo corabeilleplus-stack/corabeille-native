@@ -1,0 +1,52 @@
+# Icône de saison (propriétaire 23/12/2026) : chaque jour, lit la saison en cours sur corabeille.com
+# (lecture seule). Si l'accessoire de l'icône change (chapeau de Noël, couronne, drapeau…, ou retour à
+# l'icône habituelle), publie une petite mise à jour : l'icône est alors remplacée À LA MÊME PLACE
+# sur chaque appareil (Android, Windows, Linux), sans deuxième icône ni raccourci supprimé.
+name: Icône de saison
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 6 h 17 au Bénin
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: icone-saison
+  cancel-in-progress: false
+
+jobs:
+  saison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Saison en cours
+        id: s
+        run: |
+          python3 -m pip install --quiet pillow
+          now=$(python3 tool/season_icons.py --from-site --print | tail -1)
+          cur=$(cat tool/season-icon.current 2>/dev/null || echo none)
+          echo "now=$now" >> "$GITHUB_OUTPUT"
+          echo "cur=$cur" >> "$GITHUB_OUTPUT"
+          echo "Saison : $now (icône publiée : $cur)"
+      - name: Nouvelle version avec la nouvelle icône
+        if: steps.s.outputs.now != steps.s.outputs.cur
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOW: ${{ steps.s.outputs.now }}
+        run: |
+          echo "$NOW" > tool/season-icon.current
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          IFS=. read -r ma mi pa <<< "$v"
+          nv="$ma.$mi.$((pa + 1))"
+          sed -i "s/^version: .*/version: $nv+1/" pubspec.yaml
+          git config user.name "corabeille-saison"
+          git config user.email "saison@corabeille.com"
+          git add pubspec.yaml tool/season-icon.current
+          git commit -m "Icône de saison : $NOW (version $nv)"
+          git push origin HEAD:main
+          # Un envoi fait par ce jeton ne relance pas la compilation tout seul : on la demande.
+          gh workflow run android.yml --ref main

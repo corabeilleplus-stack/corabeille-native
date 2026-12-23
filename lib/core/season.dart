@@ -12,6 +12,7 @@ class SeasonTheme {
     required this.accent,
     required this.motif,
     this.accessory = 'none',
+    this.frame = 'none',
     this.bannerFr,
     this.bannerEn,
   });
@@ -21,6 +22,9 @@ class SeasonTheme {
 
   /// Accessoire posé sur le haut du logo et du bouton d'urgence (chapeau de Noël…).
   final String accessory;
+  /// Cadre autour du logo et des photos (couronne de houx).
+  final String frame;
+  bool get wreath => frame == 'wreath';
   static const accessories = {'santa_hat', 'party_hat', 'flag_ben', 'flower'};
   String? get hatAsset => accessories.contains(accessory) ? 'assets/season/$accessory.png' : null;
   final String? bannerFr;
@@ -56,6 +60,7 @@ class SeasonTheme {
       accent: Color(int.parse('FF${hex.substring(1)}', radix: 16)),
       motif: '${th['motif'] ?? 'none'}',
       accessory: '${th['accessory'] ?? 'none'}',
+      frame: '${th['frame'] ?? 'none'}',
       bannerFr: txt(th['banner_fr']),
       bannerEn: txt(th['banner_en']),
     );

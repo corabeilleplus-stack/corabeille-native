@@ -25,14 +25,18 @@ class SeasonLogo extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: th.accent, width: 2),
-                  boxShadow: [BoxShadow(color: th.accent.withValues(alpha: 0.45), blurRadius: 10)],
+              if (th.wreath) ...[
+                Positioned(left: -size * 0.24, top: -size * 0.24, child: _Wreath(size: size * 1.48)),
+                logo,
+              ] else
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: th.accent, width: 2),
+                    boxShadow: [BoxShadow(color: th.accent.withValues(alpha: 0.45), blurRadius: 10)],
+                  ),
+                  child: logo,
                 ),
-                child: logo,
-              ),
               if (th.hatAsset != null)
                 Positioned(
                   top: -size * 0.42,
@@ -143,6 +147,40 @@ class SeasonHatOn extends StatelessWidget {
         children: [
           child,
           Positioned(top: -size * 0.34, left: 0, child: SeasonHat(asset: hat, width: size * 0.7)),
+        ],
+      );
+    },
+  );
+}
+
+
+class _Wreath extends StatelessWidget {
+  const _Wreath({required this.size});
+  final double size;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Image.asset('assets/season/wreath.png', key: const Key('season-wreath'), width: size, height: size),
+    ),
+  );
+}
+
+/// Couronne de saison autour d'une photo ronde (profil) ; rien hors saison.
+class SeasonFrame extends StatelessWidget {
+  const SeasonFrame({super.key, required this.size, required this.child});
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<SeasonTheme?>(
+    valueListenable: Season.notifier,
+    builder: (context, th, _) {
+      if (th == null || !th.wreath) return child;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(left: -size * 0.24, top: -size * 0.24, child: _Wreath(size: size * 1.48)),
+          child,
         ],
       );
     },

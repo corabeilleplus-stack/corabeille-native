@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'honeycomb.dart';
+import 'season.dart' show SeasonFrame;
 
 const _maxBytes = 5 * 1024 * 1024;
 
@@ -225,7 +226,9 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                     onTap: () => _edit(cover: false),
                     child: Stack(
                       children: [
-                        Container(
+                        SeasonFrame(
+                          size: avatarSize,
+                          child: Container(
                           width: avatarSize,
                           height: avatarSize,
                           decoration: BoxDecoration(
@@ -242,6 +245,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                                   errorBuilder: (_, _, _) => _Initials(initials),
                                 )
                               : _Initials(initials),
+                          ),
                         ),
                         Positioned(
                           right: 0,
