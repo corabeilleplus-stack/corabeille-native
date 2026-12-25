@@ -195,6 +195,13 @@ class _AccountState extends State<_Account>
               onTap: () => context.push('/mes-inscriptions'),
             ),
             CompactTile(
+              key: const Key('open-organisation'),
+              icon: Icons.apartment_outlined,
+              title: s.t('os_title'),
+              subtitle: s.t('os_menuHint'),
+              onTap: () => context.push('/organisation'),
+            ),
+            CompactTile(
               key: const Key('open-attestations'),
               icon: Icons.workspace_premium_outlined,
               title: s.t('oa_title'),

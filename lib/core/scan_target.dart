@@ -124,6 +124,24 @@ ScanTarget understandScan(String raw, {String? role}) {
     if (segs.length == 3 && segs[0] == 'urgences' && segs[1] == 'facture' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[2])) {
       return ScanTarget(ScanKind.route, '/urgences/facture/${segs[2]}');
     }
+    // Événements d'organisation (25/12/2026) : invitation d'ambassadrice, page d'un événement, places offertes,
+    // inscription d'un membre (identifiant ; le lien personnel des personnes sans compte reste sur le site).
+    if (segs.length == 3 && segs[0] == 'organisation' && segs[1] == 'invitation' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[2])) {
+      return ScanTarget(ScanKind.route, '/organisation/invitation/${segs[2]}');
+    }
+    if (segs.length == 2 && segs[0] == 'e' && RegExp(r'^[a-z0-9-]{3,80}$').hasMatch(segs[1])) {
+      return ScanTarget(ScanKind.route, '/e/${segs[1]}');
+    }
+    final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    if (segs.length == 2 && segs[0] == 'places-offertes' && uuid.hasMatch(segs[1])) {
+      return ScanTarget(ScanKind.route, '/places-offertes/${segs[1]}');
+    }
+    if (segs.length == 2 && segs[0] == 'mon-inscription' && uuid.hasMatch(segs[1])) {
+      return ScanTarget(ScanKind.route, '/mon-inscription/${segs[1]}');
+    }
+    if (segs.length == 2 && segs[0] == 'membre' && segs[1] == 'organisation') {
+      return const ScanTarget(ScanKind.route, '/organisation');
+    }
     if (segs.length == 2 && segs[0] == 'invitation-evenement' && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(segs[1])) {
       return ScanTarget(ScanKind.route, '/invitation-evenement/${segs[1]}');
     }

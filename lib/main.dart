@@ -31,6 +31,7 @@ import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
 import 'screens/org_registrations.dart';
 import 'screens/org_events.dart';
+import 'screens/org_space.dart';
 import 'screens/bee_phase2.dart';
 import 'screens/staff_accounts.dart';
 import 'screens/staff_articles.dart';
@@ -644,6 +645,13 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, st) => OrgRegistrationScreen(id: st.pathParameters['id']!),
     ),
     GoRoute(path: '/mes-attestations', builder: (_, _) => const MyAttestationsScreen()),
+    // Mon organisation (lots N2 et N3, 25/12/2026) : fiche, inscription, invitation, en direct.
+    GoRoute(path: '/organisation', builder: (_, _) => const OrgSpaceScreen()),
+    GoRoute(
+      path: '/organisation/invitation/:jeton',
+      redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(st.pathParameters['jeton'] ?? '') ? null : '/organisation',
+      builder: (_, st) => OrgInvitationScreen(token: st.pathParameters['jeton']!),
+    ),
     GoRoute(
       path: '/e/:slug',
       redirect: (_, st) => RegExp(r'^[a-z0-9-]{3,80}$').hasMatch(st.pathParameters['slug'] ?? '') ? null : '/directs',

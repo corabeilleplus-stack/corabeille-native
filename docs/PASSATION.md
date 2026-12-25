@@ -1219,3 +1219,16 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   réponses, accord), `/places-offertes/:id` (candidature par orgApply, compte obligatoire).
 - Moi : tuiles « Mes inscriptions aux événements » et « Mes attestations ».
 - Essais : `test/org_registrations_test.dart` (10).
+
+## Lots N2 et N3 — 0.104.0, session A (25/12/2026) : Mon organisation, invitation, jour de l'événement
+
+- `lib/screens/org_space.dart` : `/organisation` (orgSpace ; sans organisation, inscription par orgRegister
+  avec pièces orgDocUpload + envoi signé ; avec, fiche, état, note de l'équipe et événements publiés),
+  `/organisation/invitation/:jeton` (orgInvitePeek, acceptation par orgInviteAccept pour une organisation
+  dirigée ou après inscription), `OrgLiveScreen` (orgLiveBoard toutes les 30 s, partage de position par
+  orgLivePosition toutes les 30 s pendant la fenêtre de 3 h avant à 1 h après, orgLiveStop, annonces par
+  orgSessionNotice).
+- Créer ou modifier un événement reste sur tablette ou ordinateur (lot N1 à venir).
+- Liens corabeille.com reconnus : /organisation/invitation/…, /e/…, /places-offertes/…, /mon-inscription/<id>,
+  /membre/organisation.
+- Moi : tuile « Mon organisation ». Essais : `test/org_space_test.dart` (7) ; audit des écrans sur téléphone vert.
