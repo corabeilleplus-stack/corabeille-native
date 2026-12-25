@@ -1263,3 +1263,12 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Comme sur le site, l'argent reste accessible sur téléphone (seule la création et la modification des événements
   sont réservées à la tablette et à l'ordinateur).
 - Essais : `test/org_money_test.dart` (5).
+
+## Lot N6 — 0.107.0, session A (26/12/2026) : attestations
+
+- `lib/screens/org_attestations.dart` : onglet « Attestations » de l'éditeur (événement de l'organisation publié
+  ou clôturé, outil « Attestations » choisi). Après la dernière séance non annulée (`orgProgramEnded`) :
+  liste des inscrits confirmés (orgAttestations), délivrance une par une ou à tous (orgAttestationIssue),
+  retrait avec motif de 3 caractères au moins (orgAttestationRevoke). Inscrit avec paiement en attente :
+  pas de délivrance. Le code de chaque attestation est montré, vérifiable sur corabeille.com/attestation/<code>.
+- Essais : `test/org_attestations_test.dart` (3).

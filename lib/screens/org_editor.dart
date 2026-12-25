@@ -20,6 +20,7 @@ import '../core/media_upload.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/mobile_money.dart';
+import 'org_attestations.dart' show OrgAttestationsTab;
 import 'org_money.dart' show OrgProgramMoneyTab;
 import 'org_space.dart' show OrgLiveScreen;
 
@@ -367,6 +368,8 @@ class _OrgProgramEditorScreenState extends State<OrgProgramEditorScreen> {
       ('publish', _PublishTab(program: p, canEdit: canEdit, reload: _load)),
       if (own) ('money', OrgProgramMoneyTab(program: p, partner: partner)),
       if (['published', 'closed', 'cancelled'].contains(status)) ('participants', _ParticipantsTab(program: p, canEdit: canEdit)),
+      if (own && ['published', 'closed'].contains(status) && _strs(p['tools']).contains('attestations'))
+        ('attestations', OrgAttestationsTab(program: p)),
     ];
     return DefaultTabController(
       key: ValueKey(_version),

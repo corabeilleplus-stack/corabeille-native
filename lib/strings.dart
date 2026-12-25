@@ -5861,6 +5861,23 @@ class S {
     'om_ps_failed': {'fr': "Échec", 'en': "Failed"},
     'om_ps_rejected': {'fr': "Refusé", 'en': "Declined"},
     'om_ps_cancelled': {'fr': "Annulé", 'en': "Cancelled"},
+    'ox_step_attestations': {'fr': "Attestations", 'en': "Certificates"},
+    'oat_noName': {'fr': "Participant", 'en': "Participant"},
+    'oat_revoke': {'fr': "Retirer", 'en': "Withdraw"},
+    'oat_unpaid': {'fr': "Paiement en attente", 'en': "Payment pending"},
+    'oat_issue': {'fr': "Délivrer", 'en': "Issue"},
+    'oat_issued': {'fr': "Attestation délivrée.", 'en': "Certificate issued."},
+    'oat_reason': {'fr': "Motif du retrait", 'en': "Reason for withdrawal"},
+    'oat_confirmRevoke': {'fr': "Retirer l'attestation", 'en': "Withdraw the certificate"},
+    'oat_revoked': {'fr': "Attestation retirée.", 'en': "Certificate withdrawn."},
+    'oat_issuedNone': {'fr': "Aucune nouvelle attestation.", 'en': "No new certificate."},
+    'oat_issuedOne': {'fr': "{n} attestation délivrée.", 'en': "{n} certificate issued."},
+    'oat_issuedMany': {'fr': "{n} attestations délivrées.", 'en': "{n} certificates issued."},
+    'oat_afterEnd': {'fr': "Les attestations se délivrent après la dernière séance.", 'en': "Certificates are issued after the last session."},
+    'oat_intro': {'fr': "Chaque attestation porte un code et un QR vérifiables par tous ; elle reste sur le profil du participant membre. Délivrez-la aux personnes qui ont réellement suivi.", 'en': "Each certificate carries a code and a QR anyone can check; it stays on the member participant's profile. Issue it to people who really took part."},
+    'oat_issueAll': {'fr': "Délivrer à tous les inscrits confirmés", 'en': "Issue to all confirmed registrants"},
+    'oat_none': {'fr': "Aucun inscrit confirmé.", 'en': "No confirmed registrant."},
+    'oat_check': {'fr': "Vérifiable sur {url}", 'en': "Can be checked at {url}"},
   };
 
   bool has(String key) => _t.containsKey(key);
