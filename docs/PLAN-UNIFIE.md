@@ -51,3 +51,5 @@ télévision, appels selon l'appareil, direct avec la caméra (moteurs natifs), 
 gabarit par appareil (téléphone, tablette, ordinateur, télévision, montre), navigation (barre du
 bas, barre latérale, panneaux), densité et taille des boutons, nombre de colonnes, place des
 actions principales, écrans remplis de vraies données sur de vrais appareils.
+
+> Suivi d’ensemble (site, base, application native) et lots natifs N1 à N7 depuis le 23/12/2026 : `corabeille-community-hub/docs/SUIVI-DEVELOPPEMENT.md`.
