@@ -1250,3 +1250,16 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   des prestations, montrée comme telle (prix du catalogue).
 - Restent pour N5 : argent (séquestre, comptes de versement, versements, abonnement, pack) ; pour N6 : attestations.
 - Essais : `test/org_editor_test.dart` (7).
+
+## Lot N5 — 0.106.0, session A (25/12/2026) : argent de l'organisation
+
+- `lib/screens/org_money.dart` : écran « Argent de l'organisation » (bouton sur la fiche dans Mon organisation) :
+  comptes de versement (justificatif orgDocUpload, code par orgPayoutAccountAdd/Confirm, retrait
+  orgPayoutAccountDisable, 4 derniers chiffres seulement), abonnement d'ambassadeur (orgSubscriptionStart),
+  pack prépayé (orgPackStart), soutien des événements de CORABEILLE (orgSupportBoard/orgSupportStart).
+  Chaque paiement : montant et référence donnés par le serveur, réglés par la feuille Mobile Money commune.
+- Onglet « Argent » de l'éditeur (événements de l'organisation) : séquestre et calcul du versement (orgEscrow),
+  demande de versement (orgPayoutRequest ; avance seulement pour une ambassadrice ; compte utilisable requis).
+- Comme sur le site, l'argent reste accessible sur téléphone (seule la création et la modification des événements
+  sont réservées à la tablette et à l'ordinateur).
+- Essais : `test/org_money_test.dart` (5).

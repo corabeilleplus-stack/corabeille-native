@@ -22,6 +22,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import 'org_editor.dart';
+import 'org_money.dart';
 
 const _kTypes = ['entreprise', 'ong', 'institution', 'association', 'cooperative', 'organisme'];
 const _kDocTypes = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp'};
@@ -118,6 +119,15 @@ class _PartnerBlock extends StatelessWidget {
             ]),
             if (partner['review_note'] != null) Text('${partner['review_note']}', style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: OutlinedButton.icon(
+                key: Key('os-money-${partner['id']}'),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                onPressed: () => open(OrgMoneyScreen(partnerId: '${partner['id']}')),
+                label: Text(s.t('os_money')),
+              ),
+            ),
             if (canFix)
               OutlinedButton.icon(
                 key: Key('os-fix-${partner['id']}'),

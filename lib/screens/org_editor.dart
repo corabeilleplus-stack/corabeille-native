@@ -7,7 +7,7 @@
 // - vitrine (orgMediaUpload + envoi signé, orgProgramMediaSet), outils (orgProgramToolsSet, orgProgramUsePack) ;
 // - publication (orgProgramReadiness, orgProgramSubmit, orgCreditPayStart + paiement Mobile Money,
 //   orgTransferSubmit, orgLinkClose, orgProgramCancel) ;
-// - inscrits (orgParticipants, orgParticipantCancel).
+// - inscrits (orgParticipants, orgParticipantCancel) ; argent de l'événement (lot N5, org_money.dart).
 // Montants, frais et prix : toujours lus sur le serveur, jamais calculés ni inventés ici.
 import 'dart:async';
 
@@ -20,6 +20,7 @@ import '../core/media_upload.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/mobile_money.dart';
+import 'org_money.dart' show OrgProgramMoneyTab;
 import 'org_space.dart' show OrgLiveScreen;
 
 const _kImageTypes = {'image/jpeg', 'image/png', 'image/webp'};
@@ -364,6 +365,7 @@ class _OrgProgramEditorScreenState extends State<OrgProgramEditorScreen> {
         ('tools', _ToolsTab(program: p, partner: partner, locked: locked, reload: _load)),
       ],
       ('publish', _PublishTab(program: p, canEdit: canEdit, reload: _load)),
+      if (own) ('money', OrgProgramMoneyTab(program: p, partner: partner)),
       if (['published', 'closed', 'cancelled'].contains(status)) ('participants', _ParticipantsTab(program: p, canEdit: canEdit)),
     ];
     return DefaultTabController(
