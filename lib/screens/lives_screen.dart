@@ -19,6 +19,7 @@ import '../theme.dart';
 import '../ui/common.dart';
 import '../core/json.dart';
 import 'catalogue_screen.dart' show CatalogueList;
+import 'org_events.dart' show OrgEventsTab;
 
 DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse('$v');
 
@@ -40,7 +41,7 @@ class LivesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('lives')),
@@ -49,6 +50,7 @@ class LivesScreen extends StatelessWidget {
             tabs: [
               Tab(text: s.t('liveVideos')),
               Tab(text: s.t('events')),
+              Tab(text: s.t('oe_tab')),
               Tab(text: s.t('trainings')),
               Tab(text: s.t('articles')),
             ],
@@ -58,6 +60,7 @@ class LivesScreen extends StatelessWidget {
           children: [
             LiveProgramList(),
             CatalogueList(type: ContentType.evenements),
+            OrgEventsTab(),
             CatalogueList(type: ContentType.formations),
             CatalogueList(type: ContentType.articles),
           ],

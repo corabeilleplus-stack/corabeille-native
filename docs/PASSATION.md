@@ -1201,3 +1201,21 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 ## Lot 86 — 0.86.1, session A (15/12/2026) : bandeaux d'état lisibles en thème sombre
 
 - Signalé par le propriétaire (capture Producteurs › Preuves) : fonds clairs fixes et texte blanc du thème sombre. `toneColor(context, Tone.ok|warn|bad)` dans `ui/common.dart`, appliqué aux 13 bandeaux ; test `tone_test.dart` interdit le retour d'un fond clair fixe.
+
+## Lots 87 à 101 — 0.87.0 à 0.102.0 (16/12 au 23/12/2026)
+
+- Voir `git log` (parité des rubriques, saisons, portefeuille…) et le tableau commun
+  `corabeille-community-hub/docs/SUIVI-DEVELOPPEMENT.md`.
+
+## Lot N4 — 0.103.0, session A (25/12/2026) : inscriptions aux événements d'organisation, attestations
+
+- `lib/screens/org_registrations.dart` : `/mes-inscriptions` (orgMyRegistrations), `/mon-inscription/:id`
+  (orgMyRegistration : programme, séance annulée barrée, lien en ligne seulement s'il est donné par le
+  serveur, itinéraire, annonces et changements, paiement Mobile Money par orgParticipantPayStart, report
+  avec remboursement entier par orgPostponeRefund, désinscription par orgRegistrationCancel),
+  `/mes-attestations` (myAttestations : formations et événements d'organisation, QR de vérification).
+- `lib/screens/org_events.dart` : onglet « Organisations » des Directs (orgEventsList, orgPublicPrograms),
+  `/e/:slug` (orgProgramPublic, inscription avec le compte par orgParticipantRegister : formule, mode,
+  réponses, accord), `/places-offertes/:id` (candidature par orgApply, compte obligatoire).
+- Moi : tuiles « Mes inscriptions aux événements » et « Mes attestations ».
+- Essais : `test/org_registrations_test.dart` (10).

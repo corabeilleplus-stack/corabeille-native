@@ -186,6 +186,20 @@ class _AccountState extends State<_Account>
               title: s.t('tk_mine'),
               onTap: () => context.push('/mes-billets'),
             ),
+            // Événements d'organisation et attestations (lot N4, 25/12/2026).
+            CompactTile(
+              key: const Key('open-org-registrations'),
+              icon: Icons.event_available_outlined,
+              title: s.t('or_title'),
+              subtitle: s.t('or_menuHint'),
+              onTap: () => context.push('/mes-inscriptions'),
+            ),
+            CompactTile(
+              key: const Key('open-attestations'),
+              icon: Icons.workspace_premium_outlined,
+              title: s.t('oa_title'),
+              onTap: () => context.push('/mes-attestations'),
+            ),
             if (me.role == 'member')
               CompactTile(
                 key: const Key('open-refunds'),

@@ -29,6 +29,8 @@ import 'core/welcome.dart';
 import 'models.dart';
 import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
+import 'screens/org_registrations.dart';
+import 'screens/org_events.dart';
 import 'screens/bee_phase2.dart';
 import 'screens/staff_accounts.dart';
 import 'screens/staff_articles.dart';
@@ -632,6 +634,28 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/diffusion', builder: (_, _) => const DiffusionScreen()),
     GoRoute(path: '/equipe/contenus', builder: (_, _) => const ContentsScreen()),
     GoRoute(path: '/mes-billets', builder: (_, _) => const MyTicketsScreen()),
+    // Événements d'organisation (lot N4, 25/12/2026) : mes inscriptions, une inscription, mes attestations.
+    GoRoute(path: '/mes-inscriptions', builder: (_, _) => const MyOrgRegistrationsScreen()),
+    GoRoute(
+      path: '/mon-inscription/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$').hasMatch(st.pathParameters['id'] ?? '')
+          ? null
+          : '/mes-inscriptions',
+      builder: (_, st) => OrgRegistrationScreen(id: st.pathParameters['id']!),
+    ),
+    GoRoute(path: '/mes-attestations', builder: (_, _) => const MyAttestationsScreen()),
+    GoRoute(
+      path: '/e/:slug',
+      redirect: (_, st) => RegExp(r'^[a-z0-9-]{3,80}$').hasMatch(st.pathParameters['slug'] ?? '') ? null : '/directs',
+      builder: (_, st) => OrgEventScreen(slug: st.pathParameters['slug']!),
+    ),
+    GoRoute(
+      path: '/places-offertes/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$').hasMatch(st.pathParameters['id'] ?? '')
+          ? null
+          : '/directs',
+      builder: (_, st) => SponsoredPlaceScreen(id: st.pathParameters['id']!),
+    ),
     GoRoute(
       path: '/billet/:ref',
       redirect: (_, st) => RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(st.pathParameters['ref'] ?? '') ? null : '/mes-billets',
