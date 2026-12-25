@@ -1232,3 +1232,21 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Liens corabeille.com reconnus : /organisation/invitation/…, /e/…, /places-offertes/…, /mon-inscription/<id>,
   /membre/organisation.
 - Moi : tuile « Mon organisation ». Essais : `test/org_space_test.dart` (7) ; audit des écrans sur téléphone vert.
+
+## Lot N1 — 0.105.0, session A (25/12/2026) : espace organisation complet
+
+- `lib/screens/org_editor.dart` : créer un événement (orgProgramSave, source « own », choix ambassadrice par
+  orgProfileSave) puis l'éditeur par onglets, comme sur le site : Déroulement (orgThemes,
+  orgProgramDetailsSave), Séances (orgSessionSave/Delete), Formules (orgOfferSave/Delete), Prestations si
+  « CORABEILLE déroule » (orgCatalog, orgProgramServicesSet), Vitrine (orgMediaUpload + envoi signé,
+  orgProgramMediaSet), Outils (orgProgramToolsSet, orgProgramUsePack), Publication (orgProgramReadiness,
+  orgProgramSubmit, orgCreditPayStart + paiement Mobile Money relu sur le serveur, orgTransferSubmit,
+  orgLinkClose, orgProgramCancel), Inscrits (orgParticipants, orgParticipantCancel).
+- Créer et modifier : tablette ou ordinateur seulement (`orgCanEdit`, via DeviceCaps) ; sur téléphone,
+  l'éditeur s'ouvre en lecture (inscrits consultables, sans désinscription).
+- Mon organisation : liste de tous les événements, bouton « Créer un événement », « Corriger la fiche »
+  pour le responsable (OrgRegisterForm en mode correction → orgPartnerUpdate).
+- Dates saisies et envoyées à l'heure du Bénin (« +01:00 »). Aucun montant calculé ici, sauf l'estimation
+  des prestations, montrée comme telle (prix du catalogue).
+- Restent pour N5 : argent (séquestre, comptes de versement, versements, abonnement, pack) ; pour N6 : attestations.
+- Essais : `test/org_editor_test.dart` (7).

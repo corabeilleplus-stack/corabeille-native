@@ -6,8 +6,9 @@
 // - En direct (onglet d'un événement publié) : partage de la position pendant une séance sur place
 //   (orgLivePosition toutes les 30 s, écran ouvert, de 3 h avant à 1 h après), arrêt (orgLiveStop),
 //   annonces à tous (orgSessionNotice), fil des annonces et changements (orgLiveBoard).
-// Créer ou modifier un événement : jamais sur un téléphone (règle du propriétaire, 24/12/2026) ; ces
-// écrans arrivent avec le lot N1 pour les tablettes et ordinateurs.
+// Créer ou modifier un événement : jamais sur un téléphone (règle du propriétaire, 24/12/2026) ; l'éditeur
+// complet (lot N1, org_editor.dart) s'ouvre sur tablette et ordinateur, en lecture sur téléphone.
+// Fiche de l'organisation : corrigée par son responsable (orgPartnerUpdate), sur tablette ou ordinateur.
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
@@ -20,6 +21,7 @@ import '../core/tracking.dart' show CourierTracker;
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'org_editor.dart';
 
 const _kTypes = ['entreprise', 'ong', 'institution', 'association', 'cooperative', 'organisme'];
 const _kDocTypes = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp'};
@@ -74,7 +76,7 @@ class _OrgSpaceScreenState extends State<OrgSpaceScreen> {
                 padding: const EdgeInsets.all(12),
                 children: [
                   if (partners.isEmpty) OrgRegisterForm(onDone: (_) => _load()),
-                  for (final p in partners) _PartnerBlock(partner: p),
+                  for (final p in partners) _PartnerBlock(partner: p, reload: _load),
                 ],
               ),
             ),
@@ -83,8 +85,9 @@ class _OrgSpaceScreenState extends State<OrgSpaceScreen> {
 }
 
 class _PartnerBlock extends StatelessWidget {
-  const _PartnerBlock({required this.partner});
+  const _PartnerBlock({required this.partner, required this.reload});
   final Map<String, dynamic> partner;
+  final Future<void> Function() reload;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +95,15 @@ class _PartnerBlock extends StatelessWidget {
     final ambassador = partner['org_tier'] == 'ambassador';
     final programs = jsonList(partner['programs']);
     final live = programs.where((p) => p['status'] == 'published' && p['source'] != 'corabeille').toList();
+    final canEdit = orgCanEdit(context);
+    final status = '${partner['org_status'] ?? 'pending'}';
+    final canCreate = canEdit && ['pending', 'approved'].contains(status) && ['owner', 'manager'].contains(partner['my_role']);
+    final canFix = canEdit && partner['my_role'] == 'owner' && ['pending', 'rejected', 'approved'].contains(status);
+    Future<void> open(Widget w) async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
+      await reload();
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
         key: Key('os-partner-${partner['id']}'),
@@ -101,15 +113,54 @@ class _PartnerBlock extends StatelessWidget {
             Text('${partner['name'] ?? ''}', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              Chip(label: Text(s.t('os_status_${partner['org_status'] ?? 'pending'}'))),
+              Chip(label: Text(s.t('os_status_$status'))),
               Chip(label: Text(ambassador ? s.t('os_ambassador') : s.t('os_temporary'))),
             ]),
             if (partner['review_note'] != null) Text('${partner['review_note']}', style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 4),
-            Text(s.t('os_editLater'), style: Theme.of(context).textTheme.bodySmall),
+            if (canFix)
+              OutlinedButton.icon(
+                key: Key('os-fix-${partner['id']}'),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => open(Scaffold(
+                  appBar: AppBar(title: Text(s.t('os_fixTitle'))),
+                  body: Builder(
+                    builder: (c) => ListView(padding: const EdgeInsets.all(12), children: [
+                      OrgRegisterForm(partner: partner, onDone: (_) => Navigator.of(c).pop()),
+                    ]),
+                  ),
+                )),
+                label: Text(s.t('os_fix')),
+              )
+            else if (!canEdit)
+              Text(s.t('os_editLater'), style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
       ),
+      SectionTitle(
+        s.t('os_events'),
+        trailing: canCreate
+            ? FilledButton.icon(
+                key: Key('os-create-${partner['id']}'),
+                icon: const Icon(Icons.add),
+                onPressed: () => open(OrgEventCreateScreen(partner: partner)),
+                label: Text(s.t('os_create')),
+              )
+            : null,
+      ),
+      if (!canEdit) Text(s.t('os_moreOnComputer'), style: Theme.of(context).textTheme.bodySmall),
+      if (programs.isEmpty) EmptyState(s.t('os_noEvents'), icon: Icons.event_outlined),
+      for (final p in programs)
+        Card(
+          key: Key('os-edit-${p['id']}'),
+          child: ListTile(
+            leading: Icon(p['source'] == 'corabeille' ? Icons.volunteer_activism_outlined : Icons.event_outlined),
+            title: Text('${p['title'] ?? ''}'),
+            subtitle: Text(s.t('ox_status_${p['status'] ?? 'draft'}')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => open(OrgProgramEditorScreen(partnerId: '${partner['id']}', programId: '${p['id']}')),
+          ),
+        ),
       SectionTitle(s.t('os_live')),
       if (live.isEmpty) EmptyState(s.t('os_noLive'), icon: Icons.sensors_outlined),
       for (final p in live)
@@ -125,7 +176,6 @@ class _PartnerBlock extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrgLiveScreen(program: p))),
           ),
         ),
-      if (programs.length > live.length) Text(s.t('os_moreOnComputer'), style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 16),
     ]);
   }
@@ -133,8 +183,11 @@ class _PartnerBlock extends StatelessWidget {
 
 /// Inscription d'une organisation (pièces vérifiées par l'équipe, comme pour toutes).
 class OrgRegisterForm extends StatefulWidget {
-  const OrgRegisterForm({super.key, required this.onDone});
+  const OrgRegisterForm({super.key, required this.onDone, this.partner});
   final void Function(Map<String, dynamic> result) onDone;
+
+  /// Fiche existante à corriger (responsable seulement) : orgPartnerUpdate au lieu d'orgRegister.
+  final Map<String, dynamic>? partner;
   @override
   State<OrgRegisterForm> createState() => _OrgRegisterFormState();
 }
@@ -144,6 +197,21 @@ class _OrgRegisterFormState extends State<OrgRegisterForm> {
   String _type = 'entreprise';
   final List<String> _docs = [];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.partner;
+    if (p == null) return;
+    for (final k in ['name', 'city', 'contact_name', 'contact_phone', 'contact_email', 'description']) {
+      _c[k]!.text = p[k] == null ? '' : '${p[k]}';
+    }
+    final legal = jsonMap(p['legal_ids']);
+    _c['ifu']!.text = legal['ifu'] == null ? '' : '${legal['ifu']}';
+    _c['rccm']!.text = legal['rccm'] == null ? '' : '${legal['rccm']}';
+    if (_kTypes.contains(p['type'])) _type = '${p['type']}';
+    _docs.addAll([for (final d in (p['documents'] as List?) ?? const []) '$d']);
+  }
 
   @override
   void dispose() {
@@ -176,7 +244,7 @@ class _OrgRegisterFormState extends State<OrgRegisterForm> {
     setState(() => _busy = true);
     try {
       final legal = {if (_v('ifu').isNotEmpty) 'ifu': _v('ifu'), if (_v('rccm').isNotEmpty) 'rccm': _v('rccm')};
-      final r = jsonMap(await AppScope.of(context).api.fn('orgRegister', {
+      final fields = {
         'name': _v('name'),
         'type': _type,
         if (_v('city').isNotEmpty) 'city': _v('city'),
@@ -186,9 +254,12 @@ class _OrgRegisterFormState extends State<OrgRegisterForm> {
         if (_v('description').isNotEmpty) 'description': _v('description'),
         'legal_ids': legal,
         'documents': _docs,
-      }));
+      };
+      final edit = widget.partner;
+      final r = jsonMap(await AppScope.of(context).api.fn(
+          edit == null ? 'orgRegister' : 'orgPartnerUpdate', edit == null ? fields : {'partner_id': edit['id'], 'fields': fields}));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('os_sent'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(widget.partner == null ? 'os_sent' : 'os_fixed'))));
       widget.onDone(r);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
@@ -217,8 +288,8 @@ class _OrgRegisterFormState extends State<OrgRegisterForm> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s.t('os_registerTitle'), style: Theme.of(context).textTheme.titleMedium),
-          Text(s.t('os_registerIntro'), style: Theme.of(context).textTheme.bodySmall),
+          Text(s.t(widget.partner == null ? 'os_registerTitle' : 'os_fixTitle'), style: Theme.of(context).textTheme.titleMedium),
+          Text(s.t(widget.partner == null ? 'os_registerIntro' : 'os_fixIntro'), style: Theme.of(context).textTheme.bodySmall),
           _field('name'),
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -247,7 +318,7 @@ class _OrgRegisterFormState extends State<OrgRegisterForm> {
           ),
           Text(s.t('os_docs', {'n': '${_docs.length}'}), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
-          FilledButton(key: const Key('os-send'), onPressed: ready && !_busy ? _send : null, child: Text(s.t('os_send'))),
+          FilledButton(key: const Key('os-send'), onPressed: ready && !_busy ? _send : null, child: Text(s.t(widget.partner == null ? 'os_send' : 'os_fixSend'))),
         ]),
       ),
     );
