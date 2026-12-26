@@ -1272,3 +1272,18 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   retrait avec motif de 3 caractères au moins (orgAttestationRevoke). Inscrit avec paiement en attente :
   pas de délivrance. Le code de chaque attestation est montré, vérifiable sur corabeille.com/attestation/<code>.
 - Essais : `test/org_attestations_test.dart` (3).
+
+## Lot N7a — 0.108.0, session A (26/12/2026) : organisations côté équipe
+
+- `lib/screens/staff_orgs.dart`, route `/equipe/organisations` (tuile « Organisations » de l'espace équipe,
+  rôles STAFF_VIEW du serveur : admin, academic_manager, commercial_manager, marketing_manager, accountant).
+  Onglets selon `can` d'orgStaffBoard (`orgStaffTabs`), le serveur revérifie chaque action.
+- Organisations : invitations d'ambassadrices (orgInviteCreate, lien affiché une seule fois ; orgInviteRevoke ;
+  envoi bloqué si invite_days est vide), vérification (pièces par orgDocView, lien de 2 min ; orgPartnerReview,
+  refus avec motif), ambassadrice (orgAmbassadorSet, retrait avec motif), facture (orgInvoiceAllow, comptable).
+- Événements : à examiner / tous ; thème nouveau (orgThemeReview), vitrine avec affiche et logo signés
+  (orgMediaReview), validation (orgProgramValidate : caution facultative, prix seulement si « prix fixé par
+  l'équipe »), publication (orgProgramPublish), prix des outils corrigé avec motif (orgToolOverride),
+  devis relié (orgQuoteLink).
+- Restent : N7b (argent, comptable), N7c (budgets de CORABEILLE, prestations, réglages, thèmes).
+- Essais : `test/staff_orgs_test.dart` (5).

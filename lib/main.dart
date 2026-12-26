@@ -45,6 +45,7 @@ import 'screens/my_refunds.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
 import 'screens/staff_diffusion.dart';
+import 'screens/staff_orgs.dart';
 import 'screens/staff_events.dart';
 import 'screens/my_diagnostics.dart';
 import 'screens/beekeeper_request.dart';
@@ -632,6 +633,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/producteurs', builder: (_, _) => const ProducersStaffScreen()),
     GoRoute(path: '/equipe/livraisons', builder: (_, _) => const FleetStaffScreen()),
     GoRoute(path: '/equipe/evenements', builder: (_, _) => const StaffEventsScreen()),
+    // Organisations côté équipe (lot N7, 26/12/2026).
+    GoRoute(path: '/equipe/organisations', builder: (_, _) => const StaffOrgsScreen()),
     GoRoute(path: '/equipe/diffusion', builder: (_, _) => const DiffusionScreen()),
     GoRoute(path: '/equipe/contenus', builder: (_, _) => const ContentsScreen()),
     GoRoute(path: '/mes-billets', builder: (_, _) => const MyTicketsScreen()),
@@ -789,7 +792,7 @@ GoRouter buildRouter(Api api) => GoRouter(
 /// Pages ouvertes par-dessus les onglets : centrées et encadrées sur tablette et ordinateur
 /// (WideFrame). Les onglets (StatefulShellRoute) gardent leur propre mise en page.
 /// Accueils d'espace et réglages : plus larges sur ordinateur (panneaux côte à côte).
-const _kWideRoutes = {'/equipe', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage'};
+const _kWideRoutes = {'/equipe', '/equipe/organisations', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage'};
 
 List<RouteBase> _framed(List<RouteBase> routes) => [
   for (final r in routes)
