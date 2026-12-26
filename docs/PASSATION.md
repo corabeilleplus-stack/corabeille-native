@@ -1287,3 +1287,16 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   devis relié (orgQuoteLink).
 - Restent : N7b (argent, comptable), N7c (budgets de CORABEILLE, prestations, réglages, thèmes).
 - Essais : `test/staff_orgs_test.dart` (5).
+
+## Lot N7b — 0.109.0, session A (26/12/2026) : argent des organisations côté comptable
+
+- `lib/screens/staff_org_money.dart`, onglet « Argent » de `/equipe/organisations` (droit `money` : admin,
+  accountant). orgFinanceBoard : comptes de versement à vérifier (justificatif par orgDocView ;
+  orgPayoutAccountReview, refus avec motif), demandes de versement (orgPayoutReview ; puis orgPayoutManual
+  avec référence), remboursements de participants (orgRefundManual), soutiens à rembourser
+  (corabSupportRefundApprove puis corabSupportRefundMark), virements à confirmer (orgTransferReview ; jamais
+  par la personne qui a saisi la preuve), dépôt reçu (orgCreditDeposit), clôture des programmes terminés
+  (orgProgramClose, référence obligatoire si le crédit restant est rendu).
+- Envois Mobile Money (pawapaySend, sources org_payout, org_refund, corab_support_refund) : seulement si le
+  serveur renvoie le droit `settings` (administration) ; interrupteur, plafonds, contre-signature : serveur.
+- Essais : `test/staff_org_money_test.dart` (2).

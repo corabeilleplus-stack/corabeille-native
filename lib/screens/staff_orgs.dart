@@ -15,6 +15,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/doc_view.dart';
+import 'staff_org_money.dart';
 
 /// Rôles qui voient l'écran (STAFF_VIEW du serveur).
 const kOrgStaffRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager', 'accountant'};
@@ -23,6 +24,7 @@ const kOrgStaffRoles = {'admin', 'academic_manager', 'commercial_manager', 'mark
 List<String> orgStaffTabs(Map<String, dynamic> can) => [
       if (can['partners'] == true || can['ambassador'] == true || can['money'] == true || can['invite'] == true) 'orgs',
       if (can['review'] == true || can['validate'] == true || can['quote'] == true) 'programs',
+      if (can['money'] == true) 'money',
     ];
 
 bool _waiting(Map<String, dynamic> p) =>
@@ -107,6 +109,7 @@ class _StaffOrgsScreenState extends State<StaffOrgsScreen> {
           for (final t in tabs)
             switch (t) {
               'orgs' => _OrgsTab(board: b, act: _act, reload: _load),
+              'money' => StaffOrgMoneyTab(board: b, act: _act),
               _ => _ProgramsTab(board: b, act: _act, reload: _load),
             },
         ]),
