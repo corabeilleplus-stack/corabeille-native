@@ -1325,3 +1325,12 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   administration seule, `can_settings`). Valeurs de départ d'un nouveau moment : celles du site.
 - Lot N7 terminé (N7a à N7d). Lots de l'application pour les organisations terminés (N1 à N7).
 - Essais : `test/staff_seasons_test.dart` (3).
+
+## 0.112.0, session A (26/12/2026) : notifications retirées du compte à la déconnexion
+
+- `AuthService.addBeforeSignOut` / `runBeforeSignOut` (core/auth.dart) : tâches lancées juste avant la
+  déconnexion, session encore valide ; 4 s au plus chacune ; un échec n'empêche jamais la déconnexion.
+- `PushService` (core/push.dart) y inscrit `_forgetOnServer` : pushNativeUnregister {token} retire ce
+  téléphone du compte sur le serveur, puis le jeton est détruit chez Firebase comme avant. Avant, le
+  serveur ne l'oubliait qu'au prochain envoi refusé.
+- Essais : test/push_test.dart (retrait envoyé avant la déconnexion ; sans réseau, déconnexion quand même).

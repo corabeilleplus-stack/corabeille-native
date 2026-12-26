@@ -67,6 +67,7 @@ class FakeAuth extends AuthService {
 
   @override
   Future<void> signOut() async {
+    await runBeforeSignOut();
     _in = false;
     notifyListeners();
   }

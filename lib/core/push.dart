@@ -332,6 +332,7 @@ class PushService {
     if (first != null) _onOpened(first);
     _signedIn = auth.signedIn;
     auth.addListener(_onAuth);
+    auth.addBeforeSignOut(_forgetOnServer);
     if (_signedIn) await _enable();
   }
 
@@ -418,8 +419,20 @@ class PushService {
     }
   }
 
-  /// Déconnexion : le jeton est détruit chez Firebase ; le serveur l'oublie au prochain envoi.
-  /// Le compte suivant sur ce téléphone reçoit un jeton neuf.
+  /// Juste avant la déconnexion (session encore valide) : le serveur retire ce téléphone du compte
+  /// (pushNativeUnregister), pour qu'aucune alerte de ce compte n'y arrive plus.
+  Future<void> _forgetOnServer() async {
+    final t = _registered;
+    if (t == null || !_ready) return;
+    try {
+      await api.fn('pushNativeUnregister', {'token': t});
+    } catch (e) {
+      debugPrint('[notifications] retrait refusé : $e');
+    }
+  }
+
+  /// Déconnexion : le jeton est aussi détruit chez Firebase (s'il n'a pas pu être retiré du
+  /// serveur, celui-ci l'oublie au prochain envoi refusé). Le compte suivant reçoit un jeton neuf.
   Future<void> _disable() async {
     final t = _registered;
     _registered = null;
@@ -566,6 +579,7 @@ class PushService {
   void dispose() {
     if (current == this) current = null;
     auth.removeListener(_onAuth);
+    auth.removeBeforeSignOut(_forgetOnServer);
     for (final s in _subs) {
       s.cancel();
     }

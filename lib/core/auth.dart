@@ -23,6 +23,22 @@ import 'vault.dart';
 
 /// Ce que l'application attend de la connexion (une version de test la remplace).
 abstract class AuthService extends ChangeNotifier {
+  /// Tâches à faire juste avant la déconnexion, tant que la session est encore valide (par exemple
+  /// retirer le jeton de notifications du compte sur le serveur). Chacune a 4 s au plus ; un échec
+  /// n'empêche jamais la déconnexion.
+  final _beforeSignOut = <Future<void> Function()>[];
+  void addBeforeSignOut(Future<void> Function() task) => _beforeSignOut.add(task);
+  void removeBeforeSignOut(Future<void> Function() task) => _beforeSignOut.remove(task);
+
+  @protected
+  Future<void> runBeforeSignOut() async {
+    for (final task in List.of(_beforeSignOut)) {
+      try {
+        await task().timeout(const Duration(seconds: 4));
+      } catch (_) {}
+    }
+  }
+
   bool get signedIn;
   String? get userId;
   Future<String?> token();
@@ -320,6 +336,7 @@ class SupabaseAuthService extends AuthService {
 
   @override
   Future<void> signOut() async {
+    await runBeforeSignOut();
     await _client.auth.signOut();
     await _secure.delete(key: _bioKey);
   }

@@ -139,20 +139,49 @@ void main() {
     expect(calls, hasLength(1));
     expect(push.registered, 'jeton-telephone-1-xxxxxxxxxxxxxxxx');
 
-    // Déconnexion : jeton détruit chez Firebase, plus aucun envoi pour ce compte.
+    // Déconnexion : le serveur retire d'abord ce téléphone du compte (session encore valide),
+    // puis le jeton est détruit chez Firebase ; plus aucun envoi pour ce compte.
     await auth.signOut();
     await settle();
+    expect(calls, hasLength(2));
+    expect(calls.last['path'], endsWith('/pushNativeUnregister'));
+    expect(calls.last['body'], {'token': 'jeton-telephone-1-xxxxxxxxxxxxxxxx'});
     expect(t.unregistered, 1);
     expect(push.registered, isNull);
     t.refresh('jeton-apres-deconnexion-xxxxxxxxxxx');
     await settle();
-    expect(calls, hasLength(1));
+    expect(calls, hasLength(2));
 
     // Autre compte sur le même téléphone : jeton neuf.
     t.nextToken = 'jeton-compte-2-xxxxxxxxxxxxxxxxxxx';
     await auth.signInWithPassword('b@b.c', 'x');
     await settle();
     expect(calls.last['body']['token'], 'jeton-compte-2-xxxxxxxxxxxxxxxxxxx');
+    push.dispose();
+  });
+
+  test('déconnexion sans réseau : le retrait échoue, la déconnexion se fait quand même', () async {
+    final auth = FakeAuth();
+    final t = FakeTransport();
+    var down = false;
+    final api = Api(
+      base: 'https://exemple.test',
+      token: () async => 'a.b.c',
+      client: MockClient((req) async {
+        if (down) throw http.ClientException('hors ligne');
+        return http.Response(jsonEncode({'ok': true, 'data': {'registered': true}}), 200, headers: {'content-type': 'application/json'});
+      }),
+    );
+    final push = PushService(api: api, auth: auth, open: (_) {}, transport: t, showLocal: false);
+    await push.start();
+    await auth.signInWithPassword('a@b.c', 'x');
+    await settle();
+    expect(push.registered, isNotNull);
+    down = true;
+    await auth.signOut();
+    await settle();
+    expect(auth.signedIn, isFalse);
+    expect(t.unregistered, 1);
     push.dispose();
   });
 
