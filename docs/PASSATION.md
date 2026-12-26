@@ -1300,3 +1300,17 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Envois Mobile Money (pawapaySend, sources org_payout, org_refund, corab_support_refund) : seulement si le
   serveur renvoie le droit `settings` (administration) ; interrupteur, plafonds, contre-signature : serveur.
 - Essais : `test/staff_org_money_test.dart` (2).
+
+## Lot N7c — 0.110.0, session A (26/12/2026) : budgets de CORABEILLE, prestations, réglages
+
+- `lib/screens/staff_org_settings.dart`, onglets de `/equipe/organisations` selon `can` (même règle que le site) :
+  « Budgets CORABEILLE » (corabBudgetSave : total = somme des postes, paliers et contreparties ;
+  corabBudgetPublish, corabBudgetClose, corabBudgetCancel avec motif), « Prestations » (orgServiceSave ; kit =
+  référence produit obligatoire), « Réglages » (administration : orgFeeSave, orgToolRuleSave, orgPlanSave,
+  orgThemeSave, orgSettingsSave, orgMoneySettingsSave) ou « Thèmes » seuls (droit `themes`).
+- Durées et seuils : seuls les champs modifiés sont envoyés (un champ absent n'est pas touché ; vidé = réglage
+  vidé, l'action liée se bloque). Aucune valeur proposée d'avance. Dates saisies « AAAA-MM-JJ ».
+- Site (même jour) : orgStaffBoard renvoie aussi late_cancel_fee_pct et postpone_reply_days ; avant, le
+  formulaire « Durées et seuils » du site les voyait vides et un enregistrement les aurait effacés.
+- Reste du lot N7 : la gestion des saisons (seasonBoard, seasonEventSave, seasonSettingsSave) — N7d.
+- Essais : `test/staff_org_settings_test.dart` (5).

@@ -77,7 +77,7 @@ void main() {
   test('onglets selon les droits du serveur', () {
     expect(orgStaffTabs({'partners': true}), ['orgs']);
     expect(orgStaffTabs({'review': true}), ['programs']);
-    expect(orgStaffTabs({'money': true, 'validate': true}), ['orgs', 'programs', 'money']);
+    expect(orgStaffTabs({'money': true, 'validate': true}), ['orgs', 'programs', 'budgets', 'money']);
     expect(orgStaffTabs({}), isEmpty);
   });
 
