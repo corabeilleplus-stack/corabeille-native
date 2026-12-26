@@ -1314,3 +1314,14 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   formulaire « Durées et seuils » du site les voyait vides et un enregistrement les aurait effacés.
 - Reste du lot N7 : la gestion des saisons (seasonBoard, seasonEventSave, seasonSettingsSave) — N7d.
 - Essais : `test/staff_org_settings_test.dart` (5).
+
+## Lot N7d — 0.111.0, session A (26/12/2026) : saisons et fêtes côté équipe
+
+- `lib/screens/staff_seasons.dart`, route `/equipe/saisons` (tuile « Saisons et fêtes », rôles admin et
+  marketing_manager ; le serveur refuse les autres). seasonBoard (liste, moment en cours, vœux envoyés),
+  seasonEventSave (période chaque année « MM-JJ » ou dates fixes, pays, régions, public, priorité, décor :
+  accent, motif, animation, accessoire, cadre, bannières ; vœu obligatoire en français s'il est activé ;
+  réservé aux formules payantes des producteurs ; actif), seasonSettingsSave (deux interrupteurs :
+  administration seule, `can_settings`). Valeurs de départ d'un nouveau moment : celles du site.
+- Lot N7 terminé (N7a à N7d). Lots de l'application pour les organisations terminés (N1 à N7).
+- Essais : `test/staff_seasons_test.dart` (3).

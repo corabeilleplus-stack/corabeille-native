@@ -32,6 +32,7 @@ import 'staff_contents.dart' show kContentRoles;
 import 'staff_diffusion.dart' show kDiffusionRoles;
 import 'staff_events.dart' show kEventRoles;
 import 'staff_orgs.dart' show kOrgStaffRoles;
+import 'staff_seasons.dart' show kSeasonRoles;
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -274,6 +275,7 @@ final _kGroups = [
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),
     _Module('organisations', kOrgStaffRoles, Icons.apartment_outlined, 'so_title', '/equipe/organisations', []),
+    _Module('seasons', kSeasonRoles, Icons.celebration_outlined, 'sn_title', '/equipe/saisons', []),
     _Module('diffusion', kDiffusionRoles, Icons.share_outlined, 'df_title', '/equipe/diffusion', []),
     _Module('contents', kContentRoles, Icons.web_outlined, 'ct_title', '/equipe/contenus', []),
     _Module('diagnostics', kDiagnosticRoles, Icons.biotech_outlined, 'dg_title', '/equipe/diagnostics', ['diagnostics_new']),
