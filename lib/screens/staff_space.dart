@@ -9,6 +9,7 @@ import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
 import 'staff_finance.dart' show kFinanceRoles;
+import 'staff_bourse.dart' show kBourseStaffRoles;
 import 'staff_personnel.dart' show kPersonnelRoles;
 import 'staff_formations.dart' show kFormationRoles;
 import 'staff_entry.dart' show kEntryRoles;
@@ -274,6 +275,7 @@ final _kGroups = [
     _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),
+    _Module('bourse', kBourseStaffRoles, Icons.show_chart, 'bx_title', '/equipe/bourse', []),
     _Module('organisations', kOrgStaffRoles, Icons.apartment_outlined, 'so_title', '/equipe/organisations', []),
     _Module('seasons', kSeasonRoles, Icons.celebration_outlined, 'sn_title', '/equipe/saisons', []),
     _Module('diffusion', kDiffusionRoles, Icons.share_outlined, 'df_title', '/equipe/diffusion', []),

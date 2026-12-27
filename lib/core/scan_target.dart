@@ -143,6 +143,12 @@ ScanTarget understandScan(String raw, {String? role}) {
     if (segs.length == 2 && segs[0] == 'mon-inscription' && uuid.hasMatch(segs[1])) {
       return ScanTarget(ScanKind.route, '/mon-inscription/${segs[1]}');
     }
+    // La Bourse CORABEILLE (27/12/2026).
+    if (segs.length == 1 && segs[0] == 'bourse') return const ScanTarget(ScanKind.route, '/bourse');
+    if (segs.length == 3 && segs[0] == 'bourse' && segs[1] == 'offre' && uuid.hasMatch(segs[2])) {
+      return ScanTarget(ScanKind.route, '/bourse/offre/${segs[2]}');
+    }
+    if (segs.length == 2 && segs[0] == 'membre' && segs[1] == 'bourse') return const ScanTarget(ScanKind.route, '/ma-bourse');
     if (segs.length == 2 && segs[0] == 'membre' && segs[1] == 'organisation') {
       return const ScanTarget(ScanKind.route, '/organisation');
     }

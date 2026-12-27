@@ -12,6 +12,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/my_space.dart';
+import 'bourse.dart' show BourseMarketsSection;
 import 'guide_screen.dart' show HelpButton;
 import '../ui/season.dart';
 
@@ -96,6 +97,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 _Section(s.t('products'), sc.products),
                 _Section(s.t('events'), sc.events),
                 _Section(s.t('trainings'), sc.formations),
+                const BourseMarketsSection(),
                 _Section(s.t('articles'), sc.posts),
                 _Contact(sc.company),
               ],

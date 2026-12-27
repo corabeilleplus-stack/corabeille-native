@@ -207,6 +207,12 @@ class _AccountState extends State<_Account>
               title: s.t('oa_title'),
               onTap: () => context.push('/mes-attestations'),
             ),
+            CompactTile(
+              key: const Key('open-bourse'),
+              icon: Icons.show_chart,
+              title: s.t('bo_mine'),
+              onTap: () => context.push('/ma-bourse'),
+            ),
             if (me.role == 'member')
               CompactTile(
                 key: const Key('open-refunds'),

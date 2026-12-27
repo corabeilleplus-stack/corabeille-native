@@ -190,7 +190,9 @@ class _LegalConsentBoxState extends State<LegalConsentBox> {
     }
     _taps.clear();
     final cs = Theme.of(context).colorScheme;
-    final parts = s.t('lg_accept').split('{docs}');
+    // Règlement de la Bourse seul : « le règlement … », sans « de CORABEILLE » répété.
+    final one = widget.documents.length == 1 && widget.documents.first == 'bourse';
+    final parts = s.t(one ? 'lg_acceptBourse' : 'lg_accept').split('{docs}');
     final spans = <InlineSpan>[TextSpan(text: parts.first)];
     for (var i = 0; i < widget.documents.length; i++) {
       final d = widget.documents[i];

@@ -42,6 +42,8 @@ import 'screens/marketing.dart';
 import 'screens/my_documents.dart';
 import 'screens/staff_quotes.dart';
 import 'screens/my_refunds.dart';
+import 'screens/bourse.dart';
+import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
 import 'screens/staff_diffusion.dart';
@@ -768,6 +770,11 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(path: '/remboursements', builder: (_, _) => const MyRefundsScreen()),
+    // La Bourse CORABEILLE (27/12/2026) : page publique, fiche d'offre, « Ma bourse », espace de l'équipe.
+    GoRoute(path: '/bourse', builder: (_, _) => const BourseScreen()),
+    GoRoute(path: '/bourse/offre/:id', builder: (_, st) => BourseOfferScreen(id: st.pathParameters['id']!)),
+    GoRoute(path: '/ma-bourse', builder: (_, st) => MyBourseScreen(buyListing: st.uri.queryParameters['acheter'])),
+    GoRoute(path: '/equipe/bourse', builder: (_, _) => const StaffBourseScreen()),
     GoRoute(path: '/mes-documents', builder: (_, _) => const MyDocumentsScreen()),
     GoRoute(path: '/nouvelles', builder: (_, _) => const NewsletterScreen()),
     GoRoute(path: '/equipe/marketing', builder: (_, _) => const StaffMarketingScreen()),
