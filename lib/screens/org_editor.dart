@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/capabilities.dart';
 import '../core/device.dart';
+import '../core/event_link.dart';
 import '../core/json.dart';
 import '../core/media_upload.dart';
 import '../strings.dart';
@@ -1346,7 +1347,7 @@ class _PublishTabState extends State<_PublishTab> {
       if (status == 'published' && p['slug'] != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: SelectableText('https://corabeille.com/e/${p['slug']}', key: const Key('ox-p-url')),
+          child: SelectableText(eventLink('${p['slug']}', p['link_mode'] as String?), key: const Key('ox-p-url')),
         ),
       if (link != null)
         Padding(

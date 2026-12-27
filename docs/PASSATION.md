@@ -1334,3 +1334,14 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   téléphone du compte sur le serveur, puis le jeton est détruit chez Firebase comme avant. Avant, le
   serveur ne l'oubliait qu'au prochain envoi refusé.
 - Essais : test/push_test.dart (retrait envoyé avant la déconnexion ; sans réseau, déconnexion quand même).
+
+## 0.113.0, session A (27/12/2026) : lien court des événements d'organisations
+
+- `core/event_link.dart` : mêmes règles que le site (src/lib/canonical-host.ts) — adresse courte de la base,
+  un seul niveau, mots réservés du DNS exclus. `eventLink(slug, linkMode)` donne
+  `https://<adresse>.corabeille.com` si l'organisation a choisi le sous-domaine, sinon `corabeille.com/e/<adresse>`.
+- Écran de publication (org_editor, onglet Publication) : le lien affiché suit ce choix.
+- QR codes et liens lus (core/scan_target.dart) : `<adresse>.corabeille.com` ouvre la page `/e/<adresse>`.
+- Le serveur renvoie ces sous-domaines vers `/e/<adresse>` (site, 27/12/2026) ; il faut l'entrée DNS
+  `*` et la route du Worker côté Cloudflare.
+- Essais : test/org_space_test.dart (liens lus), test/org_editor_test.dart (lien affiché, 2).

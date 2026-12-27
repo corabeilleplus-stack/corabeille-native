@@ -23,9 +23,9 @@ const _org = 'org-1';
 const _prog = '11111111-2222-4333-8444-555555555555';
 const _sess = '22222222-2222-4333-8444-555555555555';
 
-Map<String, dynamic> _program({String status = 'draft'}) => {
+Map<String, dynamic> _program({String status = 'draft', String linkMode = 'path'}) => {
       'id': _prog, 'title': 'Journée du miel', 'status': status, 'source': 'own', 'price_mode': 'free', 'seats': 50,
-      'registration_mode': 'open', 'link_mode': 'path', 'themes': [], 'tools': [], 'slug': 'journee-miel',
+      'registration_mode': 'open', 'link_mode': linkMode, 'themes': [], 'tools': [], 'slug': 'journee-miel',
       'sessions': [
         {'id': _sess, 'title': 'Matinée', 'mode': 'onsite', 'position': 0, 'place_label': 'Bohicon', 'starts_at': '2027-02-10T08:00:00Z', 'ends_at': '2027-02-10T11:00:00Z'},
       ],
@@ -197,6 +197,18 @@ void main() {
     expect(find.textContaining('remboursé en entier'), findsOneWidget);
     await _tap(tester, 'ox-confirm');
     expect(calls.where((c) => c.$1 == 'orgParticipantCancel').single.$2, {'beneficiary_id': 'b1'});
+  });
+
+  testWidgets('ordinateur : publié avec sous-domaine, le lien court est affiché (27/12/2026)', (tester) async {
+    await _show(tester, const OrgProgramEditorScreen(partnerId: _org, programId: _prog), program: _program(status: 'published', linkMode: 'subdomain'));
+    await _tap(tester, 'ox-tab-publish');
+    expect((tester.widget(find.byKey(const Key('ox-p-url'))) as dynamic).data, 'https://journee-miel.corabeille.com');
+  });
+
+  testWidgets('ordinateur : publié sans sous-domaine, le lien /e/ reste affiché', (tester) async {
+    await _show(tester, const OrgProgramEditorScreen(partnerId: _org, programId: _prog), program: _program(status: 'published'));
+    await _tap(tester, 'ox-tab-publish');
+    expect((tester.widget(find.byKey(const Key('ox-p-url'))) as dynamic).data, 'https://corabeille.com/e/journee-miel');
   });
 
   testWidgets('ordinateur : le responsable corrige la fiche', (tester) async {

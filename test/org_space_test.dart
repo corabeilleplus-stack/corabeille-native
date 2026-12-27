@@ -150,6 +150,13 @@ void main() {
   test('liens corabeille.com reconnus par l\'application', () {
     expect(understandScan('https://corabeille.com/organisation/invitation/$_token').value, '/organisation/invitation/$_token');
     expect(understandScan('https://corabeille.com/e/journee-miel').value, '/e/journee-miel');
+    // Lien court (27/12/2026) : <adresse>.corabeille.com → page de l'événement ; mots réservés et faux hôtes ignorés.
+    expect(understandScan('https://journee-miel.corabeille.com').value, '/e/journee-miel');
+    expect(understandScan('https://Journee-Miel.corabeille.com/x?utm_source=share').value, '/e/journee-miel');
+    expect(understandScan('https://miel.corabeille.com/').value, isNot('/e/miel'));
+    expect(understandScan('https://gestion.corabeille.com/').value, isNot('/e/gestion'));
+    expect(understandScan('https://a.b.corabeille.com/').value, isNot(startsWith('/e/')));
+    expect(understandScan('https://journee.corabeille.com.evil.net/').value, isNot(startsWith('/e/')));
     expect(understandScan('https://corabeille.com/places-offertes/$_prog').value, '/places-offertes/$_prog');
     expect(understandScan('https://corabeille.com/mon-inscription/$_prog').value, '/mon-inscription/$_prog');
     expect(understandScan('https://corabeille.com/membre/organisation').value, '/organisation');
