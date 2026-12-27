@@ -6,6 +6,7 @@
 //   3. pawapayStatus toutes les 4 s (4 min au plus) ; attente INDÉTERMINÉE seulement ;
 //   4. securePayment « confirm » : le serveur revérifie chez pawaPay ; lui seul déclare payé.
 // Une référence obtenue n'est jamais suivie d'un nouveau « Payer » (risque de double débit).
+import '../core/json.dart';
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
@@ -49,7 +50,10 @@ enum _Step {
 }
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  const CheckoutScreen({super.key, this.subscriptionId});
+
+  /// Échéance d'un abonnement du membre (« Payer l'échéance ») : la remise est déduite par le serveur.
+  final String? subscriptionId;
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
@@ -64,6 +68,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _choice = PayChoice();
   String? _mode;
   String? _zone;
+  // Parité avec la caisse du site (27/12/2026) : adresses enregistrées et bons du membre.
+  List<Map<String, dynamic>> _addresses = const [];
+  List<Map<String, dynamic>> _vouchers = const [];
+  String? _voucher;
   Position? _point;
   bool _busy = false;
   String? _error;
@@ -97,8 +105,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _choice.phone.text = (me.phone ?? '').replaceFirst(RegExp(r'^\+229'), '');
     final modes = _modes(settings);
     _mode = modes.length == 1 ? modes.first : null;
+    // Membre seulement (le serveur refuse les autres profils) : jamais bloquant.
+    try {
+      _addresses = jsonList(jsonMap(await _api.fn('memberAddresses', {}))['addresses']);
+      final def = _addresses.where((a) => a['is_default'] == true).firstOrNull;
+      if (def != null && _address.text.isEmpty) _address.text = _addressText(def);
+    } catch (_) {}
+    try {
+      final v = jsonMap(await _api.fn('memberVouchers', {}));
+      if (v['enabled'] == true) _vouchers = jsonList(v['vouchers']);
+    } catch (_) {}
     return (settings, me);
   }
+
+  String _addressText(Map<String, dynamic> a) => [a['recipient_name'], a['district'], a['city'], a['landmark'], a['details'], a['recipient_phone']]
+      .where((x) => '${x ?? ''}'.trim().isNotEmpty)
+      .join(', ');
 
   List<String> _modes(Map<String, dynamic> s) => [
     if (s['delivery_own_team'] == true || s['delivery_carrier'] == true)
@@ -187,6 +209,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           for (final l in cart.lines)
             {'product_id': l.item.id, 'quantity': l.quantity},
         ],
+        if (widget.subscriptionId != null) 'subscription_id': widget.subscriptionId,
+        if (_voucher != null) 'voucher_code': _voucher,
       });
       Map<String, dynamic>? info;
       try {
@@ -437,6 +461,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ],
         if (_mode == 'delivery') ...[
+          if (_addresses.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final a in _addresses)
+                  ActionChip(
+                    key: Key('co-addr-${a['id']}'),
+                    avatar: const Icon(Icons.location_on_outlined, size: 18),
+                    label: Text('${a['label']}'),
+                    onPressed: () => setState(() => _address.text = _addressText(a)),
+                  ),
+              ]),
+            ),
           TextField(
             controller: _address,
             maxLines: 2,
@@ -482,6 +519,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           controller: _notes,
           decoration: InputDecoration(labelText: s.t('notes')),
         ),
+        if (_vouchers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String?>(
+            key: const Key('co-voucher'),
+            isExpanded: true,
+            initialValue: _voucher,
+            decoration: InputDecoration(labelText: s.t('co_voucher')),
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(s.t('co_noVoucher'))),
+              for (final v in _vouchers)
+                DropdownMenuItem<String?>(value: '${v['code']}', child: Text('${v['code']} — ${fcfa(context, asInt(v['remaining_xof']))}')),
+            ],
+            onChanged: (v) => setState(() => _voucher = v),
+          ),
+        ],
+        if (widget.subscriptionId != null)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('co_subscription'), key: const Key('co-sub'))),
         const SizedBox(height: 12),
         Text(s.t('cartNote'), style: Theme.of(context).textTheme.bodySmall),
         _errorLine(),

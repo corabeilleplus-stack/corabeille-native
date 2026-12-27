@@ -16,6 +16,7 @@ import 'chat_thread.dart';
 import '../ui/dashboard.dart';
 import '../ui/profile_header.dart';
 import 'complete_account_screen.dart';
+import 'member_space.dart' show OrderMemberActions;
 import 'login_screen.dart';
 import '../core/live_sync.dart';
 
@@ -207,6 +208,15 @@ class _AccountState extends State<_Account>
               title: s.t('oa_title'),
               onTap: () => context.push('/mes-attestations'),
             ),
+            if (me.role == 'member') ...[
+              CompactTile(key: const Key('open-addresses'), icon: Icons.location_on_outlined, title: s.t('ms_addresses'), onTap: () => context.push('/mes-adresses')),
+              CompactTile(key: const Key('open-favorites'), icon: Icons.favorite_border, title: s.t('ms_favorites'), onTap: () => context.push('/mes-favoris')),
+              CompactTile(key: const Key('open-loyalty'), icon: Icons.stars_outlined, title: s.t('ms_loyalty'), onTap: () => context.push('/ma-fidelite')),
+              CompactTile(key: const Key('open-payments'), icon: Icons.payments_outlined, title: s.t('ms_payments'), onTap: () => context.push('/mes-paiements')),
+              CompactTile(key: const Key('open-subscriptions'), icon: Icons.autorenew, title: s.t('ms_subscriptions'), onTap: () => context.push('/mes-abonnements')),
+              CompactTile(key: const Key('open-referral'), icon: Icons.card_giftcard, title: s.t('ms_referral'), onTap: () => context.push('/parrainage')),
+              CompactTile(key: const Key('open-help'), icon: Icons.support_agent, title: s.t('ms_help'), onTap: () => context.push('/aide')),
+            ],
             CompactTile(
               key: const Key('open-bourse'),
               icon: Icons.show_chart,
@@ -537,6 +547,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       label: Text(s.t('ch_$k')),
                     ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              // Annuler, recommander, payer le reste (parité avec le site, 27/12/2026).
+              OrderMemberActions(
+                orderId: widget.id,
+                canCancel: d.canCancel,
+                onChanged: () => setState(() => _future = AppScope.of(context).api.order(widget.id)),
               ),
               const SizedBox(height: 12),
               Text(s.t('items'), style: t.titleMedium),

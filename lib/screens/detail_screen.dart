@@ -1,5 +1,6 @@
 // Fiche détaillée (produit avec ses variantes, formation, évènement, article), dans la langue de
 // la personne. Partage natif du lien public de la fiche.
+import 'member_space.dart' show FavoriteButton;
 import 'package:material_ui/material_ui.dart';
 
 import 'event_tickets.dart';
@@ -69,6 +70,16 @@ class _DetailScreenState extends State<DetailScreen> {
                 pinned: true,
                 expandedHeight: 280,
                 actions: [
+                  // Favoris du membre (parité avec le site, 27/12/2026) : produits, formations, événements.
+                  if (widget.type != ContentType.articles)
+                    FavoriteButton(
+                      kind: switch (widget.type) {
+                        ContentType.formations => 'formation',
+                        ContentType.evenements => 'event',
+                        _ => 'product',
+                      },
+                      targetId: widget.id,
+                    ),
                   if (url != null)
                     IconButton(
                       tooltip: s.t('share'),

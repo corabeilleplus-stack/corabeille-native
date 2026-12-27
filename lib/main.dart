@@ -43,6 +43,7 @@ import 'screens/my_documents.dart';
 import 'screens/staff_quotes.dart';
 import 'screens/my_refunds.dart';
 import 'screens/bourse.dart';
+import 'screens/member_space.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -767,10 +768,18 @@ GoRouter buildRouter(Api api) => GoRouter(
           RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/directs',
       builder: (_, st) => LiveWatchScreen(id: st.pathParameters['id']!),
     ),
-    GoRoute(path: '/caisse', builder: (_, _) => const CheckoutScreen()),
+    GoRoute(path: '/caisse', builder: (_, st) => CheckoutScreen(subscriptionId: st.uri.queryParameters['abonnement'])),
     GoRoute(path: '/commandes', builder: (_, _) => const OrdersScreen()),
     GoRoute(path: '/remboursements', builder: (_, _) => const MyRefundsScreen()),
     // La Bourse CORABEILLE (27/12/2026) : page publique, fiche d'offre, « Ma bourse », espace de l'équipe.
+    // Espace membre (parité avec /membre du site, 27/12/2026).
+    GoRoute(path: '/mes-adresses', builder: (_, _) => const MyAddressesScreen()),
+    GoRoute(path: '/mes-favoris', builder: (_, _) => const MyFavoritesScreen()),
+    GoRoute(path: '/ma-fidelite', builder: (_, _) => const MyLoyaltyScreen()),
+    GoRoute(path: '/mes-paiements', builder: (_, _) => const MyPaymentsScreen()),
+    GoRoute(path: '/mes-abonnements', builder: (_, _) => const MySubscriptionsScreen()),
+    GoRoute(path: '/aide', builder: (_, _) => const MyRequestsScreen()),
+    GoRoute(path: '/parrainage', builder: (_, _) => const MyReferralScreen()),
     GoRoute(path: '/bourse', builder: (_, _) => const BourseScreen()),
     GoRoute(path: '/bourse/offre/:id', builder: (_, st) => BourseOfferScreen(id: st.pathParameters['id']!)),
     GoRoute(path: '/ma-bourse', builder: (_, st) => MyBourseScreen(buyListing: st.uri.queryParameters['acheter'])),
