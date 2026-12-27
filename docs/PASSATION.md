@@ -1345,3 +1345,17 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Le serveur renvoie ces sous-domaines vers `/e/<adresse>` (site, 27/12/2026) ; il faut l'entrée DNS
   `*` et la route du Worker côté Cloudflare.
 - Essais : test/org_space_test.dart (liens lus), test/org_editor_test.dart (lien affiché, 2).
+
+## 0.114.0, session A (27/12/2026) : lot 4a du plan unifié — boîtes de réception, partie message
+
+- `screens/staff_inbox.dart`, message : réponse type (inboxTemplates, formule « Bonjour {nom}, » puis le
+  texte avec {nom} remplacé, comme le site) ; « Confier à… » et « Libérer » (inboxAssignees, inboxAssign) ;
+  catégorie (inboxCategories, inboxSetCategory) ; transfert vers une autre boîte avec note d'au moins
+  3 caractères (mailboxChoices sans la boîte actuelle, inboxTransfer, puis retour à la liste) ; autres
+  demandes de la personne (inboxPersonHistory) ; transfert affiché dans le fil.
+- Liste d'une boîte : compteurs nouveaux · en cours · en retard · délai de réponse (inboxBoxCounts).
+- Chaque partie se cache si l'option est éteinte côté site ou si le serveur ne répond pas.
+- Reste du lot 4 (4b, réglages de l'administration) : gestion des réponses types et des catégories,
+  options des boîtes (inboxFeaturesSave), fiche d'une boîte (mailboxSave), pastille des non-lus
+  (inboxUnread).
+- Essais : test/inbox_staff_test.dart (+7).
