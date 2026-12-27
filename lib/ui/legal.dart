@@ -116,6 +116,12 @@ class LegalDocScreen extends StatelessWidget {
                     s.t('lg_version', {'date': dateTime(context, DateTime.tryParse('${d['version'] ?? ''}'), time: false)}),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  // Le texte officiel n'existe qu'en français (inspection du 27/12/2026).
+                  if (s.lang != 'fr')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(s.t('lg_frenchOnly'), key: const Key('lg-french-only')))),
+                    ),
                   const SizedBox(height: 8),
                   MiniMarkdown('${d['body'] ?? ''}'),
                 ],

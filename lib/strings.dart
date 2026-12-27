@@ -6189,6 +6189,7 @@ class S {
     'sn_acc_flower': {'fr': "Fleur", 'en': "Flower"},
     // Bourse CORABEILLE (27/12/2026).
     'lg_t_bourse': {'fr': "Règlement de la Bourse CORABEILLE", 'en': "Rules of La Bourse CORABEILLE"},
+    'lg_frenchOnly': {'fr': "Le texte officiel est en français.", 'en': "The official text is in French; only the French version is binding."},
     'lg_acceptBourse': {'fr': "J'ai lu et j'accepte le {docs}.", 'en': "I have read and accept the {docs}."},
     'bo_title': {'fr': "La Bourse CORABEILLE", 'en': "La Bourse CORABEILLE"},
     'bo_lead': {'fr': "Participez à l'apiculture et à l'agriculture verte au Bénin : mettez un espace à disposition, ou prenez des parts d'une ruche, d'un rucher ou d'un projet vert.", 'en': "Take part in beekeeping and green farming in Benin: make a space available, or take shares in a hive, an apiary or a green project."},
