@@ -17,6 +17,7 @@ import '../core/json.dart';
 import '../core/identity.dart';
 import '../ui/dashboard.dart';
 import '../ui/sectioned_list.dart';
+import 'label_sheet.dart';
 
 const kStockRoles = {'admin', 'shop_manager'};
 
@@ -547,6 +548,16 @@ class _LotScreenState extends State<LotScreen> {
               subtitle: Text(value, style: t.bodyLarge),
             ),
         const SizedBox(height: 12),
+        if (units.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('stk-labels'),
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabelSheetScreen(lot: lot, units: units))),
+              label: Text(s.t('lbs_open')),
+            ),
+          ),
         if (units.isNotEmpty) ...[
           Text(s.t('stk_units', {'n': '${units.length}'}), style: t.titleMedium),
           const SizedBox(height: 6),
