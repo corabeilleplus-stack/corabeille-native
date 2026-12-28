@@ -45,6 +45,7 @@ import 'screens/my_refunds.dart';
 import 'screens/bourse.dart';
 import 'screens/member_space.dart';
 import 'screens/public_pages.dart';
+import 'screens/apiaries.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -802,6 +803,9 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/marketing', builder: (_, _) => const StaffMarketingScreen()),
     GoRoute(path: '/mes-diagnostics', builder: (_, _) => const MyDiagnosticsScreen()),
     GoRoute(path: '/mon-rucher', builder: (_, _) => const BeekeeperRequestScreen()),
+    // Carnet de ruchers (parité du 28/12/2026).
+    GoRoute(path: '/mes-ruchers', builder: (_, _) => const ApiariesScreen()),
+    GoRoute(path: '/equipe/ruchers', builder: (_, _) => const ApiariesScreen(manage: true)),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(

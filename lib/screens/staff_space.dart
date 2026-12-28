@@ -257,6 +257,9 @@ class _Module {
 }
 
 /// Espaces de travail regroupés (Commerce, Opérations, Administration).
+/// Carnet de ruchers du réseau (mêmes rôles que /admin/ruchers du site).
+const kApiaryStaffRoles = {'admin', 'field_technician'};
+
 final _kGroups = [
   ('grp_commerce', [
     _Module('orders', kOrderRoles, Icons.receipt_long, 'staffOrders', '/equipe/commandes', ['refunds_submitted']),
@@ -272,6 +275,7 @@ final _kGroups = [
     _Module('entry', kEntryRoles, Icons.confirmation_number, 'ent_title', '/equipe/entrees', []),
     _Module('fleet', kFleetRoles, Icons.delivery_dining, 'fl_title', '/equipe/livraisons', []),
     _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
+    _Module('apiaries', kApiaryStaffRoles, Icons.hive_outlined, 'ap_menuTeam', '/equipe/ruchers', []),
     _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),

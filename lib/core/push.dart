@@ -71,6 +71,8 @@ String routeForServerUrl(String? url) {
     '/admin/formations': '/equipe/formations',
     '/admin/finances': '/equipe/finances',
     '/admin/terrain': '/equipe/terrain',
+    '/admin/ruchers': '/equipe/ruchers',
+    '/membre/ruchers': '/mes-ruchers',
     '/admin/directs': '/equipe/studio',
     '/admin/entrees': '/equipe/entrees',
     '/admin/mes-taches': '/equipe/taches',

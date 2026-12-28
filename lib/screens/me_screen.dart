@@ -244,6 +244,13 @@ class _AccountState extends State<_Account>
                 title: s.t('bk_title'),
                 onTap: () => context.push('/mon-rucher'),
               ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-apiaries'),
+                icon: Icons.hive_outlined,
+                title: s.t('ap_menu'),
+                onTap: () => context.push('/mes-ruchers'),
+              ),
             for (final sp in me.spaces.where((x) => x != 'membre'))
               CompactTile(
                 key: Key('me-space-$sp'),
