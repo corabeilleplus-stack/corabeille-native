@@ -258,6 +258,12 @@ class _AccountState extends State<_Account>
                 title: s.t('fw_menu'),
                 onTap: () => context.push('/travaux'),
               ),
+            CompactTile(
+              key: const Key('open-loans'),
+              icon: Icons.handyman_outlined,
+              title: s.t('ln_menu'),
+              onTap: () => context.push('/mes-prets'),
+            ),
             if (me.role == 'member')
               CompactTile(
                 key: const Key('open-hive-boxes'),
