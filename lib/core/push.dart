@@ -80,6 +80,7 @@ String routeForServerUrl(String? url) {
     '/admin/prets': '/equipe/prets',
     '/membre/prets': '/mes-prets',
     '/admin/statistiques': '/equipe/statistiques',
+    '/admin/partenaires': '/equipe/partenaires',
   };
   for (final e in native.entries) {
     if (path == e.key || path.startsWith('${e.key}/')) return e.value;
