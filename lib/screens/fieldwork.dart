@@ -421,8 +421,9 @@ class _ReasonDialogState extends State<_ReasonDialog> {
 }
 
 class OrderFormScreen extends StatefulWidget {
-  const OrderFormScreen({super.key, required this.apiaries, required this.catalog, this.crew = const [], this.corabeille = false});
+  const OrderFormScreen({super.key, required this.apiaries, required this.catalog, this.crew = const [], this.corabeille = false, this.initialRate});
   final bool corabeille;
+  final String? initialRate;
   final List<Map<String, dynamic>> apiaries;
   final Map<String, dynamic> catalog;
   final List<Map<String, dynamic>> crew;
@@ -433,7 +434,11 @@ class OrderFormScreen extends StatefulWidget {
 class _OrderFormScreenState extends State<OrderFormScreen> {
   late String _apiary = '${widget.apiaries.first['id']}';
   late final List<Map<String, dynamic>> _rates = jsonList(widget.catalog['rates']);
-  late String? _rate = _rates.isEmpty ? null : '${_rates.first['id']}';
+  late String? _rate = _rates.any((r) => '${r['id']}' == widget.initialRate)
+      ? widget.initialRate
+      : _rates.isEmpty
+      ? null
+      : '${_rates.first['id']}';
   String _who = 'market';
   String _wanted = '';
   final _notes = TextEditingController();

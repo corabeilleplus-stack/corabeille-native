@@ -47,6 +47,7 @@ import 'screens/member_space.dart';
 import 'screens/public_pages.dart';
 import 'screens/apiaries.dart';
 import 'screens/fieldwork.dart';
+import 'screens/hive_boxes.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -810,6 +811,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/travaux', builder: (_, _) => const OwnerWorksScreen()),
     GoRoute(path: '/mes-missions', builder: (_, _) => const WorkerSpaceScreen()),
     GoRoute(path: '/equipe/travaux', builder: (_, _) => const FieldworkBoardScreen()),
+    GoRoute(path: '/mes-boitiers', builder: (_, _) => const HiveBoxesScreen()),
+    GoRoute(path: '/equipe/boitiers', builder: (_, _) => const HiveBoxesTeamScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(

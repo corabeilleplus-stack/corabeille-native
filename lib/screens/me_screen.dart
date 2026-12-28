@@ -260,6 +260,13 @@ class _AccountState extends State<_Account>
               ),
             if (me.role == 'member')
               CompactTile(
+                key: const Key('open-hive-boxes'),
+                icon: Icons.sensors,
+                title: s.t('hb_menu'),
+                onTap: () => context.push('/mes-boitiers'),
+              ),
+            if (me.role == 'member')
+              CompactTile(
                 key: const Key('open-field-worker'),
                 icon: Icons.directions_walk,
                 title: s.t('fw_menuWorker'),
