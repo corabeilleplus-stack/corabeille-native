@@ -975,6 +975,14 @@ class _BiometricGateState extends State<BiometricGate>
   bool _failed = false;
   DateTime? _leftAt;
 
+  /// Verrou activé sur cet appareil (lu une fois, puis à chaque retour) : décide sans attendre.
+  bool _bioOn = false;
+
+  /// Écran neutre (logo seul) : tant que le réglage n'est pas lu au lancement, et dès que
+  /// l'application passe en arrière-plan avec le verrou activé (aperçu des applications récentes
+  /// sans données ; audit du 28/12/2026, N-01).
+  bool _cover = true;
+
   /// Verrouillage au retour après au moins 30 s hors de l'application (pas à chaque coup d'œil
   /// sur une autre application, ni pendant la saisie du code de l'appareil).
   static const _grace = Duration(seconds: 30);
@@ -990,16 +998,29 @@ class _BiometricGateState extends State<BiometricGate>
     super.didChangeDependencies();
     if (!_checked) {
       _checked = true;
+      // Réglage activé ou retiré, connexion ou déconnexion : relu aussitôt.
+      _auth = AppScope.of(context).auth..addListener(_onAuth);
       _maybeLock();
     }
   }
 
+  AuthService? _auth;
+  void _onAuth() => unawaited(_refreshSetting());
+
   Future<void> _maybeLock() async {
     final auth = AppScope.of(context).auth;
     if (_authenticating) return;
-    if (auth.signedIn && await auth.biometricEnabled() && mounted) {
-      setState(() => _locked = true);
+    final on = auth.signedIn && await auth.biometricEnabled();
+    if (!mounted) return;
+    _bioOn = on;
+    if (on) {
+      setState(() {
+        _locked = true;
+        _cover = false;
+      });
       await _unlock();
+    } else {
+      setState(() => _cover = false);
     }
   }
 
@@ -1025,24 +1046,60 @@ class _BiometricGateState extends State<BiometricGate>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // La fenêtre de l'empreinte ou du code met l'application en pause : on l'ignore.
     if (_authenticating) return;
-    if (state == AppLifecycleState.paused) {
-      _leftAt = DateTime.now();
-    } else if (state == AppLifecycleState.resumed && _leftAt != null) {
-      final away = DateTime.now().difference(_leftAt!);
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      if (state == AppLifecycleState.paused) _leftAt ??= DateTime.now();
+      if (_bioOn && !_locked && !_cover) setState(() => _cover = true);
+    } else if (state == AppLifecycleState.resumed) {
+      final away = _leftAt == null ? Duration.zero : DateTime.now().difference(_leftAt!);
       _leftAt = null;
-      if (away >= _grace && !_locked) _maybeLock();
+      if (_bioOn && away >= _grace && !_locked) {
+        // Verrouillé tout de suite (pas d'image des données avant l'empreinte), puis relu.
+        setState(() {
+          _locked = true;
+          _cover = false;
+        });
+        unawaited(_unlock());
+      } else if (_cover) {
+        setState(() => _cover = false);
+        // Réglage changé entre-temps (activé ou retiré) : relu sans bloquer.
+        unawaited(_refreshSetting());
+      }
     }
+  }
+
+  Future<void> _refreshSetting() async {
+    final auth = _auth;
+    if (auth == null) return;
+    final on = auth.signedIn && await auth.biometricEnabled();
+    if (mounted) _bioOn = on;
   }
 
   @override
   void dispose() {
+    _auth?.removeListener(_onAuth);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_locked) return widget.child;
+    // L'application reste montée sous l'écran neutre ou verrouillé : pile de navigation et saisies
+    // gardées ; elle n'est ni visible, ni touchable, ni lue par le lecteur d'écran.
+    final hide = _cover || _locked;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(excluding: hide, child: widget.child),
+        if (_locked)
+          _lockScreen(context)
+        else if (_cover)
+          Scaffold(key: const Key('privacy-cover'), body: Center(child: SeasonLogo(size: 96))),
+      ],
+    );
+  }
+
+  Widget _lockScreen(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       body: Center(

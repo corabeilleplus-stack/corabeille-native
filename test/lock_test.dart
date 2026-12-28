@@ -4,7 +4,7 @@ import 'dart:ui';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/main.dart';
-import 'package:flutter/widgets.dart' show Key;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -42,5 +42,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Application verrouillée'), findsNothing);
     expect(auth.unlockCalls, 2);
+  });
+
+  // Audit du 28/12/2026 (N-01) : aucune donnée visible avant l'empreinte ni dans l'aperçu des
+  // applications récentes.
+  Api quietApi() => Api(
+        base: 'https://exemple.test',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'items': [], 'page': 0, 'next_page': null}),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+
+  testWidgets('arrière-plan : écran neutre ; retour rapide : rien à refaire', (tester) async {
+    final auth = FakeAuth(signedIn: true)
+      ..bioOn = true
+      ..unlockResults = [true];
+    await tester.pumpWidget(CorabeilleApp(api: quietApi(), auth: auth));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('privacy-cover')), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('privacy-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('privacy-cover')), findsNothing);
+    expect(find.text('Application verrouillée'), findsNothing);
+    expect(auth.unlockCalls, 1);
+  });
+
+  testWidgets('sans verrou activé : pas d\'écran neutre', (tester) async {
+    final auth = FakeAuth(signedIn: true);
+    await tester.pumpWidget(CorabeilleApp(api: quietApi(), auth: auth));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('privacy-cover')), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(auth.unlockCalls, 0);
   });
 }
