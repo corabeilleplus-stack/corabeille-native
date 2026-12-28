@@ -52,6 +52,7 @@ import 'screens/loans.dart';
 import 'screens/staff_stats.dart';
 import 'screens/staff_beekeepers.dart';
 import 'screens/staff_partners.dart';
+import 'screens/staff_products.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -823,6 +824,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/statistiques', builder: (_, _) => const StaffStatsScreen()),
     GoRoute(path: '/equipe/apiculteurs', builder: (_, _) => const StaffBeekeepersScreen()),
     GoRoute(path: '/equipe/partenaires', builder: (_, _) => const StaffPartnersScreen()),
+    GoRoute(path: '/equipe/produits', builder: (_, _) => const StaffProductsScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(
