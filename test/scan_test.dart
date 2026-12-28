@@ -103,4 +103,11 @@ void main() {
     expect(find.text('Miel de karité'), findsOneWidget);
     expect(find.text('Rucher de Dassa'), findsOneWidget);
   });
+
+  test('liens des pages publiques (28/12/2026)', () {
+    expect(understandScan('https://corabeille.com/contact').value, '/contact');
+    expect(understandScan('https://corabeille.com/services/pollinisation').value, '/services/pollinisation');
+    expect(understandScan('https://corabeille.com/opportunites').value, '/opportunites');
+    expect(understandScan('https://corabeille.com/services/../moi').value, isNot('/services/../moi'));
+  });
 }

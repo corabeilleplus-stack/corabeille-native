@@ -44,6 +44,7 @@ import 'screens/staff_quotes.dart';
 import 'screens/my_refunds.dart';
 import 'screens/bourse.dart';
 import 'screens/member_space.dart';
+import 'screens/public_pages.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -786,6 +787,18 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/bourse', builder: (_, _) => const StaffBourseScreen()),
     GoRoute(path: '/mes-documents', builder: (_, _) => const MyDocumentsScreen()),
     GoRoute(path: '/nouvelles', builder: (_, _) => const NewsletterScreen()),
+    // Pages publiques du site (parité du 28/12/2026).
+    GoRoute(path: '/contact', builder: (_, _) => const ContactScreen()),
+    GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),
+    GoRoute(
+      path: '/services/:slug',
+      builder: (_, st) => PublicItemScreen(kind: 'service', slug: st.pathParameters['slug']!),
+    ),
+    GoRoute(path: '/opportunites', builder: (_, _) => const OpportunitiesScreen()),
+    GoRoute(
+      path: '/opportunites/:slug',
+      builder: (_, st) => PublicItemScreen(kind: 'opportunite', slug: st.pathParameters['slug']!),
+    ),
     GoRoute(path: '/equipe/marketing', builder: (_, _) => const StaffMarketingScreen()),
     GoRoute(path: '/mes-diagnostics', builder: (_, _) => const MyDiagnosticsScreen()),
     GoRoute(path: '/mon-rucher', builder: (_, _) => const BeekeeperRequestScreen()),

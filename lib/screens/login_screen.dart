@@ -356,9 +356,30 @@ class _LoginViewState extends State<LoginView> {
             label: Text(s.t('teamLogin')),
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: () => context.push('/a-propos'),
-            child: Text(s.t('about')),
+          // Pages publiques du site, sans compte (parité du 28/12/2026).
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(
+                key: const Key('login-services'),
+                onPressed: () => context.push('/services'),
+                child: Text(s.t('pp_services')),
+              ),
+              TextButton(
+                key: const Key('login-opportunities'),
+                onPressed: () => context.push('/opportunites'),
+                child: Text(s.t('pp_opportunities')),
+              ),
+              TextButton(
+                key: const Key('login-contact'),
+                onPressed: () => context.push('/contact'),
+                child: Text(s.t('pp_contact')),
+              ),
+              TextButton(
+                onPressed: () => context.push('/a-propos'),
+                child: Text(s.t('about')),
+              ),
+            ],
           ),
         ],
       ),

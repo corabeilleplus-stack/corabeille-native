@@ -331,6 +331,25 @@ class _AccountState extends State<_Account>
               title: s.t('g_askBee'),
               onTap: () => context.push('/assistant'),
             ),
+            // Pages publiques du site (parité du 28/12/2026).
+            CompactTile(
+              key: const Key('me-services'),
+              icon: Icons.handyman_outlined,
+              title: s.t('pp_services'),
+              onTap: () => context.push('/services'),
+            ),
+            CompactTile(
+              key: const Key('me-opportunities'),
+              icon: Icons.work_outline,
+              title: s.t('pp_opportunities'),
+              onTap: () => context.push('/opportunites'),
+            ),
+            CompactTile(
+              key: const Key('me-contact'),
+              icon: Icons.mail_outline,
+              title: s.t('pp_contact'),
+              onTap: () => context.push('/contact'),
+            ),
             CompactTile(
               icon: Icons.info_outline,
               title: s.t('about'),
