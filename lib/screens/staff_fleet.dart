@@ -19,6 +19,7 @@ import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'chat_thread.dart';
 import 'staff_field.dart' show openMap;
+import 'staff_fleet_more.dart';
 
 const kFleetRoles = {'admin', 'shop_manager', 'operations_manager'};
 const _doneDeliveries = {'delivered', 'failed', 'cancelled'};
@@ -36,6 +37,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
   Map<String, dynamic> _alerts = const {};
   List<Map<String, dynamic>> _payouts = const [];
   List<Map<String, dynamic>> _docs = const [];
+  Map<String, dynamic> _docsBoard = const {};
   List<Map<String, dynamic>> _threads = const [];
   Object? _error;
   bool _started = false;
@@ -79,6 +81,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
         _alerts = al;
         _payouts = jsonList(pay);
         _docs = jsonList(docs['pending']);
+        _docsBoard = docs;
         _threads = jsonList(threads['threads']);
         _error = null;
       });
@@ -152,7 +155,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       );
     }
     final alerts = jsonList(_alerts['alerts']).where((a) => a['handled_at'] == null).toList();
-    final tabs = ['courses', 'livreurs', 'messages', 'pieces', 'alertes', 'versements'];
+    final tabs = ['courses', 'livreurs', 'messages', 'pieces', 'alertes', 'versements', 'stats', 'notes'];
     final unread = _threads.where((t) => t['unread'] == 'courier').length;
     final Widget body = switch (_tab) {
       'messages' => _threadsView(context),
@@ -160,6 +163,8 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
       'livreurs' => _couriers(context, jsonList(b['couriers'])),
       'alertes' => _alertsView(context, alerts),
       'versements' => _payoutsView(context),
+      'stats' => const CourierStatsView(),
+      'notes' => const CourierRatingsView(),
       _ => _deliveries(context, jsonList(b['deliveries']), jsonList(b['couriers'])),
     };
     return Scaffold(
@@ -234,10 +239,21 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
   /// Pièces des livreurs à vérifier : lecture (photo ou PDF), validation ou refus motivé.
   Widget _docsView(BuildContext context) {
     final s = S.of(context);
-    if (_docs.isEmpty) return ListView(children: [EmptyState(s.t('fl_noDocs'))]);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
       children: [
+        if (_docsBoard.containsKey('grace_days'))
+          FleetNumberSetting(
+            key: ValueKey('grace-${_docsBoard['grace_days']}'),
+            label: s.t('fl_grace'),
+            value: _docsBoard['grace_days'] as num?,
+            min: 0,
+            max: 180,
+            fn: 'staffCourierDocSettings',
+            field: 'grace_days',
+            onSaved: _load,
+          ),
+        if (_docs.isEmpty) EmptyState(s.t('fl_noDocs')),
         for (final d in _docs)
           Card(
             key: Key('fl-doc-${d['id']}'),
@@ -385,6 +401,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
               for (final c in couriers)
                 CompactTile(
                   key: Key('fl-cou-${c['user_id']}'),
+                  onTap: () => showCourierSignupDocs(context, '${c['user_id']}', '${c['full_name'] ?? ''}'),
                   icon: Icons.delivery_dining,
                   title: '${c['full_name'] ?? ''}',
                   subtitle: [
@@ -417,10 +434,22 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
 
   Widget _alertsView(BuildContext context, List<Map<String, dynamic>> alerts) {
     final s = S.of(context);
-    if (alerts.isEmpty) return ListView(children: [EmptyState(s.t('fl_noAlerts'))]);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
       children: [
+        if (_alerts['can_set'] == true)
+          FleetNumberSetting(
+            key: ValueKey('sos-${_alerts['radius_km']}'),
+            label: s.t('fl_sosRadius'),
+            value: _alerts['radius_km'] as num?,
+            min: 0.5,
+            max: 50,
+            decimal: true,
+            fn: 'courierSosSettings',
+            field: 'radius_km',
+            onSaved: _load,
+          ),
+        if (alerts.isEmpty) EmptyState(s.t('fl_noAlerts')),
         for (final a in alerts)
           Card(
             key: Key('fl-alert-${a['id']}'),
