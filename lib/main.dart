@@ -46,6 +46,7 @@ import 'screens/bourse.dart';
 import 'screens/member_space.dart';
 import 'screens/public_pages.dart';
 import 'screens/apiaries.dart';
+import 'screens/fieldwork.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -806,6 +807,9 @@ GoRouter buildRouter(Api api) => GoRouter(
     // Carnet de ruchers (parité du 28/12/2026).
     GoRoute(path: '/mes-ruchers', builder: (_, _) => const ApiariesScreen()),
     GoRoute(path: '/equipe/ruchers', builder: (_, _) => const ApiariesScreen(manage: true)),
+    GoRoute(path: '/travaux', builder: (_, _) => const OwnerWorksScreen()),
+    GoRoute(path: '/mes-missions', builder: (_, _) => const WorkerSpaceScreen()),
+    GoRoute(path: '/equipe/travaux', builder: (_, _) => const FieldworkBoardScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(

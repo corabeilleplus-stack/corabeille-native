@@ -251,6 +251,20 @@ class _AccountState extends State<_Account>
                 title: s.t('ap_menu'),
                 onTap: () => context.push('/mes-ruchers'),
               ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-fieldwork'),
+                icon: Icons.agriculture_outlined,
+                title: s.t('fw_menu'),
+                onTap: () => context.push('/travaux'),
+              ),
+            if (me.role == 'member')
+              CompactTile(
+                key: const Key('open-field-worker'),
+                icon: Icons.directions_walk,
+                title: s.t('fw_menuWorker'),
+                onTap: () => context.push('/mes-missions'),
+              ),
             for (final sp in me.spaces.where((x) => x != 'membre'))
               CompactTile(
                 key: Key('me-space-$sp'),

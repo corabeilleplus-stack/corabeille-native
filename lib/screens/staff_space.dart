@@ -276,6 +276,7 @@ final _kGroups = [
     _Module('fleet', kFleetRoles, Icons.delivery_dining, 'fl_title', '/equipe/livraisons', []),
     _Module('field', kFieldManagerRoles, Icons.groups, 'fld_title', '/equipe/terrain', []),
     _Module('apiaries', kApiaryStaffRoles, Icons.hive_outlined, 'ap_menuTeam', '/equipe/ruchers', []),
+    _Module('fieldwork', kApiaryStaffRoles, Icons.agriculture_outlined, 'fw_menuTeam', '/equipe/travaux', []),
     _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),
