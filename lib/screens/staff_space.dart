@@ -9,6 +9,8 @@ import 'notifications_screen.dart' show NotificationBell;
 import 'staff_preparation.dart' show kPreparationRoles;
 import 'staff_stock.dart' show kStockRoles;
 import 'staff_finance.dart' show kFinanceRoles;
+import 'staff_stats.dart' show kStatsRoles;
+import 'staff_beekeepers.dart' show kBeekeeperReviewRoles;
 import 'staff_bourse.dart' show kBourseStaffRoles;
 import 'staff_personnel.dart' show kPersonnelRoles;
 import 'staff_formations.dart' show kFormationRoles;
@@ -280,6 +282,8 @@ final _kGroups = [
     _Module('fieldwork', kApiaryStaffRoles, Icons.agriculture_outlined, 'fw_menuTeam', '/equipe/travaux', []),
     _Module('hiveboxes', kApiaryStaffRoles, Icons.sensors, 'hbt_menu', '/equipe/boitiers', []),
     _Module('loans', kLoanStaffRoles, Icons.handyman_outlined, 'ln_menuTeam', '/equipe/prets', []),
+    _Module('stats', kStatsRoles, Icons.insights_outlined, 'sa_menu', '/equipe/statistiques', []),
+    _Module('beekeepers', kBeekeeperReviewRoles, Icons.verified_user_outlined, 'bkr_menu', '/equipe/apiculteurs', []),
     _Module('bee', kBeeStaffRoles, Icons.emergency_outlined, 'bs_title', '/equipe/urgences', []),
     _Module('studio', kStudioRoles, Icons.sensors, 'std_title', '/equipe/studio', []),
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),

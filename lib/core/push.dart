@@ -76,6 +76,10 @@ String routeForServerUrl(String? url) {
     '/admin/directs': '/equipe/studio',
     '/admin/entrees': '/equipe/entrees',
     '/admin/mes-taches': '/equipe/taches',
+    '/admin/apiculteurs': '/equipe/apiculteurs',
+    '/admin/prets': '/equipe/prets',
+    '/membre/prets': '/mes-prets',
+    '/admin/statistiques': '/equipe/statistiques',
   };
   for (final e in native.entries) {
     if (path == e.key || path.startsWith('${e.key}/')) return e.value;

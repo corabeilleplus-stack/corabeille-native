@@ -49,6 +49,8 @@ import 'screens/apiaries.dart';
 import 'screens/fieldwork.dart';
 import 'screens/hive_boxes.dart';
 import 'screens/loans.dart';
+import 'screens/staff_stats.dart';
+import 'screens/staff_beekeepers.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -817,6 +819,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/materiel', builder: (_, _) => const LoansCatalogScreen()),
     GoRoute(path: '/mes-prets', builder: (_, _) => const MyLoansScreen()),
     GoRoute(path: '/equipe/prets', builder: (_, _) => const LoansTeamScreen()),
+    GoRoute(path: '/equipe/statistiques', builder: (_, _) => const StaffStatsScreen()),
+    GoRoute(path: '/equipe/apiculteurs', builder: (_, _) => const StaffBeekeepersScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(
