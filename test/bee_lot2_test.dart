@@ -58,6 +58,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
             'statements': [
               {'id': 'st1', 'body_id': 'b1', 'month': '2026-11', 'sent_at': '2026-12-01T08:00:00Z', 'paid_at': null},
             ],
+            'partners': [{'id': 'p1', 'name': 'Commune de Parakou (fiche)'}],
           });
         case 'beeAlertDetail':
           if (_detail != null) return _ok(_detail!);
@@ -204,5 +205,14 @@ void main() {
     await tester.tap(find.byKey(const Key('bm-stmt-ok')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'beeAlertStatementPaid').single.$2, {'statement_id': 'st1', 'reference': 'VIR-2026-118'});
+  });
+
+  testWidgets('organismes : relié à sa fiche organisation', (tester) async {
+    final calls = await _show(tester, const BeeBodiesScreen());
+    await tester.tap(find.byKey(const Key('bm-bd-link-b1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bm-bd-pick-p1')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'orgBodyLink').single.$2, {'body_id': 'b1', 'partner_id': 'p1'});
   });
 }

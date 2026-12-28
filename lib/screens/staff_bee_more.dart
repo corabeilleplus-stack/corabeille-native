@@ -1022,7 +1022,34 @@ class _BeeBodiesScreenState extends State<BeeBodiesScreen> {
                           s.t('bm_bk_${b['kind'] ?? 'commune'}'),
                           if (b['city'] != null) '${b['city']}',
                           if (b['convention_ends_on'] != null) s.t('bm_until', {'d': dateTime(context, DateTime.tryParse('${b['convention_ends_on']}'), time: false)}),
+                          if (b['partner_id'] != null)
+                            '${s.t('bm_partner')} : ${jsonList(d['partners']).firstWhere((p) => p['id'] == b['partner_id'], orElse: () => {})['name'] ?? '—'}',
                         ].join(' · '),
+                        trailing: jsonList(d['partners']).isEmpty
+                            ? null
+                            : IconButton(
+                                key: Key('bm-bd-link-${b['id']}'),
+                                tooltip: s.t('bm_partner'),
+                                icon: const Icon(Icons.link),
+                                onPressed: () async {
+                                  final picked = await showDialog<String>(
+                                    context: context,
+                                    builder: (c) => SimpleDialog(title: Text(s.t('bm_partner')), children: [
+                                      SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: Text(s.t('bm_partnerNone'))),
+                                      for (final p in jsonList(d['partners']))
+                                        SimpleDialogOption(key: Key('bm-bd-pick-${p['id']}'), onPressed: () => Navigator.pop(c, '${p['id']}'), child: Text('${p['name']}')),
+                                    ]),
+                                  );
+                                  if (picked == null || !mounted) return;
+                                  try {
+                                    await AppScope.of(this.context).api.fn('orgBodyLink', {'body_id': b['id'], 'partner_id': picked.isEmpty ? null : picked});
+                                    if (mounted) _snack(this.context, s.t('bm_partnerSaved'));
+                                    await _load();
+                                  } catch (e) {
+                                    if (mounted) _snack(this.context, errorText(this.context, e));
+                                  }
+                                },
+                              ),
                         onTap: () async {
                           final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => _BodySheet(body: b));
                           if (v != null && mounted) await _run('beeAlertBodySave', v);

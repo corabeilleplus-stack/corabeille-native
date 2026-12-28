@@ -6788,6 +6788,10 @@ class S {
     'sf_anonymousShort': {'fr': "Anonyme", 'en': "Anonymous"},
     'sf_answered': {'fr': "{n} réponse(s) à cette question", 'en': "{n} answer(s) to this question"},
     'sf_more': {'fr': "et {n} autre(s)", 'en': "and {n} more"},
+    // Organisme sous convention relié à sa fiche organisation (parité du 28/12/2026).
+    'bm_partner': {'fr': "Fiche organisation", 'en': "Organisation record"},
+    'bm_partnerNone': {'fr': "Aucune", 'en': "None"},
+    'bm_partnerSaved': {'fr': "Fiche organisation reliée.", 'en': "Organisation record linked."},
     // Étiquettes d'un lot (parité du 28/12/2026).
     'lbs_title': {'fr': "Étiquettes — {code}", 'en': "Labels — {code}"},
     'lbs_open': {'fr': "Étiquettes du lot", 'en': "Lot labels"},
