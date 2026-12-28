@@ -1429,6 +1429,14 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
     }
   }
 
+  Future<void> _decide(Map<String, dynamic> b, bool approve) async {
+    final s = S.of(context);
+    final text = await showDialog<String>(context: context, builder: (_) => _DecisionDialog(approve: approve));
+    if (text == null || !mounted) return;
+    await _send(context, 'orgBeneficiaryDecide', {'id': b['id'], 'approve': approve, if (text.isNotEmpty) 'note': text},
+        done: s.t(approve ? 'ox_approved' : 'ox_rejected'), reload: _load);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1446,11 +1454,29 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
             key: Key('ox-pa-${b['id']}'),
             child: ListTile(
               title: Text('${b['full_name'] ?? b['email'] ?? ''}'),
-              subtitle: Text([
-                if (jsonMap(b['offer'])['label'] != null) '${jsonMap(b['offer'])['label']}',
-                if (b['pay_status'] != null) s.t('ox_pay_${b['pay_status']}'),
-                if (b['cancelled_at'] != null) s.t('ox_cancelled'),
-              ].join(' · ')),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text([
+                  if (b['status'] != null && b['cancelled_at'] == null) s.t('ox_st_${b['status']}'),
+                  if (jsonMap(b['offer'])['label'] != null) '${jsonMap(b['offer'])['label']}',
+                  if (b['pay_status'] != null) s.t('ox_pay_${b['pay_status']}'),
+                  if (b['cancelled_at'] != null) s.t('ox_cancelled'),
+                ].join(' · ')),
+                if (b['decision_note'] != null) Text('${b['decision_note']}'),
+                // Candidature en attente : accepter ou refuser, avec une note facultative (orgBeneficiaryDecide).
+                if (widget.canEdit && b['status'] == 'pending' && b['cancelled_at'] == null)
+                  Wrap(spacing: 8, children: [
+                    FilledButton(
+                      key: Key('ox-pa-approve-${b['id']}'),
+                      onPressed: () => _decide(b, true),
+                      child: Text(s.t('ox_approve')),
+                    ),
+                    OutlinedButton(
+                      key: Key('ox-pa-reject-${b['id']}'),
+                      onPressed: () => _decide(b, false),
+                      child: Text(s.t('ox_reject')),
+                    ),
+                  ]),
+              ]),
               trailing: !widget.canEdit || b['cancelled_at'] != null
                   ? null
                   : IconButton(
@@ -1466,6 +1492,364 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
             ),
           ),
       ]),
+    );
+  }
+}
+
+// ── Jour de l'événement : changer ou annuler une séance (parité du 28/12/2026) ────────────────────────────
+// Mêmes règles que le site (orgSessionChange, orgSessionCancel) : tablette ou ordinateur, tous les inscrits
+// prévenus ; une séance annulée est remboursée au prorata aux inscrits payés dont la formule la comprend.
+class OrgSessionChangeScreen extends StatefulWidget {
+  const OrgSessionChangeScreen({super.key, required this.session});
+  final Map<String, dynamic> session;
+  @override
+  State<OrgSessionChangeScreen> createState() => _OrgSessionChangeScreenState();
+}
+
+class _OrgSessionChangeScreenState extends State<OrgSessionChangeScreen> {
+  late final x = widget.session;
+  late final _place = _tc(x['place_label']);
+  late final _address = _tc(x['address']);
+  late final _meet = _tc(x['meet_label']);
+  final _note = TextEditingController();
+  late DateTime? _starts = _wall(x['starts_at']), _ends = _wall(x['ends_at']), _meetAt = _wall(x['meet_at']);
+  bool _postpone = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [_place, _address, _meet, _note]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _ready => _starts != null && _ends != null && _ends!.isAfter(_starts!);
+
+  Future<void> _save() async {
+    final s = S.of(context);
+    setState(() => _busy = true);
+    final onsite = x['mode'] == 'onsite';
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('orgSessionChange', {
+        'session_id': x['id'],
+        'starts_at': _iso(_starts),
+        'ends_at': _iso(_ends),
+        if (onsite) 'place_label': _t(_place),
+        if (onsite) 'address': _t(_address),
+        'meet_label': _t(_meet),
+        'meet_at': _t(_meet) == null ? null : _iso(_meetAt),
+        if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
+        if (_postpone) 'postpone': true,
+      }));
+      if (!mounted) return;
+      _snack(context, s.t('ol_changed', {'n': '${r['told'] ?? 0}'}));
+      Navigator.pop(context, <String, dynamic>{...x, ...jsonMap(r['after'])});
+    } catch (e) {
+      if (mounted) _snack(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final onsite = x['mode'] == 'onsite';
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('ol_change'))),
+      body: _Pad(children: [
+        Text('${x['title'] ?? ''}', style: Theme.of(context).textTheme.titleMedium),
+        _When('ol-ch-starts', s.t('ox_starts'), _starts, (v) => setState(() => _starts = v)),
+        _When('ol-ch-ends', s.t('ox_ends'), _ends, (v) => setState(() => _ends = v), after: _starts),
+        if (onsite) ...[
+          _Field('ol-ch-place', _place, s.t('ox_place')),
+          _Field('ol-ch-address', _address, s.t('ox_address')),
+        ],
+        _Field('ol-ch-meet', _meet, s.t('ox_meetLabel'), onChanged: (_) => setState(() {})),
+        if (_meet.text.trim().isNotEmpty) _When('ol-ch-meet-at', s.t('ox_meetAt'), _meetAt, (v) => setState(() => _meetAt = v)),
+        _Field('ol-ch-note', _note, s.t('ol_reason')),
+        CheckboxListTile(
+          key: const Key('ol-ch-postpone'),
+          value: _postpone,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(s.t('ol_postpone')),
+          subtitle: Text(s.t('ol_postponeHint')),
+          onChanged: (v) => setState(() => _postpone = v ?? false),
+        ),
+        Text(s.t('ol_changeHint'), style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const Key('ol-ch-save'),
+          onPressed: _busy || !_ready ? null : _save,
+          child: Text(s.t('ol_sendChange')),
+        ),
+      ]),
+    );
+  }
+}
+
+class OrgSessionCancelScreen extends StatefulWidget {
+  const OrgSessionCancelScreen({super.key, required this.session});
+  final Map<String, dynamic> session;
+  @override
+  State<OrgSessionCancelScreen> createState() => _OrgSessionCancelScreenState();
+}
+
+class _OrgSessionCancelScreenState extends State<OrgSessionCancelScreen> {
+  final _reason = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cancel() async {
+    final s = S.of(context);
+    if (!await _confirm(context, s.t('ol_cancelSessionText'), s.t('ol_cancelSessionConfirm')) || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('orgSessionCancel', {
+        'session_id': widget.session['id'],
+        'reason': _reason.text.trim(),
+      }));
+      if (!mounted) return;
+      _snack(context, s.t('ol_sessionCancelled', {'r': '${r['refunds'] ?? 0}', 'n': '${r['told'] ?? 0}'}));
+      Navigator.pop(context, <String, dynamic>{
+        ...widget.session,
+        'cancelled_at': DateTime.now().toUtc().toIso8601String(),
+        'cancel_reason': _reason.text.trim(),
+      });
+    } catch (e) {
+      if (mounted) _snack(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('ol_cancelSession'))),
+      body: _Pad(children: [
+        Text('${widget.session['title'] ?? ''}', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text(s.t('ol_cancelSessionText')),
+        _Field('ol-cancel-reason', _reason, s.t('ol_cancelReason'), onChanged: (_) => setState(() {})),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const Key('ol-cancel-send'),
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+          onPressed: _busy || _reason.text.trim().length < 3 ? null : _cancel,
+          child: Text(s.t('ol_cancelSessionConfirm')),
+        ),
+      ]),
+    );
+  }
+}
+
+// ── Offrir des places sur une formation ou un événement de CORABEILLE (parité du 28/12/2026) ─────────────
+// Comme le site (OrgSponsorCreate) : orgCorabeilleTargets pour le choix, orgProgramSave (source corabeille,
+// prix de la cible) puis orgProgramSubmit ; l'équipe valide, puis le crédit est payé et l'offre publiée.
+class OrgSponsorCreateScreen extends StatefulWidget {
+  const OrgSponsorCreateScreen({super.key, required this.partner});
+  final Map<String, dynamic> partner;
+  @override
+  State<OrgSponsorCreateScreen> createState() => _OrgSponsorCreateScreenState();
+}
+
+const _sponsorExtra = ['city', 'gender', 'birth_year', 'education_level', 'occupation', 'organization', 'beekeeping_experience'];
+
+class _OrgSponsorCreateScreenState extends State<OrgSponsorCreateScreen> {
+  Map<String, dynamic>? _targets;
+  Object? _error;
+  String _kind = 'formation';
+  String? _target;
+  String? _ticket;
+  String _nature = 'scholarship';
+  String _payment = 'prepaid';
+  final _seats = TextEditingController();
+  final _title = TextEditingController();
+  final _desc = TextEditingController();
+  final _extra = <String>{'city'};
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Future<void>.microtask(_load));
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_seats, _title, _desc]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = jsonMap(await AppScope.of(context).api.fn('orgCorabeilleTargets', {}));
+      if (mounted) setState(() => (_targets = r, _error = null));
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  List<Map<String, dynamic>> get _formations => jsonList(_targets?['formations']);
+  List<Map<String, dynamic>> get _events => jsonList(_targets?['events']);
+  Map<String, dynamic>? get _event => _events.where((e) => '${e['id']}' == _target).firstOrNull;
+  int get _seatCount => int.tryParse(_seats.text) ?? 0;
+
+  int? get _price {
+    if (_kind == 'formation') return asIntOrNull(_formations.where((f) => '${f['id']}' == _target).firstOrNull?['price_xof']);
+    return asIntOrNull(jsonList(_event?['ticket_types']).where((t) => '${t['id']}' == _ticket).firstOrNull?['price_xof']);
+  }
+
+  bool get _ready =>
+      _target != null && (_kind == 'formation' || _ticket != null) && _seatCount >= 1 && _title.text.trim().length >= 3;
+
+  Future<void> _submit() async {
+    final s = S.of(context);
+    final api = AppScope.of(context).api;
+    setState(() => _busy = true);
+    try {
+      final r = jsonMap(await api.fn('orgProgramSave', {
+        'partner_id': widget.partner['id'],
+        'source': 'corabeille',
+        'target_kind': _kind,
+        if (_kind == 'formation') 'formation_id': _target else ...{'evenement_id': _target, 'ticket_type_id': _ticket},
+        'price_mode': 'target',
+        'title': _title.text.trim(),
+        if (_desc.text.trim().isNotEmpty) 'description': _desc.text.trim(),
+        'nature': _nature,
+        'visibility': 'public',
+        'follow_up': false,
+        'payment_mode': _payment,
+        'collect_fields': ['full_name', ..._sponsorExtra.where(_extra.contains)],
+        'filters': <Object>[],
+        'attestation': {'signers': 'org'},
+        'entry_mode': 'account_qr',
+        'seats': _seatCount,
+      }));
+      await api.fn('orgProgramSubmit', {'id': r['id']});
+      if (!mounted) return;
+      _snack(context, s.t('osp_sent'));
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) _snack(context, errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = _targets;
+    Widget body;
+    if (_error != null) {
+      body = Center(child: ErrorState(_error!, onRetry: _load));
+    } else if (t == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      final none = _formations.isEmpty && _events.isEmpty;
+      final targets = _kind == 'formation'
+          ? {
+              for (final f in _formations)
+                '${f['id']}': '${f['title'] ?? ''} · ${asIntOrNull(f['price_xof']) == null || asIntOrNull(f['price_xof']) == 0 ? s.t('osp_free') : fcfa(context, asIntOrNull(f['price_xof']))}',
+            }
+          : {for (final e in _events) '${e['id']}': '${e['title'] ?? ''} · ${dateTime(context, DateTime.tryParse('${e['starts_at'] ?? ''}'))}'};
+      final price = _price;
+      body = _Pad(children: [
+        Text(s.t('osp_intro')),
+        if (none) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('osp_none'))),
+        _Pick('osp-kind', s.t('osp_kind'), _kind, {'formation': s.t('osp_kind_formation'), 'event': s.t('osp_kind_event')},
+            (v) => setState(() => (_kind = v, _target = null, _ticket = null))),
+        if (targets.isNotEmpty)
+          _Pick('osp-target', s.t(_kind == 'formation' ? 'osp_formation' : 'osp_event'), _target ?? '', targets,
+              (v) => setState(() => (_target = v, _ticket = null))),
+        if (_kind == 'event' && _event != null && jsonList(_event!['ticket_types']).isNotEmpty)
+          _Pick(
+            'osp-ticket',
+            s.t('osp_ticket'),
+            _ticket ?? '',
+            {
+              for (final x in jsonList(_event!['ticket_types']))
+                '${x['id']}': '${x['label'] ?? ''} · ${fcfa(context, asIntOrNull(x['price_xof']))} · ${s.t('osp_left', {'n': '${x['left'] ?? 0}'})}',
+            },
+            (v) => setState(() => _ticket = v),
+          ),
+        _Field('osp-seats', _seats, s.t('osp_seats'), digits: true, onChanged: (_) => setState(() {})),
+        _Pick('osp-nature', s.t('osp_nature'), _nature,
+            {for (final v in ['scholarship', 'sponsorship', 'subsidy']) v: s.t('osp_nature_$v')}, (v) => setState(() => _nature = v)),
+        if (widget.partner['invoice_allowed'] == true)
+          _Pick('osp-payment', s.t('osp_payment'), _payment,
+              {for (final v in ['prepaid', 'invoice']) v: s.t('osp_payment_$v')}, (v) => setState(() => _payment = v)),
+        _Field('osp-title', _title, s.t('osp_name'), onChanged: (_) => setState(() {})),
+        _Field('osp-desc', _desc, s.t('osp_description'), lines: 3),
+        Padding(padding: const EdgeInsets.only(top: 12), child: Text(s.t('osp_ask'))),
+        for (final k in _sponsorExtra)
+          CheckboxListTile(
+            key: Key('osp-extra-$k'),
+            value: _extra.contains(k),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(s.t('oe_f_$k')),
+            onChanged: (v) => setState(() => v == true ? _extra.add(k) : _extra.remove(k)),
+          ),
+        if (price != null && _seatCount >= 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(s.t('osp_estimate', {'a': fcfa(context, price * _seatCount), 'n': '$_seatCount'})),
+          ),
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('osp_steps'), style: Theme.of(context).textTheme.bodySmall)),
+        const SizedBox(height: 12),
+        FilledButton(key: const Key('osp-submit'), onPressed: _busy || !_ready ? null : _submit, child: Text(s.t('osp_submit'))),
+      ]);
+    }
+    return Scaffold(appBar: AppBar(title: Text(s.t('osp_title'))), body: body);
+  }
+}
+
+/// Note facultative d'une décision ; renvoie le texte (vide possible), ou rien si on revient en arrière.
+class _DecisionDialog extends StatefulWidget {
+  const _DecisionDialog({required this.approve});
+  final bool approve;
+  @override
+  State<_DecisionDialog> createState() => _DecisionDialogState();
+}
+
+class _DecisionDialogState extends State<_DecisionDialog> {
+  final _note = TextEditingController();
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final label = s.t(widget.approve ? 'ox_approve' : 'ox_reject');
+    return AlertDialog(
+      title: Text(label),
+      content: TextField(
+        key: const Key('ox-pa-note'),
+        controller: _note,
+        maxLength: 300,
+        decoration: InputDecoration(labelText: s.t('ox_decisionNote')),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('ox_back'))),
+        FilledButton(key: const Key('ox-pa-decide'), onPressed: () => Navigator.pop(context, _note.text.trim()), child: Text(label)),
+      ],
     );
   }
 }

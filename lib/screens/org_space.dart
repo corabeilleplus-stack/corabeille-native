@@ -147,6 +147,17 @@ class _PartnerBlock extends StatelessWidget {
           ]),
         ),
       ),
+      // Offrir des places sur une formation ou un événement de CORABEILLE (parité du 28/12/2026).
+      if (canCreate)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            key: Key('os-sponsor-${partner['id']}'),
+            icon: const Icon(Icons.volunteer_activism_outlined),
+            onPressed: () => open(OrgSponsorCreateScreen(partner: partner)),
+            label: Text(s.t('osp_open')),
+          ),
+        ),
       SectionTitle(
         s.t('os_events'),
         trailing: canCreate
@@ -448,8 +459,11 @@ class _OrgInvitationScreenState extends State<OrgInvitationScreen> {
 
 /// En direct : jour de l'événement (téléphone, tablette ou ordinateur).
 class OrgLiveScreen extends StatefulWidget {
-  const OrgLiveScreen({super.key, required this.program});
+  const OrgLiveScreen({super.key, required this.program, this.onChanged});
   final Map<String, dynamic> program;
+
+  /// Séance changée ou annulée : l'écran appelant relit l'organisation.
+  final VoidCallback? onChanged;
   @override
   State<OrgLiveScreen> createState() => _OrgLiveScreenState();
 }
@@ -493,6 +507,27 @@ class _OrgLiveScreenState extends State<OrgLiveScreen> {
       if (mounted) setState(() => _error = e);
     }
   }
+
+  bool _ended(Map<String, dynamic> x) {
+    final end = DateTime.tryParse('${x['ends_at'] ?? ''}');
+    return end != null && end.isBefore(DateTime.now());
+  }
+
+  /// Écran de changement ou d'annulation ; au retour, l'organisation et le fil sont relus.
+  Future<void> _open(Widget screen) async {
+    final changed = await Navigator.of(context).push<Map<String, dynamic>>(MaterialPageRoute(builder: (_) => screen));
+    if (changed != null && mounted) {
+      setState(() {
+        final i = _sessions.indexWhere((x) => x['id'] == changed['id']);
+        if (i >= 0) _sessions[i] = changed;
+      });
+      widget.onChanged?.call();
+      await _load();
+    }
+  }
+
+  /// Séances affichées : celles de l'événement, mises à jour après un changement ou une annulation.
+  late final List<Map<String, dynamic>> _sessions = jsonList(widget.program['sessions']);
 
   bool _inWindow(Map<String, dynamic> x) {
     final now = DateTime.now();
@@ -561,8 +596,9 @@ class _OrgLiveScreenState extends State<OrgLiveScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final b = _board;
-    final sessions = jsonList(widget.program['sessions']);
+    final sessions = _sessions;
     final active = sessions.where((x) => x['cancelled_at'] == null).toList();
+    final canEdit = orgCanEdit(context);
     return Scaffold(
       appBar: AppBar(title: Text('${widget.program['title'] ?? ''}')),
       body: _error != null
@@ -602,6 +638,22 @@ class _OrgLiveScreenState extends State<OrgLiveScreen> {
                           )
                         else if (x['mode'] == 'onsite')
                           Text(s.t('ol_windowLater'), style: Theme.of(context).textTheme.bodySmall),
+                        // Changer ou annuler la séance (tablette ou ordinateur, comme le site) ; la dernière
+                        // séance restante ne s'annule pas ici : c'est l'événement qu'on annule.
+                        if (x['cancelled_at'] == null && canEdit && !_ended(x))
+                          Wrap(spacing: 8, children: [
+                            OutlinedButton(
+                              key: Key('ol-change-${x['id']}'),
+                              onPressed: () => _open(OrgSessionChangeScreen(session: x)),
+                              child: Text(s.t('ol_change')),
+                            ),
+                            if (active.length > 1)
+                              TextButton(
+                                key: Key('ol-cancel-${x['id']}'),
+                                onPressed: () => _open(OrgSessionCancelScreen(session: x)),
+                                child: Text(s.t('ol_cancelSession')),
+                              ),
+                          ]),
                       ]),
                     ),
                   ),
@@ -635,8 +687,10 @@ class _OrgLiveScreenState extends State<OrgLiveScreen> {
                       subtitle: Text('${dateTime(context, DateTime.tryParse('${u['created_at'] ?? ''}'))} · ${s.t('or_kind_${u['kind'] ?? 'notice'}')}'),
                     ),
                 ],
-                const SizedBox(height: 8),
-                Text(s.t('ol_changesOnComputer'), style: Theme.of(context).textTheme.bodySmall),
+                if (!canEdit) ...[
+                  const SizedBox(height: 8),
+                  Text(s.t('ol_changesOnComputer'), style: Theme.of(context).textTheme.bodySmall),
+                ],
               ],
             ),
     );

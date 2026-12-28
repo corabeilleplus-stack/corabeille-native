@@ -199,6 +199,22 @@ void main() {
     expect(calls.where((c) => c.$1 == 'orgParticipantCancel').single.$2, {'beneficiary_id': 'b1'});
   });
 
+  testWidgets('ordinateur : accepter une candidature en attente avec une note (28/12/2026)', (tester) async {
+    final calls = await _show(tester, const OrgProgramEditorScreen(partnerId: _org, programId: _prog),
+        program: _program(status: 'published'),
+        participants: [
+          {'id': 'b3', 'full_name': 'Afi', 'status': 'pending', 'offer': {'label': 'Place standard'}},
+          {'id': 'b4', 'full_name': 'Codjo', 'status': 'approved'},
+        ]);
+    await _tap(tester, 'ox-tab-participants');
+    expect(find.textContaining('En attente'), findsOneWidget);
+    expect(find.byKey(const Key('ox-pa-approve-b4')), findsNothing);
+    await _tap(tester, 'ox-pa-approve-b3');
+    await tester.enterText(find.byKey(const Key('ox-pa-note')), 'Bienvenue');
+    await _tap(tester, 'ox-pa-decide');
+    expect(calls.where((c) => c.$1 == 'orgBeneficiaryDecide').single.$2, {'id': 'b3', 'approve': true, 'note': 'Bienvenue'});
+  });
+
   testWidgets('ordinateur : publié avec sous-domaine, le lien court est affiché (27/12/2026)', (tester) async {
     await _show(tester, const OrgProgramEditorScreen(partnerId: _org, programId: _prog), program: _program(status: 'published', linkMode: 'subdomain'));
     await _tap(tester, 'ox-tab-publish');
