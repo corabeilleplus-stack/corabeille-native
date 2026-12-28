@@ -55,6 +55,7 @@ import 'screens/staff_partners.dart';
 import 'screens/staff_products.dart';
 import 'screens/staff_center.dart';
 import 'screens/staff_ai_images.dart';
+import 'screens/staff_exchanges.dart';
 import 'screens/staff_bourse.dart';
 import 'screens/event_tickets.dart';
 import 'screens/staff_contents.dart';
@@ -829,6 +830,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/produits', builder: (_, _) => const StaffProductsScreen()),
     GoRoute(path: '/equipe/documents', builder: (_, _) => const StaffCenterScreen()),
     GoRoute(path: '/equipe/images-ia', builder: (_, _) => const StaffAiImagesScreen()),
+    GoRoute(path: '/equipe/echanges', builder: (_, _) => const StaffExchangesScreen()),
     GoRoute(
       path: '/commandes/:id',
       builder: (_, state) => OrderDetailScreen(
