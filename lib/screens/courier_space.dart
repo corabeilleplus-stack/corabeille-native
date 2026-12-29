@@ -451,6 +451,25 @@ class _JobsTabState extends State<_JobsTab> {
     );
   }
 
+  bool _calling = false;
+  Future<void> _maskedCall(String id) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _calling = true);
+    try {
+      await _api.fn('courierCallCustomer', {'delivery_id': id});
+      messenger.showSnackBar(SnackBar(content: Text(s.t('c_maskedCallComing'))));
+    } on ApiError catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(s.t(e.status == 429 ? 'c_maskedCallTooMany' : 'c_maskedCallFailed')),
+      ));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.t('c_maskedCallFailed'))));
+    } finally {
+      if (mounted) setState(() => _calling = false);
+    }
+  }
+
   Widget _activeCard(Map<String, dynamic> j) {
     final s = S.of(context);
     final id = '${j['id']}';
@@ -509,6 +528,14 @@ class _JobsTabState extends State<_JobsTab> {
                   ),
                 // 0232 : le livreur ne voit plus le numéro du client (décision du 26/11/2026) ; il lui
                 // écrit avec le bouton « Client » ci-dessus, même depuis une ancienne copie hors ligne.
+                // Appel masqué (29/12/2026) : CORABEILLE appelle le livreur puis le relie au client.
+                if (picked && _data?['masked_call'] == true)
+                  OutlinedButton.icon(
+                    key: Key('c-masked-call-$id'),
+                    onPressed: _calling ? null : () => _maskedCall(id),
+                    icon: const Icon(Icons.call_outlined),
+                    label: Text(s.t('c_maskedCall')),
+                  ),
                 FilledButton.icon(
                   onPressed: _busy
                       ? null

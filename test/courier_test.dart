@@ -7,7 +7,7 @@ import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/api.dart';
 import 'package:corabeille/main.dart';
 import 'package:corabeille/screens/courier_space.dart';
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/widgets.dart' show EditableText, Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -41,6 +41,7 @@ Api courierServer(List<(String, Map<String, dynamic>)> calls) => Api(
           },
           'can_take': false,
           'position_fresh': false,
+          'masked_call': true,
           'active': [
             {
               'id': '22222222-2222-4222-8222-222222222222',
@@ -105,8 +106,17 @@ void main() {
       );
       final sw = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
       expect(sw.onChanged, isNull);
-      expect(find.byIcon(Icons.call_outlined), findsNothing);
       expect(find.byIcon(Icons.chat_outlined), findsWidgets);
+      // Appel masqué : demandé au serveur, aucun numéro composé par l'appareil.
+      final masked = find.byKey(const Key('c-masked-call-22222222-2222-4222-8222-222222222222'));
+      await tester.ensureVisible(masked);
+      await tester.pumpAndSettle();
+      await tester.tap(masked);
+      await tester.pumpAndSettle();
+      expect(calls.where((c) => c.$1 == 'courierCallCustomer').single.$2,
+          {'delivery_id': '22222222-2222-4222-8222-222222222222'});
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Livré'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Livré'));
