@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show AlertDialog, SwitchListTile;
+import 'package:material_ui/material_ui.dart' show AlertDialog, Icons, SwitchListTile;
 
 import 'fakes.dart';
 
@@ -49,6 +49,8 @@ Api courierServer(List<(String, Map<String, dynamic>)> calls) => Api(
               'pickup_label': 'Miellerie',
               'dropoff_address': 'Cotonou, Akpakpa',
               'customer_name': 'Koffi',
+              // Ancienne réponse ou copie hors ligne : le numéro ne doit jamais servir (0232).
+              'customer_phone': '+22901000000',
             },
           ],
           'offers': [],
@@ -103,6 +105,8 @@ void main() {
       );
       final sw = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
       expect(sw.onChanged, isNull);
+      expect(find.byIcon(Icons.call_outlined), findsNothing);
+      expect(find.byIcon(Icons.chat_outlined), findsWidgets);
       await tester.ensureVisible(find.text('Livré'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Livré'));

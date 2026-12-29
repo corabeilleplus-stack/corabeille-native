@@ -15,7 +15,6 @@ import 'call_screen.dart';
 import '../ui/chat_files.dart';
 import 'courier_docs.dart';
 import 'courier_payout.dart';
-import '../core/phone_call.dart';
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
@@ -508,12 +507,8 @@ class _JobsTabState extends State<_JobsTab> {
                     icon: const Icon(Icons.navigation_outlined),
                     label: Text(s.t('c_navigate')),
                   ),
-                if (j['customer_phone'] != null)
-                  OutlinedButton.icon(
-                    onPressed: () => callNumber(context, '${j['customer_phone']}'),
-                    icon: const Icon(Icons.call_outlined),
-                    label: Text(s.t('c_call')),
-                  ),
+                // 0232 : le livreur ne voit plus le numéro du client (décision du 26/11/2026) ; il lui
+                // écrit avec le bouton « Client » ci-dessus, même depuis une ancienne copie hors ligne.
                 FilledButton.icon(
                   onPressed: _busy
                       ? null
