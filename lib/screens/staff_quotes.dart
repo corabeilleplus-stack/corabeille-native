@@ -725,6 +725,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('qt-kind'),
             initialValue: _kind,
             decoration: InputDecoration(labelText: s.t('qt_kindLabel')),

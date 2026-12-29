@@ -903,6 +903,7 @@ class _ClaimFormState extends State<_ClaimForm> {
       appBar: AppBar(title: Text(s.t('ms_claimNew'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: const Key('ms-claim-reason'),
           initialValue: _reason,
           decoration: InputDecoration(labelText: s.t('ms_claimReason')),

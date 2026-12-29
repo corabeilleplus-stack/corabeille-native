@@ -253,6 +253,7 @@ class _FormBuilderScreenState extends State<FormBuilderScreen> {
         TextField(key: const Key('sf-f-title'), controller: _title, maxLength: 200, decoration: InputDecoration(labelText: s.t('sf_fTitle'), hintText: s.t('sf_fTitleHint'))),
         TextField(controller: _desc, maxLines: 3, maxLength: 5000, decoration: InputDecoration(labelText: s.t('sf_fDesc'))),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _category,
           decoration: InputDecoration(labelText: s.t('sf_fCategory')),
           items: [for (final c in _categories) DropdownMenuItem(value: c, child: Text(s.t('sf_cat_$c')))],

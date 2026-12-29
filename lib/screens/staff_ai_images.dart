@@ -188,6 +188,7 @@ class _StaffAiImagesScreenState extends State<StaffAiImagesScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(s.t('aiw_create'), style: Theme.of(context).textTheme.titleSmall),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: const Key('ai-purpose'),
                   initialValue: _purpose,
                   decoration: InputDecoration(labelText: s.t('aiw_purpose')),
@@ -198,6 +199,7 @@ class _StaffAiImagesScreenState extends State<StaffAiImagesScreen> {
                   }),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: ValueKey('ai-format-$_format'),
                   initialValue: _format,
                   decoration: InputDecoration(labelText: s.t('aiw_format')),

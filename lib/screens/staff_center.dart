@@ -115,6 +115,7 @@ class _StaffCenterScreenState extends State<StaffCenterScreen> {
         for (final st in ['queued', 'sending', 'sent', 'failed']) Chip(label: Text('${s.t('ce_status_$st')} : ${counts[st] ?? 0}')),
       ]),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         key: const Key('ce-status'),
         initialValue: _status,
         decoration: InputDecoration(labelText: s.t('ce_filter')),

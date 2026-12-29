@@ -280,7 +280,8 @@ class _DisplayScreenState extends State<DisplayScreen> {
                 children: [
                   Icon(_icon(k), size: 18, color: goldText(context)),
                   const SizedBox(width: 8),
-                  Text(_title(s, k), style: t.titleSmall?.copyWith(color: goldText(context))),
+                  // Revue des écrans (29/12/2026) : le titre passe à la ligne au lieu de déborder.
+                  Expanded(child: Text(_title(s, k), style: t.titleSmall?.copyWith(color: goldText(context)))),
                 ],
               ),
             ),

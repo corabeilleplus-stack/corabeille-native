@@ -486,6 +486,7 @@ class _ExchangeLinkFormScreenState extends State<ExchangeLinkFormScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
         TextField(key: const Key('xc-f-name'), controller: _name, maxLength: 120, decoration: InputDecoration(labelText: s.t('xc_name')), onChanged: (_) => setState(() {})),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: const Key('xc-f-kind'),
           initialValue: _kind,
           decoration: InputDecoration(labelText: s.t('xc_type')),
@@ -665,6 +666,7 @@ class _ExchangeRuleFormScreenState extends State<ExchangeRuleFormScreen> {
         ),
         if (_scope == 'kind')
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _kind,
             decoration: InputDecoration(labelText: s.t('xc_type')),
             items: [for (final k in kXcKinds) DropdownMenuItem(value: k, child: Text(s.t('xc_kind_$k')))],
@@ -814,6 +816,7 @@ class _ExchangeRuleFormScreenState extends State<ExchangeRuleFormScreen> {
               onChanged: (v) => setState(() => a['assignee'] = v),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: '${a['priority'] ?? 'medium'}',
               decoration: InputDecoration(labelText: s.t('xc_priority')),
               items: [for (final p in ['low', 'medium', 'high']) DropdownMenuItem(value: p, child: Text(s.t('xc_prio_$p')))],

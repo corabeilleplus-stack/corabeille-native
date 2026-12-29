@@ -297,6 +297,7 @@ class _ProducerFiscalSectionState extends State<ProducerFiscalSection> {
         if (locked) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.t('fx_locked'))),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: const Key('fx-regime'),
           initialValue: _regime.isEmpty ? null : _regime,
           decoration: InputDecoration(labelText: s.t('fx_regime')),

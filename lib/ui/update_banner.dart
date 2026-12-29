@@ -20,51 +20,69 @@ class UpdateBanner extends StatelessWidget {
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-          child: Row(
-            children: [
-              const Icon(Icons.system_update, color: Brand.black),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _label(s, u),
-                      key: const Key('update-label'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Brand.black,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (u.busy) ...[
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: u.progress,
-                        color: Brand.black,
-                        backgroundColor: Brand.wax,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (!u.busy)
-                TextButton(
-                  onPressed: u.dismiss,
-                  style: TextButton.styleFrom(foregroundColor: Brand.black),
-                  child: Text(s.t('later')),
-                ),
-              if (!u.busy)
-                FilledButton(
-                  key: const Key('update-now'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Brand.black,
-                    foregroundColor: Brand.wax,
+          // Revue des écrans (29/12/2026) : sur un écran étroit, les boutons passent sous le texte
+          // au lieu de pousser le bandeau hors de l'écran.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final buttons = <Widget>[
+                if (!u.busy)
+                  TextButton(
+                    onPressed: u.dismiss,
+                    style: TextButton.styleFrom(foregroundColor: Brand.black),
+                    child: Text(s.t('later')),
                   ),
-                  onPressed: () => runUpdate(context, u),
-                  child: Text(s.t('updateNow')),
-                ),
-            ],
+                if (!u.busy)
+                  FilledButton(
+                    key: const Key('update-now'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Brand.black,
+                      foregroundColor: Brand.wax,
+                    ),
+                    onPressed: () => runUpdate(context, u),
+                    child: Text(s.t('updateNow')),
+                  ),
+              ];
+              final head = Row(
+                children: [
+                  const Icon(Icons.system_update, color: Brand.black),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _label(s, u),
+                          key: const Key('update-label'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: Brand.black,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (u.busy) ...[
+                          const SizedBox(height: 6),
+                          LinearProgressIndicator(
+                            value: u.progress,
+                            color: Brand.black,
+                            backgroundColor: Brand.wax,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (box.maxWidth >= 420) ...buttons,
+                ],
+              );
+              if (box.maxWidth >= 420 || buttons.isEmpty) return head;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  head,
+                  Wrap(alignment: WrapAlignment.end, spacing: 8, children: buttons),
+                ],
+              );
+            },
           ),
         ),
       ),

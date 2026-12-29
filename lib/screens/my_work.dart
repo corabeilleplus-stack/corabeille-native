@@ -679,6 +679,7 @@ class _StaffFileScreenState extends State<StaffFileScreen> {
                 child: Column(
                   children: [
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: '${_ben[i]['relation'] ?? 'child'}',
                       items: [
                         for (final r in const ['spouse', 'child', 'other'])
@@ -730,6 +731,7 @@ class _StaffFileScreenState extends State<StaffFileScreen> {
           ),
           if (_withHealth) ...[
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _blood,
               decoration: InputDecoration(labelText: s.t('hr_blood')),
               items: [
@@ -738,6 +740,7 @@ class _StaffFileScreenState extends State<StaffFileScreen> {
               onChanged: (v) => setState(() => _blood = v ?? 'unknown'),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _sting,
               decoration: InputDecoration(labelText: s.t('hr_sting')),
               items: [for (final x in kSting) DropdownMenuItem(value: x, child: Text(s.t('hr_sting_$x')))],
@@ -821,6 +824,7 @@ class _CertSheetState extends State<CertSheet> {
               },
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _result,
               items: [
                 for (final r in const ['fit', 'fit_restricted', 'unfit'])
@@ -1087,6 +1091,7 @@ class _TaskSheetState extends State<TaskSheet> {
         children: [
           Text(s.t('hr_recordTask'), style: Theme.of(context).textTheme.titleMedium),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _user,
             decoration: InputDecoration(labelText: s.t('hr_member')),
             items: [
@@ -1096,6 +1101,7 @@ class _TaskSheetState extends State<TaskSheet> {
             onChanged: (v) => setState(() => _user = v),
           ),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _type,
             decoration: InputDecoration(labelText: s.t('hr_taskType')),
             items: [
@@ -1156,6 +1162,7 @@ class _ComputeSheetState extends State<ComputeSheet> {
         children: [
           Text(s.t('hr_compute'), style: Theme.of(context).textTheme.titleMedium),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _user,
             decoration: InputDecoration(labelText: s.t('hr_member')),
             items: [

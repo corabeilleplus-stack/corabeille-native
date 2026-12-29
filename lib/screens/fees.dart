@@ -358,6 +358,7 @@ class _FeeFormSheetState extends State<_FeeFormSheet> {
     Widget pick(String k, String label, List<(String, String)> items) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DropdownButtonFormField<String>(
+        isExpanded: true,
         key: Key('fe-f-$k'),
         initialValue: '${_f[k]}',
         decoration: InputDecoration(labelText: s.t(label)),
@@ -470,6 +471,7 @@ class _ChargeSheetState extends State<_ChargeSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(s.t('pfe_charge'), style: Theme.of(context).textTheme.titleMedium),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('fe-c-producer'),
             initialValue: _producer,
             decoration: InputDecoration(labelText: s.t('pfe_producer')),
@@ -477,6 +479,7 @@ class _ChargeSheetState extends State<_ChargeSheet> {
             onChanged: (v) => setState(() => _producer = v),
           ),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('fe-c-type'),
             initialValue: _type,
             decoration: InputDecoration(labelText: s.t('pfe_feeType')),

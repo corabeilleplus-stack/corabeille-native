@@ -261,6 +261,7 @@ class _ProRequestScreenState extends State<ProRequestScreen> {
           else ...[
             _f('company', s.t('mk_proCompany'), max: 120),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('pro-segment'),
               initialValue: _segment,
               decoration: InputDecoration(labelText: s.t('mk_proSegment')),

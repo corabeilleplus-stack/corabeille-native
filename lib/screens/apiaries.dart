@@ -635,6 +635,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
     Widget choice(String key, String label, String? value, List<String> values, String prefix, ValueChanged<String?> on) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             key: Key(key),
             initialValue: value,
             decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
@@ -664,6 +665,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: DropdownButtonFormField<bool>(
+            isExpanded: true,
             key: const Key('av-queen'),
             initialValue: _queen,
             decoration: InputDecoration(labelText: s.t('ap_queen'), border: const OutlineInputBorder()),

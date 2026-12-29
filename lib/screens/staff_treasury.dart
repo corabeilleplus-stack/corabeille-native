@@ -391,6 +391,7 @@ class _ReceiverSheetState extends State<ReceiverSheet> {
             const SizedBox(height: 8),
             if (_channel == 'momo') ...[
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _op,
                 decoration: InputDecoration(labelText: s.t('trs_operator')),
                 items: [
@@ -502,12 +503,14 @@ class _CostSheetState extends State<CostSheet> {
               onChanged: re,
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _nature,
               decoration: InputDecoration(labelText: s.t('trs_nature')),
               items: [for (final n in kNatures) DropdownMenuItem(value: n, child: Text(s.t('trs_nature_$n')))],
               onChanged: (v) => setState(() => _nature = v ?? 'platform'),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _activity,
               decoration: InputDecoration(labelText: s.t('trs_activity')),
               items: [

@@ -358,6 +358,7 @@ class _TypeSheetState extends State<_TypeSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s.t('spm_addType'), style: Theme.of(context).textTheme.titleMedium),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _cat,
           decoration: InputDecoration(labelText: s.t('spm_category')),
           items: [for (final c in _cats) DropdownMenuItem(value: c, child: Text(s.t('sp_cat_$c')))],

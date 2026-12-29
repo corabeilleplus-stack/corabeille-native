@@ -237,9 +237,17 @@ class ItemCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: 4 / 3,
-                child: NetImage(item.image, radius: 0),
+              // Revue des écrans (29/12/2026) : image en 4:3 quand la place le permet ; avec un
+              // texte agrandi (accessibilité), elle rétrécit au lieu que le titre ou le prix
+              // sortent de la carte.
+              Flexible(
+                child: LayoutBuilder(
+                  builder: (context, box) => SizedBox(
+                    width: double.infinity,
+                    height: box.maxWidth * 3 / 4,
+                    child: NetImage(item.image, radius: 0, width: double.infinity, height: double.infinity),
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -256,6 +264,8 @@ class ItemCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(color: goldText(context)),
                       ),
                     ],

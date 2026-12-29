@@ -867,6 +867,7 @@ class _WorkerMissionState extends State<_WorkerMission> {
             Text(s.t('fw_finishIntro')),
             photoRow(s.t('fw_photosAfter')),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _strength,
               decoration: InputDecoration(labelText: s.t('ap_strength')),
               items: [
@@ -876,6 +877,7 @@ class _WorkerMissionState extends State<_WorkerMission> {
               onChanged: (v) => setState(() => _strength = v),
             ),
             DropdownButtonFormField<bool>(
+              isExpanded: true,
               initialValue: _queen,
               decoration: InputDecoration(labelText: s.t('ap_queen')),
               items: [
@@ -1591,6 +1593,7 @@ class _RateFormScreenState extends State<RateFormScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
         TextField(key: const Key('fw-r-label'), controller: _label, maxLength: 120, decoration: InputDecoration(labelText: s.t('fw_rateLabel')), onChanged: (_) => setState(() {})),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _skill,
           decoration: InputDecoration(labelText: s.t('fw_rateSkill')),
           items: [for (final k in kSkills) DropdownMenuItem(value: k, child: Text(s.t('fw_sk_$k')))],

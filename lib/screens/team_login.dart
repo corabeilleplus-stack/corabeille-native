@@ -150,8 +150,10 @@ class _TeamLoginSheetState extends State<TeamLoginSheet>
   Widget build(BuildContext context) {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
+    // Revue des écrans (29/12/2026) : la feuille défile si le texte agrandi la rend plus haute
+    // que l'écran, au lieu de couper ses boutons.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

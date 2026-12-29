@@ -613,6 +613,7 @@ class _BatchSheetState extends State<_BatchSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _unit,
                     decoration: InputDecoration(labelText: s.t('pmg_unit')),
                     items: [for (final u in kUnits) DropdownMenuItem(value: u, child: Text(s.t('pmg_u_$u')))],

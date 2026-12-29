@@ -660,6 +660,7 @@ class _OrgLiveScreenState extends State<OrgLiveScreen> {
                 if (_sharing != null) Text(s.t('ol_sharingHint'), style: Theme.of(context).textTheme.bodySmall),
                 SectionTitle(s.t('ol_noticeTitle')),
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   key: const Key('ol-target'),
                   initialValue: _target,
                   decoration: InputDecoration(labelText: s.t('ol_about')),

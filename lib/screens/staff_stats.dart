@@ -397,7 +397,9 @@ class _StaffStatsScreenState extends State<StaffStatsScreen> {
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                     Container(width: 14, height: max == 0 ? 0 : 110 * v / max, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(height: 2),
-                    SizedBox(width: 30, child: Text(k.length > 5 ? k.substring(k.length - 5) : k, style: const TextStyle(fontSize: 8), textAlign: TextAlign.center)),
+                    // Revue des écrans : l'étiquette garde sa taille même avec un texte agrandi (le
+                    // graphique a une hauteur fixe ; la valeur exacte est lue par le lecteur d'écran).
+                    SizedBox(width: 30, child: Text(k.length > 5 ? k.substring(k.length - 5) : k, style: const TextStyle(fontSize: 8), textScaler: TextScaler.noScaling, maxLines: 1, softWrap: false, textAlign: TextAlign.center)),
                   ]),
                 ),
               ),

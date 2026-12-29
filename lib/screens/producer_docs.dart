@@ -376,6 +376,7 @@ class _AnalysisFormState extends State<_AnalysisForm> {
           children: [
             if (widget.names.isNotEmpty)
               DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: _product,
                 decoration: InputDecoration(labelText: s.t('dp_product')),
                 items: [

@@ -835,12 +835,14 @@ class _ProfileSheetState extends State<ProfileSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _user,
               decoration: InputDecoration(labelText: s.t('hr_member')),
               items: [for (final u in people) DropdownMenuItem(value: u, child: Text('${names[u] ?? u}'))],
               onChanged: widget.initial != null ? null : (v) => setState(() => _user = v),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _kind,
               decoration: InputDecoration(labelText: s.t('hr_kindLabel')),
               items: [for (final k in kHrKinds) DropdownMenuItem(value: k, child: Text(s.t('hr_kind_$k')))],
@@ -885,6 +887,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                 onChanged: re,
               ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _period,
               decoration: InputDecoration(labelText: s.t('hr_payPeriod')),
               items: [
@@ -894,6 +897,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
               onChanged: (v) => setState(() => _period = v ?? 'month'),
             ),
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: _manager,
               decoration: InputDecoration(labelText: s.t('hr_manager')),
               items: [
@@ -1039,6 +1043,7 @@ class _ContributionSheetState extends State<ContributionSheet> {
               onChanged: re,
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _kind,
               decoration: InputDecoration(labelText: s.t('hr_nature')),
               items: [
@@ -1054,6 +1059,7 @@ class _ContributionSheetState extends State<ContributionSheet> {
               onChanged: re,
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _base,
               decoration: InputDecoration(labelText: s.t('hr_baseOf')),
               items: [
@@ -1187,6 +1193,7 @@ class _PrepareSheetState extends State<_PrepareSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _code,
             decoration: InputDecoration(labelText: s.t('hr_contribution')),
             items: [
@@ -1338,6 +1345,7 @@ class _TaskTypeSheetState extends State<TaskTypeSheet> {
               onChanged: re,
             ),
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               initialValue: _activity,
               decoration: InputDecoration(labelText: s.t('hr_activity')),
               items: [

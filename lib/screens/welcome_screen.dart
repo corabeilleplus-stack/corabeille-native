@@ -207,15 +207,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           children: [
                             SeasonLogo(size: 32),
                             const SizedBox(width: 10),
-                            Text(
-                              'CORABEILLE',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontFamily: 'Playfair Display',
-                                letterSpacing: 1.2,
-                                color: Brand.goldTextDark,
+                            // Revue des écrans (29/12/2026) : sur un téléphone étroit, le nom se réduit
+                            // au lieu de pousser le choix de langue et « Passer » hors de l'écran.
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'CORABEILLE',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontFamily: 'Playfair Display',
+                                    letterSpacing: 1.2,
+                                    color: Brand.goldTextDark,
+                                  ),
+                                ),
                               ),
                             ),
-                            const Spacer(),
                             _language(theme),
                             if (!last)
                               TextButton(

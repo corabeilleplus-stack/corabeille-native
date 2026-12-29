@@ -361,6 +361,7 @@ class _EventActivityTileState extends State<EventActivityTile> {
     if (!_allowed || _value == null) return const SizedBox.shrink();
     final s = S.of(context);
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       key: const Key('ev-activity'),
       initialValue: _value,
       decoration: InputDecoration(labelText: s.t('evAct_label')),

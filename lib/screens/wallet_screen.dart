@@ -214,6 +214,7 @@ class _ProfileCardState extends State<_ProfileCard> {
               ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: Key('wl-rhythm-${p['profile']}'),
               initialValue: _rhythm,
               decoration: InputDecoration(labelText: s.t('wl_rhythm')),
@@ -222,6 +223,7 @@ class _ProfileCardState extends State<_ProfileCard> {
             ),
             if (_rhythm == 'weekly')
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 key: Key('wl-day-${p['profile']}'),
                 initialValue: _weekday,
                 decoration: InputDecoration(labelText: s.t('wl_weekday')),

@@ -829,9 +829,14 @@ class _BroadcastSectionState extends State<BroadcastSection> {
           ObsProfileCard(profile: _obs),
           const SizedBox(height: 12),
         ],
-        Row(
+        // Revue des écrans (29/12/2026) : avec un texte agrandi, le bouton passe sous le titre au
+        // lieu d'écraser le titre en une colonne d'une lettre.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
-            Expanded(child: Text(s.t('std_outputs'), style: t.titleSmall)),
+            Text(s.t('std_outputs'), style: t.titleSmall),
             TextButton.icon(
               key: const Key('std-out-add'),
               onPressed: _add,

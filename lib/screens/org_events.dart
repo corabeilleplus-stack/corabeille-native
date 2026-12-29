@@ -276,6 +276,7 @@ class _OrgEventScreenState extends State<OrgEventScreen> {
             ),
             if (chooseAtt)
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('oe-att'),
                 initialValue: _att,
                 decoration: InputDecoration(labelText: s.t('oe_attendance')),

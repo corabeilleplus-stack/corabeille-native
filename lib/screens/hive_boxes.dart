@@ -912,6 +912,7 @@ class _RuleFormScreenState extends State<RuleFormScreen> {
                   ),
                 if (a['kind'] == 'mission')
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: widget.rates.any((r) => '${r['id']}' == '${a['rate_id']}') ? '${a['rate_id']}' : null,
                     decoration: InputDecoration(labelText: s.t('hs_work')),
                     items: [for (final r in widget.rates) DropdownMenuItem(value: '${r['id']}', child: Text('${r['label']}'))],
@@ -919,6 +920,7 @@ class _RuleFormScreenState extends State<RuleFormScreen> {
                   ),
                 if (a['kind'] == 'emit_own')
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: widget.links.any((l) => '${l['id']}' == '${a['link_id']}') ? '${a['link_id']}' : null,
                     decoration: InputDecoration(labelText: s.t('hs_software')),
                     items: [for (final l in widget.links) DropdownMenuItem(value: '${l['id']}', child: Text('${l['name']}'))],
@@ -1332,12 +1334,14 @@ class _LinkOwnerState extends State<_LinkOwner> {
           Text(s.t('hs_linkTitle'), style: Theme.of(context).textTheme.titleMedium),
           Text(s.t('hs_linkHelp'), style: Theme.of(context).textTheme.bodySmall),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _link,
             decoration: InputDecoration(labelText: s.t('hs_linkLink')),
             items: [for (final l in links) DropdownMenuItem(value: '${l['id']}', child: Text('${l['name']}'))],
             onChanged: (v) => setState(() => _link = v),
           ),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _owner,
             decoration: InputDecoration(labelText: s.t('hs_linkOwner')),
             items: [for (final e in widget.owners.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],

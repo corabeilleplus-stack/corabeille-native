@@ -68,6 +68,7 @@ class _AskDialogState extends State<_AskDialog> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: f.options != null
                     ? DropdownButtonFormField<String>(
+                        isExpanded: true,
                         key: Key('sb-${f.key}'),
                         initialValue: _c[f.key]!.text.isEmpty ? null : _c[f.key]!.text,
                         decoration: InputDecoration(labelText: f.label),

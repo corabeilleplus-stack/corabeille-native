@@ -94,7 +94,7 @@ class _OrderProducerReviewsState extends State<OrderProducerReviews> {
                 Row(children: [
                   for (var i = 1; i <= 5; i++) Icon(i <= asInt(jsonMap(it['review'])['rating']) ? Icons.star : Icons.star_border, size: 18, color: gold),
                   const SizedBox(width: 6),
-                  Text(s.t('orv_yours', {'n': '${jsonMap(it['review'])['rating']}'})),
+                  Flexible(child: Text(s.t('orv_yours', {'n': '${jsonMap(it['review'])['rating']}'}))),
                 ])
               else if (!open)
                 Text(s.t('orv_closed'))

@@ -90,6 +90,8 @@ class Device {
 }
 
 final kDevices = [
+  // Revue des écrans (29/12/2026) : le plus petit téléphone courant, en plus du téléphone moyen.
+  Device('petit téléphone', const Size(320, 640), DeviceCaps.phone),
   Device('téléphone', const Size(390, 844), DeviceCaps.phone),
   Device('tablette', const Size(1024, 768), DeviceCaps.tablet),
   Device('ordinateur', const Size(1440, 900), DeviceCaps.desktop),
@@ -114,7 +116,7 @@ void main() {
   });
 
   final roles = const String.fromEnvironment('ROLES', defaultValue: 'admin,member,courier,producer,field_agent,shop_manager').split(',');
-  final devices = const String.fromEnvironment('DEVICES', defaultValue: 'téléphone,tablette,ordinateur,télévision').split(',');
+  final devices = const String.fromEnvironment('DEVICES', defaultValue: 'petit téléphone,téléphone,tablette,ordinateur,télévision').split(',');
   for (final d in kDevices.where((d) => devices.contains(d.name))) {
     for (final role in roles) {
       testWidgets('audit ${d.name} / $role', (tester) async {

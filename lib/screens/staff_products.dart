@@ -577,6 +577,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         f('name', '${s.t('fp_fields_name')} *', max: 200),
         f('description', s.t('fp_fields_description'), max: 20000, lines: 4),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           key: const Key('pr-f-kind'),
           initialValue: _kind,
           decoration: InputDecoration(labelText: s.t('fp_fields_kind')),
@@ -591,6 +592,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           Text(s.t('fp_serviceCategory'), style: Theme.of(context).textTheme.bodySmall)
         else
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('pr-f-category'),
             initialValue: _category == 'services' ? 'hive_equipment' : _category,
             decoration: InputDecoration(labelText: s.t('fp_fields_category')),
@@ -614,6 +616,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         Text('${s.t('fp_fiscal_title')} ${s.t('fp_fiscal_optional')}', style: Theme.of(context).textTheme.titleSmall),
         Text(s.t('fp_fiscal_help'), style: Theme.of(context).textTheme.bodySmall),
         DropdownButtonFormField<String?>(
+          isExpanded: true,
           initialValue: _priceMode,
           decoration: InputDecoration(labelText: s.t('fp_fiscal_priceMode')),
           items: [

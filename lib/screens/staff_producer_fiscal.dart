@@ -466,6 +466,7 @@ class _ProofAdminTabState extends State<ProofAdminTab> {
         SectionTitle(s.t('pfa_journal')),
         if (widget.profiles.isNotEmpty) ...[
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('pfa-producer'),
             initialValue: _producer,
             decoration: InputDecoration(labelText: s.t('pfa_choose')),

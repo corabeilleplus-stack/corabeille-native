@@ -145,6 +145,7 @@ class PayMethodFields extends StatelessWidget {
       children: [
         if (choice.countries.length > 1) ...[
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: const Key('pm-country'),
             initialValue: choice.country,
             decoration: InputDecoration(labelText: s.t('pay_country')),

@@ -44,6 +44,7 @@ class P2Question extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: DropdownButtonFormField<String>(
+          isExpanded: true,
           key: Key('p2-q-${q['id']}'),
           initialValue: value,
           decoration: InputDecoration(labelText: label),
