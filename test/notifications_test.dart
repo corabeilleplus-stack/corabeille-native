@@ -33,7 +33,7 @@ void main() {
     expect(routeForServerUrl('/admin/finances'), '/equipe/finances');
     expect(routeForServerUrl('/admin/diagnostics'), '/equipe/diagnostics');
     expect(routeForServerUrl('/admin/reglages?s=comptes&onglet=taches'), '/equipe/comptes?onglet=taches');
-    expect(routeForServerUrl('/admin/reglages?s=securite'), '/equipe/comptes?onglet=lieux');
+    expect(routeForServerUrl('/admin/reglages?s=securite'), '/equipe/comptes?onglet=surveillance');
     expect(routeForServerUrl('/admin/inconnu'), '/equipe');
     expect(routeForServerUrl('/notifications'), '/notifications');
   });

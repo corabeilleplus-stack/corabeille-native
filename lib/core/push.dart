@@ -90,7 +90,8 @@ String routeForServerUrl(String? url) {
     if (q['s'] == 'comptes') {
       return q['onglet'] == 'taches' ? '/equipe/comptes?onglet=taches' : '/equipe/comptes';
     }
-    if (q['s'] == 'securite') return '/equipe/comptes?onglet=lieux';
+    // Alerte de la surveillance de sécurité (0233) : ouvre l'onglet Surveillance.
+    if (q['s'] == 'securite') return '/equipe/comptes?onglet=surveillance';
     return '/equipe/reglages';
   }
   if (path.startsWith('/admin')) return '/equipe';

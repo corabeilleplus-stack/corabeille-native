@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart' show Key, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, TextField;
 
 import 'fakes.dart';
 
@@ -113,6 +113,26 @@ Future<List<(String, Map<String, dynamic>)>> _show(
               {'id': 'q1', 'label': 'Avez-vous des ruches ?', 'required': true},
             ],
             'description': null,
+          });
+        case 'securityWatchBoard':
+          return _ok({
+            'ready': true,
+            'settings': {'watch_enabled': true, 'burst_per_minute': null, 'block_minutes': null},
+            'open': [
+              {
+                'id': '44444444-4444-4444-8444-444444444444',
+                'severity': 'critique',
+                'title': 'Espaces de fichiers publics',
+                'detail': {'espaces': 'photos'},
+                'opened_at': '2026-12-29T10:00:00Z',
+                'last_seen_at': '2026-12-29T10:15:00Z',
+                'seen_count': 2,
+              },
+            ],
+            'recent': [],
+            'blocked': [
+              {'device': 'abcdefabcdef', 'reason': '25 essais refusés en une minute', 'blocked_at': '2026-12-29T10:00:00Z', 'until': '2026-12-29T11:00:00Z'},
+            ],
           });
         case 'taskRequestsPending':
           return _ok([
@@ -276,5 +296,27 @@ void main() {
     expect((v['payment_options'] as Map)['deposit_xof'], 10000); // non affiché, gardé
     expect((v['questions'] as List).length, 1);
     expect(v.containsKey('description'), isTrue);
+  });
+
+  testWidgets('surveillance : incidents, seuils vides sans valeur proposée, levée d\'un blocage', (tester) async {
+    final calls = await _show(tester, const TeamAccountsScreen(tab: 'surveillance'), admin: true);
+    expect(find.text('Espaces de fichiers publics'), findsOneWidget);
+    expect(find.text('espaces : photos'), findsOneWidget);
+    final burst = tester.widget<TextField>(find.byKey(const Key('sw-burst')));
+    expect(burst.controller!.text, '');
+    expect(find.text('Riposte éteinte : les deux champs doivent être remplis.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sw-review-44444444-4444-4444-8444-444444444444')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'securityIncidentReview').single.$2, {'id': '44444444-4444-4444-8444-444444444444'});
+    await tester.tap(find.byKey(const Key('sw-lift-abcdefabcdef')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'securityUnblock').single.$2, {'device': 'abcdefabcdef'});
+    await tester.enterText(find.byKey(const Key('sw-burst')), '30');
+    await tester.ensureVisible(find.byKey(const Key('sw-save')));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sw-save')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'securityThresholdsSave').single.$2, {'burst_per_minute': 30, 'block_minutes': null});
   });
 }

@@ -24,8 +24,9 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../core/json.dart';
 import '../ui/reason_dialog.dart';
+import 'staff_security_watch.dart';
 
-const kAccountTabs = ['membres', 'invitations', 'mandats', 'taches', 'lieux'];
+const kAccountTabs = ['membres', 'invitations', 'mandats', 'taches', 'lieux', 'surveillance'];
 const kInvitableRoles = [
   'academic_manager',
   'commercial_manager',
@@ -77,7 +78,7 @@ class _TeamAccountsScreenState extends State<TeamAccountsScreen> with SingleTick
       ),
       body: TabBarView(
         controller: _tabs,
-        children: const [_Members(), _Invitations(), _Mandates(), _TaskRequests(), _Security()],
+        children: const [_Members(), _Invitations(), _Mandates(), _TaskRequests(), _Security(), SecurityWatchView()],
       ),
     );
   }

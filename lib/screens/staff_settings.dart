@@ -297,7 +297,8 @@ class SettingsSectionScreen extends StatelessWidget {
     }
     // Comptes et sécurité de l'équipe : écran natif dédié (10/12/2026).
     if (sectionKey == 'comptes') return const TeamAccountsScreen(tab: 'membres');
-    if (sectionKey == 'securite') return const TeamAccountsScreen(tab: 'lieux');
+    // Sécurité : la surveillance automatique (0233-0234) d'abord ; l'onglet « Sécurité » de l'équipe à côté.
+    if (sectionKey == 'securite') return const TeamAccountsScreen(tab: 'surveillance');
     final Widget body = switch (sectionKey) {
       'terrain' => _FieldSettings(poll: poll),
       'livraison' => DeliverySettings(poll: poll),
