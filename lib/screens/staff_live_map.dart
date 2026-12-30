@@ -123,6 +123,20 @@ List<LiveItem> liveItems(S s, Map<String, dynamic>? map) {
   return out;
 }
 
+/// Tracés des personnes visibles (couche non masquée), à la couleur de leur couche.
+List<MapLine> liveTrails(Map<String, dynamic>? map, Set<String> hidden, Map<String, (Color, bool)> colors) => [
+  for (final tr in jsonList(map?['trails']))
+    if (!hidden.contains('${tr['layer']}'))
+      MapLine(
+        [
+          for (final p in (tr['points'] is List ? tr['points'] as List : const []))
+            if (p is List && p.length >= 2 && p[0] is num && p[1] is num)
+              ((p[0] as num).toDouble(), (p[1] as num).toDouble()),
+        ],
+        color: (colors['${tr['layer']}']?.$1 ?? Colors.grey).withValues(alpha: 0.6),
+      ),
+];
+
 class LiveMapView extends StatefulWidget {
   const LiveMapView({super.key});
   @override
@@ -415,6 +429,8 @@ class _LiveMapViewState extends State<LiveMapView> with AutomaticKeepAliveClient
               child: PlaceMap(
                 controller: _ctl,
                 semanticLabel: s.t('lm_mapLabel'),
+                // Trajets parcourus : envoyés par le serveur seulement si leur conservation est réglée.
+                lines: liveTrails(open ? jsonMap(_data!['map']) : null, _hidden, colors),
                 points: [
                   for (final it in visible)
                     MapPoint(

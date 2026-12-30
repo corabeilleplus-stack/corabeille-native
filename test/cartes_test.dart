@@ -181,4 +181,18 @@ void main() {
     }
     expect(kLiveLayers.length, 14);
   });
+
+  test('trajets : couche masquée retirée, points invalides ignorés', () {
+    final colors = {for (final l in kLiveLayers) l.$1: (Color(l.$2), l.$3)};
+    final map = {
+      'trails': [
+        {'layer': 'couriers', 'id': 'c1', 'points': [[6.1, 2.1], [6.2, 2.2], ['x', 1]]},
+        {'layer': 'field', 'id': 'f1', 'points': [[6.3, 2.3], [6.4, 2.4]]},
+      ],
+    };
+    final lines = liveTrails(map, {'field'}, colors);
+    expect(lines.length, 1);
+    expect(lines.single.points, [(6.1, 2.1), (6.2, 2.2)]);
+    expect(liveTrails(null, {}, colors), isEmpty);
+  });
 }
