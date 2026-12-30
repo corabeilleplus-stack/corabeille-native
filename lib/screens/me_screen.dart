@@ -155,6 +155,14 @@ class _AccountState extends State<_Account>
               subtitle: s.t('doc_menuHint'),
               onTap: () => context.push('/mes-documents'),
             ),
+            // Vérification d'identité par API (Didit, 0239) : tous les comptes.
+            CompactTile(
+              key: const Key('open-identity'),
+              icon: Icons.verified_user_outlined,
+              title: s.t('idc_title'),
+              subtitle: s.t('idc_menuHint'),
+              onTap: () => context.push('/verification-identite'),
+            ),
             // Nouvelles de CORABEILLE (0194) : inscription avec double confirmation.
             CompactTile(
               key: const Key('open-news'),

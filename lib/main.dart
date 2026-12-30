@@ -27,6 +27,7 @@ import 'core/shortcuts.dart';
 import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
+import 'screens/identity_check.dart' show IdentityScreen;
 import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
 import 'screens/org_registrations.dart';
@@ -798,6 +799,10 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/ma-bourse', builder: (_, st) => MyBourseScreen(buyListing: st.uri.queryParameters['acheter'])),
     GoRoute(path: '/equipe/bourse', builder: (_, _) => const StaffBourseScreen()),
     GoRoute(path: '/mes-documents', builder: (_, _) => const MyDocumentsScreen()),
+    GoRoute(
+      path: '/verification-identite',
+      builder: (_, st) => IdentityScreen(only: st.uri.queryParameters['pour']),
+    ),
     GoRoute(path: '/nouvelles', builder: (_, _) => const NewsletterScreen()),
     // Pages publiques du site (parité du 28/12/2026).
     GoRoute(path: '/contact', builder: (_, _) => const ContactScreen()),

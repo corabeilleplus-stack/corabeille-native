@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/identity.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import 'identity_check.dart' show IdentityAdminScreen;
 import 'settings_extras.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
@@ -450,6 +451,21 @@ class _ManagementSettingsViewState extends State<ManagementSettingsView>
       // Étiquetage et photos de profil : dans l'application (10/12/2026).
       if (_sales) ...[const SizedBox(height: 8), const LabelingCard()],
       if (_sales && admin) ...[const SizedBox(height: 8), const ProfilePhotosCard()],
+      // Vérification d'identité par API (Didit, 0239) : administrateur (revérifié par le serveur).
+      if (!_sales && admin) ...[
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            key: const Key('open-identity-admin'),
+            leading: const Icon(Icons.verified_user_outlined),
+            title: Text(S.of(context).t('idc_adminTitle')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const IdentityAdminScreen()),
+            ),
+          ),
+        ),
+      ],
     ]);
     return SectionedList(children: children);
   }

@@ -281,6 +281,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.1"
+  didit_sdk_core:
+    dependency: "direct main"
+    description:
+      name: didit_sdk_core
+      sha256: be7eaf6b7d5ac6fd1613ffc748ae24ec473d5193b0f467bc16512380a7292dec
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.19.0"
   drift:
     dependency: "direct main"
     description:
