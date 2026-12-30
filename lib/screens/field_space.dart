@@ -18,6 +18,7 @@ import '../core/haptics.dart';
 import '../ui/mission_photos.dart';
 import '../core/tracking.dart';
 import 'route_map.dart';
+import 'software_pending.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -258,6 +259,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
           ),
         ],
         const SizedBox(height: 12),
+        const SoftwarePendingCard(),
         kpis,
     ];
     final follow = <Widget>[
