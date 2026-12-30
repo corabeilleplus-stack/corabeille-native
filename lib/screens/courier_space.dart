@@ -18,6 +18,7 @@ import 'courier_payout.dart';
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
+import 'courier_extras.dart';
 import 'route_map.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -373,6 +374,7 @@ class _JobsTabState extends State<_JobsTab> {
                 title: Text(s.t('c_phoneOnly')),
               ),
             ),
+          const SosNearbyBanner(),
           if (profile['status'] != 'active')
             Card(
               child: ListTile(
@@ -413,6 +415,7 @@ class _JobsTabState extends State<_JobsTab> {
             Text(s.t('c_active'), style: t.titleLarge),
             for (final j in active) _activeCard(j),
           ],
+          CourierCollections(canAccept: canWork, tracker: widget.tracker),
           const SizedBox(height: 12),
           Text(s.t('c_offers'), style: t.titleLarge),
           if (!online || !canWork)
