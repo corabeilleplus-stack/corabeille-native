@@ -18,6 +18,7 @@ import 'courier_payout.dart';
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
+import 'route_map.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -526,6 +527,8 @@ class _JobsTabState extends State<_JobsTab> {
                     icon: const Icon(Icons.navigation_outlined),
                     label: Text(s.t('c_navigate')),
                   ),
+                if (lat != null && lng != null)
+                  RouteMapButton(key: Key('c-map-${j['id']}'), lat: lat, lng: lng, label: picked ? s.t('c_to') : s.t('c_from')),
                 // 0232 : le livreur ne voit plus le numéro du client (décision du 26/11/2026) ; il lui
                 // écrit avec le bouton « Client » ci-dessus, même depuis une ancienne copie hors ligne.
                 // Appel masqué (29/12/2026) : CORABEILLE appelle le livreur puis le relie au client.

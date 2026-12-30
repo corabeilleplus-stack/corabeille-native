@@ -19,6 +19,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/json.dart';
+import 'route_map.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
@@ -132,6 +133,13 @@ class _BeeAlertExtrasState extends State<BeeAlertExtras> {
                 icon: Icons.route_outlined,
                 title: _route ?? s.t('bm_routeAsk'),
                 onTap: _routeFromHere,
+              ),
+            if (a['lat'] != null && a['lng'] != null)
+              CompactTile(
+                key: const Key('bm-map'),
+                icon: Icons.map_outlined,
+                title: s.t('rm_show'),
+                onTap: () => openRouteMap(context, a['lat'] as num, a['lng'] as num, label: '${a['code'] ?? ''}'),
               ),
           ],
         ),

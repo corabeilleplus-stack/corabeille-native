@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/json.dart';
+import 'route_map.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
@@ -777,6 +778,8 @@ class _ProducerVisitsSectionState extends State<ProducerVisitsSection> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (p['lat'] != null && p['lng'] != null)
                   OutlinedButton.icon(onPressed: () => openMap(p['lat'] as num, p['lng'] as num), icon: const Icon(Icons.navigation_outlined), label: Text(s.t('pv_route'))),
+                if (p['lat'] != null && p['lng'] != null)
+                  RouteMapButton(lat: p['lat'], lng: p['lng'], label: '${p['farm_name'] ?? p['display_name'] ?? ''}'),
                 for (final (i, u) in (p['documents'] as List? ?? const []).indexed)
                   TextButton(onPressed: () => openProducerFile(context, '${p['user_id']}', '$u'), child: Text(s.t('pdo_document', {'n': '${i + 1}'}))),
                 for (final u in (p['photos'] as List? ?? const []))

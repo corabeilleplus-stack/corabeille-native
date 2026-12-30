@@ -3,7 +3,7 @@ description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linu
 publish_to: 'none'
 
 # version: nom visible + numéro de construction (Android versionCode, iOS build).
-version: 0.135.0+1
+version: 0.136.0+1
 
 environment:
   sdk: ^3.10.0
@@ -49,6 +49,8 @@ dependencies:
   url_launcher: ^6.3.3
   video_player: ^2.14.1
   window_manager: ^0.7.2
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

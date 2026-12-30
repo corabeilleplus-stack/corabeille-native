@@ -11,6 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../ui/mission_photos.dart';
 import '../core/phone_call.dart';
+import 'route_map.dart';
+import 'staff_live_map.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -156,8 +158,9 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
     final open = jsonList(
       _b?['alerts'],
     ).where((a) => a['resolved_at'] == null).length;
+    final admin = _b?['can_edit_settings'] == true;
     return DefaultTabController(
-      length: 3,
+      length: admin ? 4 : 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('fld_title')),
@@ -173,6 +176,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
               ),
               Tab(text: s.t('fld_team')),
               Tab(text: s.t('fld_missions')),
+              if (admin) Tab(key: const Key('fld-tab-livemap'), text: s.t('lm_tab')),
             ],
           ),
         ),
@@ -185,6 +189,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                   RefreshIndicator(onRefresh: _load, child: _alerts(context)),
                   RefreshIndicator(onRefresh: _load, child: _team(context)),
                   RefreshIndicator(onRefresh: _load, child: _missions(context)),
+                  if (admin) const LiveMapView(),
                 ],
               ),
       ),
@@ -248,6 +253,8 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                             icon: const Icon(Icons.map),
                             label: Text(s.t('fld_map')),
                           ),
+                        if (a['lat'] != null && a['lng'] != null)
+                          RouteMapButton(lat: a['lat'], lng: a['lng'], label: _agentName('${a['user_id']}')),
                         if (a['acknowledged_at'] == null)
                           FilledButton(
                             key: Key('fld-ack-${a['id']}'),

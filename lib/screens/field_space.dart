@@ -17,6 +17,7 @@ import '../core/device.dart';
 import '../core/haptics.dart';
 import '../ui/mission_photos.dart';
 import '../core/tracking.dart';
+import 'route_map.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -370,6 +371,8 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
                           icon: const Icon(Icons.directions),
                           label: Text(s.t('fs_route')),
                         ),
+                      if (m['site_lat'] != null && m['status'] != 'done' && m['status'] != 'cancelled')
+                        RouteMapButton(lat: m['site_lat'], lng: m['site_lng'], label: '${m['site_label'] ?? m['title'] ?? ''}'),
                       if (m['status'] == 'planned' && canWorkOnThisDevice(context))
                         FilledButton(
                           key: Key('fs-start-${m['id']}'),
