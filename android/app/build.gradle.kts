@@ -72,6 +72,8 @@ android {
             signingConfig =
                 if (hasReleaseKey) signingConfigs.getByName("release")
                 else signingConfigs.getByName("debug")
+            // Règles R8 de l'application (voir proguard-rules.pro), en plus de celles de Flutter.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
