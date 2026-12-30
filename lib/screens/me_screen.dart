@@ -17,6 +17,7 @@ import '../ui/dashboard.dart';
 import '../ui/profile_header.dart';
 import 'complete_account_screen.dart';
 import 'member_space.dart' show OrderMemberActions;
+import 'emcf_invoices.dart' show OrderInvoicesCard;
 import 'login_screen.dart';
 import '../core/live_sync.dart';
 
@@ -609,6 +610,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 onChanged: () => setState(() => _future = AppScope.of(context).api.order(widget.id)),
               ),
               const SizedBox(height: 12),
+              // Factures normalisées e-MCF de la commande (parité avec le site, 30/12/2026).
+              OrderInvoicesCard(orderId: widget.id),
               Text(s.t('items'), style: t.titleMedium),
               for (final l in d.lines)
                 ListTile(

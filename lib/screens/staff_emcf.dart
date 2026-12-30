@@ -12,6 +12,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'emcf_invoices.dart' show EmcfSelfTestScreen;
 
 const kEmcfRoles = {'admin', 'shop_manager'};
 const kEmcfStatuses = ['all', 'pending', 'sending', 'confirmed', 'failed', 'cancelled'];
@@ -123,6 +124,15 @@ class _EmcfScreenState extends State<EmcfScreen> {
                           : () => _act('emcfCheck', {}, (r) => r['ok'] == true ? s.t('emcf_dgiOk') : s.t('emcf_dgiKo')),
                       icon: const Icon(Icons.verified_outlined),
                       label: Text(s.t('emcf_check')),
+                    ),
+                    // Essai des 20 factures de l'auto-déclaration (serveur de test de la DGI, 30/12/2026).
+                    OutlinedButton.icon(
+                      key: const Key('emcf-self-test'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => const EmcfSelfTestScreen()),
+                      ),
+                      icon: const Icon(Icons.science_outlined),
+                      label: Text(s.t('est_open')),
                     ),
                   ],
                 ),
