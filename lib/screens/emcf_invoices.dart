@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../ui/invoice_pdf.dart';
 import '../ui/normalized_invoice.dart';
 import '../ui/qr_view.dart';
 
@@ -92,12 +93,33 @@ class InvoiceDocumentScreen extends StatefulWidget {
 
 class _InvoiceDocumentScreenState extends State<InvoiceDocumentScreen> {
   Future<Object?>? _future;
+  final _page = GlobalKey();
+  bool _ready = false;
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    _future ??= AppScope.of(context).api.fn('emcfInvoiceDocument', {'id': widget.id});
+    _future ??= AppScope.of(context).api.fn('emcfInvoiceDocument', {'id': widget.id}).then((v) {
+      if (mounted) setState(() => _ready = jsonMap(v)['invoice'] != null);
+      return v;
+    });
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('inv_title'))),
+      appBar: AppBar(
+        title: Text(s.t('inv_title')),
+        actions: [
+          IconButton(
+            key: const Key('inv-print'),
+            tooltip: s.t('inv_print'),
+            onPressed: _ready ? () => printInvoices([_page], name: 'Facture-normalisee') : null,
+            icon: const Icon(Icons.print_outlined),
+          ),
+          IconButton(
+            key: const Key('inv-share'),
+            tooltip: s.t('inv_share'),
+            onPressed: _ready ? () => shareInvoices([_page], name: 'Facture-normalisee') : null,
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
       body: FutureBuilder<Object?>(
         future: _future,
         builder: (context, snap) {
@@ -108,9 +130,12 @@ class _InvoiceDocumentScreenState extends State<InvoiceDocumentScreen> {
             constrained: false,
             minScale: 0.5,
             maxScale: 3,
-            child: SizedBox(
-              width: 760,
-              child: NormalizedInvoiceView(seller: jsonMap(d['seller']), invoice: jsonMap(d['invoice'])),
+            child: RepaintBoundary(
+              key: _page,
+              child: SizedBox(
+                width: 760,
+                child: NormalizedInvoiceView(seller: jsonMap(d['seller']), invoice: jsonMap(d['invoice'])),
+              ),
             ),
           );
         },
@@ -185,6 +210,9 @@ class _EmcfSelfTestScreenState extends State<EmcfSelfTestScreen> {
     if (mounted) setState(() => _running = false);
   }
 
+  /// Factures confirmées renvoyées par le serveur, dans l'ordre des cas.
+  List<Map<String, dynamic>> get _docs => [for (var n = 1; n <= kSelfTestCases; n++) if (_results[n]?['ok'] == true && _results[n]?['document'] != null) jsonMap(_results[n]!['document'])];
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -214,6 +242,15 @@ class _EmcfSelfTestScreenState extends State<EmcfSelfTestScreen> {
           Text(s.t('est_notConnected', {'error': '${st['error'] ?? '—'}'})),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
+          if (_docs.isNotEmpty)
+            OutlinedButton.icon(
+              key: const Key('est-print-all'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => InvoicesPreviewScreen(documents: _docs),
+              )),
+              icon: const Icon(Icons.print_outlined),
+              label: Text(s.t('est_printAll', {'n': '${_docs.length}'})),
+            ),
           OutlinedButton(onPressed: _check, child: Text(s.t('est_check'))),
           FilledButton(
             key: const Key('est-run-all'),
@@ -246,6 +283,74 @@ class _EmcfSelfTestScreenState extends State<EmcfSelfTestScreen> {
               );
             }),
       ]),
+    );
+  }
+}
+
+/// Aperçu des factures (une sous l'autre) puis impression ou partage en PDF, une page par facture.
+class InvoicesPreviewScreen extends StatefulWidget {
+  const InvoicesPreviewScreen({super.key, required this.documents});
+  final List<Map<String, dynamic>> documents;
+  @override
+  State<InvoicesPreviewScreen> createState() => _InvoicesPreviewScreenState();
+}
+
+class _InvoicesPreviewScreenState extends State<InvoicesPreviewScreen> {
+  late final List<GlobalKey> _keys = [for (final _ in widget.documents) GlobalKey()];
+  bool _busy = false;
+
+  Future<void> _go(Future<void> Function(List<GlobalKey>, {required String name}) f) async {
+    setState(() => _busy = true);
+    try {
+      await f(_keys, name: 'Auto-declaration-e-MCF');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.t('est_printAll', {'n': '${widget.documents.length}'})),
+        actions: [
+          IconButton(
+            key: const Key('est-preview-print'),
+            tooltip: s.t('inv_print'),
+            onPressed: _busy ? null : () => _go(printInvoices),
+            icon: const Icon(Icons.print_outlined),
+          ),
+          IconButton(
+            key: const Key('est-preview-share'),
+            tooltip: s.t('inv_share'),
+            onPressed: _busy ? null : () => _go(shareInvoices),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
+      // Toutes les factures sont construites et peintes (pas de liste paresseuse) : chacune peut être
+      // photographiée pour sa page du PDF.
+      body: InteractiveViewer(
+        constrained: false,
+        minScale: 0.3,
+        maxScale: 3,
+        child: SizedBox(
+          width: 760,
+          child: Column(children: [
+            for (var i = 0; i < widget.documents.length; i++) ...[
+              RepaintBoundary(
+                key: _keys[i],
+                child: NormalizedInvoiceView(
+                  seller: jsonMap(widget.documents[i]['seller']),
+                  invoice: jsonMap(widget.documents[i]['invoice']),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ]),
+        ),
+      ),
     );
   }
 }

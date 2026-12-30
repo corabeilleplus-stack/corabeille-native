@@ -3,7 +3,7 @@ description: "Application native CORABEILLE (Android, iPhone, Windows, Mac, Linu
 publish_to: 'none'
 
 # version: nom visible + numéro de construction (Android versionCode, iOS build).
-version: 0.140.0+1
+version: 0.141.0+1
 
 environment:
   sdk: ^3.10.0
@@ -39,7 +39,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   mobile_scanner: ^7.5.0
   nfc_manager: 4.4.0
-  pdf: ^3.13.1
+  pdf: ^3.14.0
   permission_handler: ^12.0.1
   qr: ^3.0.2 # 3.x : celle que demande pdf (via barcode) ; QrView adapté
   quick_actions: ^1.1.1
@@ -51,6 +51,7 @@ dependencies:
   window_manager: ^0.7.2
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  printing: ^6.0.0
 
 dev_dependencies:
   flutter_test:

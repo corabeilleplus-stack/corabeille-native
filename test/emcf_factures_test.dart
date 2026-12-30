@@ -6,13 +6,14 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/emcf_invoices.dart';
+import 'package:corabeille/ui/invoice_pdf.dart';
 import 'package:corabeille/ui/normalized_invoice.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Key, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, Scaffold, SingleChildScrollView;
+import 'package:material_ui/material_ui.dart' show GlobalKey, GlobalMaterialLocalizations, IconButton, MaterialApp, RepaintBoundary, Scaffold, SingleChildScrollView;
 
 import 'fakes.dart';
 
@@ -124,7 +125,7 @@ void main() {
       'emcfSelfTestRun': (b) {
         final n = b['n'] as int;
         final code = 'ABCD-EFGH-IJKL-MNOP-QRST-${n.toString().padLeft(4, '0')}';
-        return {'n': n, 'ok': true, 'amounts': {'total': 1000 * n}, 'security': {'code': code, 'counters': '$n/$n FV'}};
+        return {'n': n, 'ok': true, 'amounts': {'total': 1000 * n}, 'security': {'code': code, 'counters': '$n/$n FV'}, 'document': {'seller': _seller, 'invoice': _invoice}};
       },
     });
     expect(find.byKey(const Key('est-connected')), findsOneWidget);
@@ -135,5 +136,30 @@ void main() {
     expect(runs.firstWhere((r) => r['n'] == 6)['reference'], 'ABCDEFGHIJKLMNOPQRST0005');
     expect(runs.firstWhere((r) => r['n'] == 20)['reference'], 'ABCDEFGHIJKLMNOPQRST0019');
     expect(runs.firstWhere((r) => r['n'] == 1).containsKey('reference'), isFalse);
+    // Les 20 factures renvoyées par le serveur : aperçu à imprimer, une par page.
+    expect(find.text('Imprimer les 20 factures (une par page)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('est-print-all')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('normalized-invoice')), findsNWidgets(20));
+    expect(find.byKey(const Key('est-preview-print')), findsOneWidget);
+  });
+
+  testWidgets('facture photographiée puis mise en PDF A4', (tester) async {
+    final key = GlobalKey();
+    await _show(tester, Scaffold(body: SingleChildScrollView(child: RepaintBoundary(key: key, child: const NormalizedInvoiceView(seller: _seller, invoice: _invoice)))), {});
+    final png = await tester.runAsync(() => captureBoundary(key, pixelRatio: 1));
+    expect(png, isNotNull);
+    expect(png!.sublist(1, 4), [0x50, 0x4E, 0x47]); // « PNG »
+    final pdf = await tester.runAsync(() => invoicesPdf([png, png]));
+    expect(String.fromCharCodes(pdf!.sublist(0, 5)), '%PDF-');
+  });
+
+  testWidgets('facture complète : boutons imprimer et partager', (tester) async {
+    await _show(tester, const InvoiceDocumentScreen(id: '11111111-1111-4111-8111-111111111111'), {
+      'emcfInvoiceDocument': (_) => {'seller': _seller, 'invoice': _invoice},
+    });
+    expect(find.byKey(const Key('inv-print')), findsOneWidget);
+    expect(find.byKey(const Key('inv-share')), findsOneWidget);
+    expect(tester.widget<IconButton>(find.byKey(const Key('inv-print'))).onPressed, isNotNull);
   });
 }

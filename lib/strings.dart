@@ -2067,6 +2067,9 @@ class S {
     "est_case": {'fr': "Facture de test n° {n}", 'en': "Test invoice no. {n}"},
     "est_running": {'fr': "En cours…", 'en': "Running…"},
     "est_retry": {'fr': "Relancer", 'en': "Retry"},
+    "inv_print": {'fr': "Imprimer ou enregistrer en PDF", 'en': "Print or save as PDF"},
+    "inv_share": {'fr': "Partager le PDF", 'en': "Share the PDF"},
+    "est_printAll": {'fr': "Imprimer les {n} factures (une par page)", 'en': "Print the {n} invoices (one per page)"},
     "est_open": {'fr': "Essai avec la DGI", 'en': "Test with the DGI"},
     // Bourse : à confirmer, envoyé par un logiciel de terrain (B-03, 30/12/2026).
     "bsp_title": {'fr': "À confirmer : envoyé à votre nom par un logiciel de terrain", 'en': "To confirm: sent in your name by a field software"},
