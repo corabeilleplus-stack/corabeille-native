@@ -138,13 +138,63 @@ void main() {
     await tester.tap(find.byKey(const Key('idc-save')));
     await tester.pumpAndSettle();
     final saved = calls.firstWhere((c) => c.$1 == 'identityAdminSave').$2;
-    expect(saved['settings'], {'didit_enabled': false, 'didit_workflow_id': null, 'validity_days': null});
+    expect(saved['settings'], {
+      'didit_enabled': false,
+      'didit_workflow_id': null,
+      'validity_days': null,
+      'kyb_enabled': false,
+      'didit_kyb_workflow_id': null,
+    });
+    expect(saved['business_rules'], []);
     expect(saved['rules'], [
       {'purpose': 'producer', 'required': true, 'mode': 'didit_then_human'},
     ]);
     await tester.ensureVisible(find.byKey(const Key('idc-approve-c9')));
     await tester.tap(find.byKey(const Key('idc-approve-c9')));
     await tester.pumpAndSettle();
-    expect(calls.firstWhere((c) => c.$1 == 'identityAdminReview').$2, {'check_id': 'c9', 'decision': 'approved'});
+    expect(calls.firstWhere((c) => c.$1 == 'identityAdminReview').$2, {'check_id': 'c9', 'decision': 'approved', 'kind': 'person'});
+  });
+
+  testWidgets('mes entreprises : contrôle au registre par le module natif, puis relecture', (tester) async {
+    final launched = <String>[];
+    identityLauncher = (token, lang) async {
+      launched.add(token);
+      return 'completed';
+    };
+    addTearDown(() => identityLauncher = (t, l) async => 'cancelled');
+    var started = false;
+    final calls = await _show(tester, const IdentityScreen(), {
+      'identityMyStatus': (_) => {
+            'open': false,
+            'required': [],
+            'checks': [],
+            'business_open': true,
+            'businesses': [
+              {
+                'subject_type': 'partner',
+                'subject_id': 'org-1',
+                'name': 'Miel du Zou',
+                'number': 'RB/ABC/24 A 1',
+                'purposes': ['partner'],
+                'checks': started
+                    ? [
+                        {'id': 'b1', 'purpose': 'partner', 'status': 'In Progress'},
+                      ]
+                    : [],
+              },
+            ],
+          },
+      'identityBusinessStart': (b) {
+        started = true;
+        return {'session_token': 'kybtok123456', 'status': 'Not Started'};
+      },
+    });
+    expect(find.text('Miel du Zou · RCCM RB/ABC/24 A 1'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('idc-biz-partner-org-1-partner')));
+    await tester.pumpAndSettle();
+    expect(launched, ['kybtok123456']);
+    expect(calls.firstWhere((c) => c.$1 == 'identityBusinessStart').$2,
+        {'purpose': 'partner', 'language': 'fr', 'platform': 'native', 'subject_type': 'partner', 'subject_id': 'org-1'});
+    expect(calls.where((c) => c.$1 == 'identityBusinessRefresh').single.$2, {'check_id': 'b1'});
   });
 }

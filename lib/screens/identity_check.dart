@@ -78,22 +78,38 @@ class _IdentityScreenState extends State<IdentityScreen> {
     }
   }
 
-  Future<void> _start(String purpose) async {
+  Future<void> _start(String purpose, {Map<String, dynamic>? business}) async {
     final s = S.of(context);
     final api = AppScope.of(context).api;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      final r = jsonMap(await api.fn('identityStart', {'purpose': purpose, 'language': s.lang, 'platform': 'native'}));
+      final r = jsonMap(await api.fn(
+        business == null ? 'identityStart' : 'identityBusinessStart',
+        {
+          'purpose': purpose,
+          'language': s.lang,
+          'platform': 'native',
+          if (business != null) 'subject_type': business['subject_type'],
+          if (business != null) 'subject_id': business['subject_id'],
+        },
+      ));
       final token = '${r['session_token'] ?? ''}';
       if (token.isEmpty) throw StateError('no_token');
       final outcome = await identityLauncher(token, s.lang);
       // Le module ne fait que signaler la fin : l'état réel est relu par le serveur chez Didit.
-      final checks = jsonList(jsonMap(await api.fn('identityMyStatus', {}))['checks']);
+      final st = jsonMap(await api.fn('identityMyStatus', {}));
+      final checks = business == null
+          ? jsonList(st['checks'])
+          : [
+              for (final b in jsonList(st['businesses']))
+                if (b['subject_type'] == business['subject_type'] && b['subject_id'] == business['subject_id'])
+                  ...jsonList(b['checks']),
+            ];
       final open = checks.where((c) => c['purpose'] == purpose && identityState(c) == 'open').take(1);
       for (final c in open) {
         try {
-          await api.fn('identityRefresh', {'check_id': c['id']});
+          await api.fn(business == null ? 'identityRefresh' : 'identityBusinessRefresh', {'check_id': c['id']});
         } catch (_) {}
       }
       if (outcome == 'failed') messenger.showSnackBar(SnackBar(content: Text(s.t('idc_failed'))));
@@ -158,6 +174,44 @@ class _IdentityScreenState extends State<IdentityScreen> {
             const SizedBox(height: 8),
             Text(s.t('idc_privacy'), style: t.bodySmall),
           ],
+          if (widget.only == null && jsonList(d['businesses']).isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(s.t('idc_bizTitle'), style: t.titleMedium),
+            Text(s.t('idc_bizIntro'), style: t.bodySmall),
+            if (d['business_open'] != true) Text(s.t('idc_bizClosed'), key: const Key('idc-biz-closed'), style: t.bodySmall),
+            for (final b in jsonList(d['businesses']))
+              for (final p in [for (final x in (b['purposes'] as List? ?? const [])) '$x'])
+                () {
+                  Map<String, dynamic>? last;
+                  for (final c in jsonList(b['checks'])) {
+                    if (c['purpose'] == p) {
+                      last = c;
+                      break;
+                    }
+                  }
+                  final state = identityState(last);
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('${b['name'] ?? s.t('idc_bizNoName')} · RCCM ${b['number']}', style: t.titleSmall),
+                        Text(s.t('idc_bp_$p'), style: t.bodySmall),
+                        const SizedBox(height: 4),
+                        Text(s.t('idc_s_$state'), style: t.bodySmall),
+                        if (d['business_open'] == true && !const ['approved', 'review'].contains(state)) ...[
+                          const SizedBox(height: 8),
+                          FilledButton.icon(
+                            key: Key('idc-biz-${b['subject_type']}-${b['subject_id']}-$p'),
+                            onPressed: _busy ? null : () => _start(p, business: b),
+                            icon: const Icon(Icons.business_outlined),
+                            label: Text(state == 'open' ? s.t('idc_resume') : s.t('idc_bizStart')),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  );
+                }(),
+          ],
         ]),
       );
     }
@@ -181,7 +235,10 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
   bool _enabled = false;
   final _workflow = TextEditingController();
   final _days = TextEditingController();
+  final _kybWorkflow = TextEditingController();
+  bool _kybEnabled = false;
   List<Map<String, dynamic>> _rules = const [];
+  List<Map<String, dynamic>> _bizRules = const [];
 
   @override
   void didChangeDependencies() {
@@ -196,6 +253,7 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
   void dispose() {
     _workflow.dispose();
     _days.dispose();
+    _kybWorkflow.dispose();
     super.dispose();
   }
 
@@ -212,6 +270,12 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
         _days.text = st['validity_days'] == null ? '' : '${st['validity_days']}';
         _rules = [
           for (final r in jsonList(d['rules']))
+            {'purpose': r['purpose'], 'required': r['required'] == true, 'mode': r['mode']},
+        ];
+        _kybEnabled = st['kyb_enabled'] == true;
+        _kybWorkflow.text = '${st['didit_kyb_workflow_id'] ?? ''}';
+        _bizRules = [
+          for (final r in jsonList(d['business_rules']))
             {'purpose': r['purpose'], 'required': r['required'] == true, 'mode': r['mode']},
         ];
       });
@@ -234,6 +298,21 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
     }
   }
 
+  List<Map<String, dynamic>> _patch(List<Map<String, dynamic>> list, String purpose, bool? required, String? mode) => [
+        for (final r in list)
+          if (r['purpose'] == purpose)
+            () {
+              final n = {...r, 'required': ?required, 'mode': ?mode};
+              if (n['required'] == true && n['mode'] == null) n['mode'] = 'didit_then_human';
+              return n;
+            }()
+          else
+            r,
+      ];
+
+  void _setBizRule(String purpose, {bool? required, String? mode}) =>
+      setState(() => _bizRules = _patch(_bizRules, purpose, required, mode));
+
   void _setRule(String purpose, {bool? required, String? mode}) {
     setState(() {
       _rules = [
@@ -255,8 +334,15 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
     final days = int.tryParse(_days.text.trim());
     final wf = _workflow.text.trim();
     return _act('identityAdminSave', {
-      'settings': {'didit_enabled': _enabled, 'didit_workflow_id': wf.isEmpty ? null : wf, 'validity_days': days},
+      'settings': {
+        'didit_enabled': _enabled,
+        'didit_workflow_id': wf.isEmpty ? null : wf,
+        'validity_days': days,
+        'kyb_enabled': _kybEnabled,
+        'didit_kyb_workflow_id': _kybWorkflow.text.trim().isEmpty ? null : _kybWorkflow.text.trim(),
+      },
       'rules': _rules,
+      'business_rules': _bizRules,
     }, s.t('idc_saved'));
   }
 
@@ -275,6 +361,9 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
     final checks = jsonList(d['checks']);
     final pending = checks.where((c) => c['review_status'] == 'pending').toList();
     final recent = checks.where((c) => c['review_status'] != 'pending').take(30).toList();
+    final bizChecks = jsonList(d['business_checks']);
+    final bizPending = bizChecks.where((c) => c['review_status'] == 'pending').toList();
+    final bizRecent = bizChecks.where((c) => c['review_status'] != 'pending').take(30).toList();
     Widget flag(bool ok, String yes, String no) =>
         Chip(label: Text(ok ? yes : no), avatar: Icon(ok ? Icons.check_circle : Icons.error_outline, size: 18));
     return Scaffold(
@@ -337,12 +426,60 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
                   ),
               ]),
             ),
+          const Divider(height: 28),
+          Text(s.t('idc_kybTitle'), style: t.titleMedium),
+          Text(s.t('idc_kybHelp'), style: t.bodySmall),
+          SwitchListTile(
+            key: const Key('idc-kyb-enabled'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.t('idc_kybEnabled')),
+            value: _kybEnabled,
+            onChanged: (v) => setState(() => _kybEnabled = v),
+          ),
+          TextField(
+            key: const Key('idc-kyb-workflow'),
+            controller: _kybWorkflow,
+            decoration: InputDecoration(labelText: s.t('idc_kybWorkflow')),
+          ),
+          for (final r in _bizRules)
+            Card(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SwitchListTile(
+                  key: Key('idc-brule-${r['purpose']}'),
+                  title: Text(s.t('idc_bizRule_${r['purpose']}')),
+                  value: r['required'] == true,
+                  onChanged: (v) => _setBizRule('${r['purpose']}', required: v),
+                ),
+                if (r['required'] == true)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final m in const ['didit_only', 'didit_then_human'])
+                        ChoiceChip(
+                          key: Key('idc-bmode-${r['purpose']}-$m'),
+                          label: Text(s.t('idc_bm_$m')),
+                          selected: r['mode'] == m,
+                          onSelected: (_) => _setBizRule('${r['purpose']}', mode: m),
+                        ),
+                    ]),
+                  ),
+              ]),
+            ),
           const SizedBox(height: 12),
           FilledButton(key: const Key('idc-save'), onPressed: _busy ? null : _save, child: Text(s.t('save'))),
           const Divider(height: 32),
           Text(s.t('idc_pendingTitle', {'n': '${pending.length}'}), style: t.titleMedium),
           if (pending.isEmpty) Text(s.t('idc_nonePending'), style: t.bodySmall),
           for (final c in pending) _CheckCard(c: c, busy: _busy, onAct: _act),
+          const SizedBox(height: 16),
+          Text(s.t('idc_bizPendingTitle', {'n': '${bizPending.length}'}), style: t.titleMedium),
+          if (bizPending.isEmpty) Text(s.t('idc_nonePending'), style: t.bodySmall),
+          for (final c in bizPending) _CheckCard(c: c, busy: _busy, onAct: _act, business: true),
+          if (bizRecent.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(s.t('idc_bizRecentTitle'), style: t.titleMedium),
+            for (final c in bizRecent) _CheckCard(c: c, busy: _busy, onAct: _act, business: true),
+          ],
           if (recent.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(s.t('idc_recentTitle'), style: t.titleMedium),
@@ -355,8 +492,9 @@ class _IdentityAdminScreenState extends State<IdentityAdminScreen> {
 }
 
 class _CheckCard extends StatefulWidget {
-  const _CheckCard({required this.c, required this.busy, required this.onAct});
+  const _CheckCard({required this.c, required this.busy, required this.onAct, this.business = false});
   final Map<String, dynamic> c;
+  final bool business;
   final bool busy;
   final Future<void> Function(String, Map<String, dynamic>, String) onAct;
   @override
@@ -378,7 +516,10 @@ class _CheckCardState extends State<_CheckCard> {
     if (_detail != null) return setState(() => _detail = null);
     setState(() => _loading = true);
     try {
-      final r = jsonMap(await AppScope.of(context).api.fn('identityAdminDetail', {'check_id': widget.c['id']}));
+      final r = jsonMap(await AppScope.of(context).api.fn('identityAdminDetail', {
+        'check_id': widget.c['id'],
+        'kind': widget.business ? 'business' : 'person',
+      }));
       if (mounted) setState(() => _detail = r);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
@@ -392,24 +533,39 @@ class _CheckCardState extends State<_CheckCard> {
     final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final c = widget.c;
-    final id0 = jsonMap(jsonMap(_detail?['detail'])['id_verification']);
+    final biz = widget.business;
+    final id0 = jsonMap(jsonMap(_detail?['detail'])[biz ? 'company' : 'id_verification']);
     final reviewing = c['review_status'] == 'pending';
     return Card(
       key: Key('idc-check-${c['id']}'),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${c['full_name'] ?? s.t('idc_noName')}', style: t.titleSmall),
+          Text(
+            biz
+                ? '${c['company_name'] ?? c['declared_name'] ?? s.t('idc_bizNoName')}'
+                : '${c['full_name'] ?? s.t('idc_noName')}',
+            style: t.titleSmall,
+          ),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            Chip(label: Text(s.t('idc_p_${c['purpose']}'))),
+            Chip(label: Text(s.t(biz ? 'idc_bp_${c['purpose']}' : 'idc_p_${c['purpose']}'))),
             Chip(label: Text('${c['status']}')),
             if (reviewing) Chip(label: Text(s.t('idc_r_${c['review_reason']}'))),
             if (c['review_status'] == 'approved' || c['review_status'] == 'rejected')
               Chip(label: Text(s.t('idc_rv_${c['review_status']}'))),
             if (c['name_match'] == false) Chip(label: Text(s.t('idc_nameMismatch'))),
+            if (c['number_match'] == false) Chip(label: Text(s.t('idc_numberMismatch'))),
           ]),
           Text(
-            [c['document_type'], c['issuing_state']].where((x) => x != null && '$x'.isNotEmpty).join(' · '),
+            (biz
+                    ? [
+                        if (c['declared_number'] != null) s.t('idc_declared', {'n': '${c['declared_number']}'}),
+                        if (c['registration_number'] != null) s.t('idc_registry', {'n': '${c['registration_number']}'}),
+                        c['registry_status'],
+                      ]
+                    : [c['document_type'], c['issuing_state']])
+                .where((x) => x != null && '$x'.isNotEmpty)
+                .join(' · '),
             style: t.bodySmall,
           ),
           TextButton(
@@ -438,6 +594,7 @@ class _CheckCardState extends State<_CheckCard> {
                     : () => widget.onAct('identityAdminReview', {
                           'check_id': c['id'],
                           'decision': 'approved',
+                          'kind': biz ? 'business' : 'person',
                           if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
                         }, s.t('idc_reviewed')),
                 child: Text(s.t('idc_approve')),
@@ -449,6 +606,7 @@ class _CheckCardState extends State<_CheckCard> {
                     : () => widget.onAct('identityAdminReview', {
                           'check_id': c['id'],
                           'decision': 'rejected',
+                          'kind': biz ? 'business' : 'person',
                           if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
                         }, s.t('idc_reviewed')),
                 child: Text(s.t('idc_reject')),
