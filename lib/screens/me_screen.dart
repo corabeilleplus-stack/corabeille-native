@@ -155,6 +155,14 @@ class _AccountState extends State<_Account>
               subtitle: s.t('doc_menuHint'),
               onTap: () => context.push('/mes-documents'),
             ),
+            // Tampons et signatures scannés (0246) : tous les comptes.
+            CompactTile(
+              key: const Key('open-stamps'),
+              icon: Icons.approval_outlined,
+              title: s.t('stp_title'),
+              subtitle: s.t('stp_menuHint'),
+              onTap: () => context.push('/mes-tampons'),
+            ),
             // Assistance par chat (Chatwoot, 0243) : tous les comptes.
             CompactTile(
               key: const Key('open-support'),
