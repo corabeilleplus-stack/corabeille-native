@@ -28,6 +28,7 @@ import 'core/updates.dart';
 import 'core/welcome.dart';
 import 'models.dart';
 import 'screens/identity_check.dart' show IdentityScreen;
+import 'screens/support_chat.dart' show SupportChatScreen;
 import 'screens/live_stage_screen.dart';
 import 'screens/bee_invoice.dart';
 import 'screens/org_registrations.dart';
@@ -803,6 +804,8 @@ GoRouter buildRouter(Api api) => GoRouter(
       path: '/verification-identite',
       builder: (_, st) => IdentityScreen(only: st.uri.queryParameters['pour']),
     ),
+    // Assistance par chat (Chatwoot, serveur 0243) : écran natif.
+    GoRoute(path: '/assistance', builder: (_, _) => const SupportChatScreen()),
     GoRoute(path: '/nouvelles', builder: (_, _) => const NewsletterScreen()),
     // Pages publiques du site (parité du 28/12/2026).
     GoRoute(path: '/contact', builder: (_, _) => const ContactScreen()),

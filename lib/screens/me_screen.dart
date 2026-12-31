@@ -155,6 +155,14 @@ class _AccountState extends State<_Account>
               subtitle: s.t('doc_menuHint'),
               onTap: () => context.push('/mes-documents'),
             ),
+            // Assistance par chat (Chatwoot, 0243) : tous les comptes.
+            CompactTile(
+              key: const Key('open-support'),
+              icon: Icons.support_agent_outlined,
+              title: s.t('sup_title'),
+              subtitle: s.t('sup_menuHint'),
+              onTap: () => context.push('/assistance'),
+            ),
             // Vérification d'identité par API (Didit, 0239) : tous les comptes.
             CompactTile(
               key: const Key('open-identity'),

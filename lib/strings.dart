@@ -8497,6 +8497,21 @@ class S {
     'idc_declared': {'fr': "déclaré {n}", 'en': "declared {n}"},
     'idc_registry': {'fr': "registre {n}", 'en': "register {n}"},
     'idc_r_number_mismatch': {'fr': "Numéro RCCM différent", 'en': "RCCM number differs"},
+    'sup_title': {'fr': "Assistance", 'en': "Support"},
+    'sup_menuHint': {'fr': "Écrire à l'équipe de CORABEILLE", 'en': "Write to the CORABEILLE team"},
+    'sup_intro': {'fr': "Posez votre question : l'équipe vous répond ici.", 'en': "Ask your question: the team answers here."},
+    'sup_closed': {'fr': "L'assistance par message n'est pas encore ouverte.", 'en': "Message support is not open yet."},
+    'sup_none': {'fr': "Aucune conversation pour l'instant.", 'en': "No conversation yet."},
+    'sup_new': {'fr': "Nouvelle question", 'en': "New question"},
+    'sup_thread': {'fr': "Conversation n° {n}", 'en': "Conversation #{n}"},
+    'sup_empty': {'fr': "Écrivez votre premier message.", 'en': "Write your first message."},
+    'sup_write': {'fr': "Votre message", 'en': "Your message"},
+    'sup_send': {'fr': "Envoyer", 'en': "Send"},
+    'sup_attachment': {'fr': "Pièce jointe (visible sur le site)", 'en': "Attachment (visible on the website)"},
+    'sup_st_open': {'fr': "En cours", 'en': "Open"},
+    'sup_st_pending': {'fr': "En attente", 'en': "Pending"},
+    'sup_st_snoozed': {'fr': "En pause", 'en': "Snoozed"},
+    'sup_st_resolved': {'fr': "Résolue", 'en': "Resolved"},
   };
 
   bool has(String key) => _t.containsKey(key);
