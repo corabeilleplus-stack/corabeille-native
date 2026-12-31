@@ -16,6 +16,7 @@ import '../ui/doc_view.dart';
 import '../ui/media_field.dart';
 import 'producer_emcf.dart';
 import 'account_screen.dart' show askCode;
+import 'certified_signature.dart';
 
 const kRegimes = ['tps', 'reel', 'informel', 'cooperative'];
 const _docTypes = {'image/jpeg', 'image/png', 'image/webp', 'application/pdf'};
@@ -257,6 +258,8 @@ class _ProducerFiscalSectionState extends State<ProducerFiscalSection> {
   }
 
   Future<void> _sign(String version) async {
+    // Signature électronique Didit, si l'administrateur l'exige (0245).
+    if (!await ensureCertifiedSignature(context, 'fiscal_mandate', version) || !mounted) return;
     final ticket = await _ticket();
     if (ticket == null || !mounted) return;
     await _run((api) => api.fn('fiscalSignMandate', {'ticket': ticket, 'signed_name': _c['sign']!.text.trim(), 'version': version}));

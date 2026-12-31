@@ -12,6 +12,7 @@ import '../core/media_upload.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'certified_signature.dart';
 
 const kProducerDocKinds = ['ifu', 'identite', 'attestation', 'autre'];
 
@@ -85,6 +86,8 @@ class _ProducerDocsSectionState extends State<ProducerDocsSection> {
       ),
     );
     if (yes != true || !mounted) return;
+    // Signature électronique Didit, si l'administrateur l'exige (0245).
+    if (!await ensureCertifiedSignature(context, 'producer_contract', version) || !mounted) return;
     setState(() => _busy = true);
     try {
       await api.fn('producerAcceptContract', {'version': version});

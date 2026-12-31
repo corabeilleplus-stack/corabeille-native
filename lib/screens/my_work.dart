@@ -24,6 +24,7 @@ import '../ui/reason_dialog.dart';
 import 'account_screen.dart' show askCode;
 import 'bee_invoice.dart' show sharePdf;
 import 'staff_treasury.dart' show ReceiverSheet;
+import 'certified_signature.dart';
 
 const kHrDocTypes = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp'};
 const kBlood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown'];
@@ -521,6 +522,9 @@ class _ContractScreenState extends State<ContractScreen> {
 
   Future<void> _sign() async {
     final s = S.of(context);
+    // Signature électronique Didit, si l'administrateur l'exige (0245) ; pas pour la contre-signature.
+    if (!widget.canCountersign && !await ensureCertifiedSignature(context, 'hr_contract', widget.id)) return;
+    if (!mounted) return;
     final ticket = await askCode(
       context,
       purpose: 'hr',

@@ -18,6 +18,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/legal.dart';
 import '../ui/mobile_money.dart';
+import 'certified_signature.dart';
 
 const _kExt = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'};
 
@@ -566,7 +567,11 @@ class _MyBourseScreenState extends State<MyBourseScreen> {
                     trailing: c['status'] == 'sent' && c['owner_signed_at'] == null
                         ? FilledButton(
                             key: Key('bo-sign-${c['id']}'),
-                            onPressed: () => _act('bourseContractSign', {'id': c['id']}, code: true, done: 'bo_signed'),
+                            onPressed: () async {
+                              // Signature électronique Didit, si l'administrateur l'exige (0245).
+                              if (!await ensureCertifiedSignature(context, 'bourse_contract', '${c['id']}')) return;
+                              await _act('bourseContractSign', {'id': c['id']}, code: true, done: 'bo_signed');
+                            },
                             child: Text(s.t('bo_sign')),
                           )
                         : null,
