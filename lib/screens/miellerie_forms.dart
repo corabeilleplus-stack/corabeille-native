@@ -305,6 +305,13 @@ Future<void> showPosteResult(BuildContext context, Map<String, dynamic> answer) 
   );
 }
 
+/// Code du lot lu sur son étiquette, ou du lot présent dans le contenant scanné.
+Future<String?> lotByScan(String scanned, List<Map<String, dynamic>> lots) async {
+  final code = scanned.trim();
+  if (lots.any((l) => l['code'] == code.toUpperCase())) return code.toUpperCase();
+  return (await poste.lotIn(code))?['code'] as String?;
+}
+
 bool _usable(Map<String, dynamic> l) => l['etat'] != 'bloque' && l['etat'] != 'rappele' && asInt(l['reste_g']) > 0;
 
 String _lotLine(BuildContext context, Map<String, dynamic> l) {
@@ -588,9 +595,9 @@ class _LotPickerState extends State<_LotPicker> {
   Future<void> _find(String code) async {
     if (code.trim().isEmpty) return;
     try {
-      final found = await poste.lotIn(code.trim());
+      final found = await lotByScan(code, widget.lots);
       if (!mounted) return;
-      final lot = widget.lots.where((l) => l['code'] == found?['code']).firstOrNull;
+      final lot = widget.lots.where((l) => l['code'] == found).firstOrNull;
       setState(() => _note = lot == null ? S.of(context).t('mi_notHere') : null);
       if (lot != null) widget.onPick(lot);
     } catch (e) {

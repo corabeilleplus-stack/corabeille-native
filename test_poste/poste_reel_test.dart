@@ -3,6 +3,7 @@
 //   CB_POSTE_BIN=…/target/debug/corabeille-production flutter test test_poste
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:corabeille/core/json.dart';
 import 'package:corabeille/core/poste.dart';
@@ -75,6 +76,15 @@ void main() {
       });
       expect(r['code'], 'R-000001');
       expect((await p.lotIn('SEAU-12'))!['code'], 'R-000001');
+      // La plus grande photo acceptée par l'application, envoyée deux fois : gardée une fois.
+      final photo = base64Encode(Uint8List(380000)..setAll(0, [0xff, 0xd8, 0xff]));
+      for (var i = 0; i < 2; i++) {
+        await p.ask('/v1/photos', {'lot': 'R-000001', 'image': photo, 'legende': 'Hausse 4'});
+      }
+      final sheet = await p.get('/v1/lots/R-000001');
+      expect((sheet['contenant'], sheet['cree_au'] is int), ('SEAU-12', true));
+      final kept = jsonList(sheet['photos']).single;
+      expect((await p.get('/v1/photos/${kept['id']}'))['image'], photo);
       lose = true;
       await expectLater(
         p.act('/v1/extractions', {'receptions': ['R-000001'], 'contenant': 'MAT-1', 'miel': _m(12000)}),

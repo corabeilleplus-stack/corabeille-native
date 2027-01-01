@@ -2,12 +2,15 @@
 // contre le vrai logiciel du poste est dans test_poste/.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/core/poste.dart';
 import 'package:corabeille/core/scan_target.dart';
+import 'package:corabeille/screens/miellerie_label.dart';
+import 'package:corabeille/screens/miellerie_photos.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:corabeille/ui/qr_view.dart';
@@ -18,6 +21,9 @@ import 'fakes.dart';
 
 final _print = 'ab' * 32;
 final _qr = 'cbposte:1:192.168.1.10:8443:$_print:ABCD2345';
+
+/// Plus petite image JPEG utile à l'essai (1 point).
+const _jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/ACv/2Q==';
 
 class _FakePoste {
   final calls = <(String, String, Map<String, String>, Object?)>[];
@@ -412,6 +418,69 @@ void main() {
     await _tap(tester, 'mi-remove-7');
     await _tap(tester, 'mi-confirm');
     expect(fake.to('/v1/tablettes/retrait').single.$4, {'tablette': 7});
+    await _end(tester);
+  });
+
+  testWidgets('photos d’un lot : prise, légende, envoi, agrandissement ; image trop lourde refusée', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('R-000001', 'reception')];
+    final jpeg = base64Decode(_jpeg);
+    final photos = <Map<String, dynamic>>[];
+    fake.answer = (path, body) {
+      if (path == '/v1/lots/R-000001') return (200, {..._lot('R-000001', 'reception'), 'recoltes': <Object>[], 'pots': 0, 'photos': photos});
+      if (path == '/v1/photos') {
+        photos.add({'id': 4, 'au': 1798800000, 'par': 'Awa', 'legende': (body as Map)['legende']});
+        return (200, <String, Object>{});
+      }
+      if (path == '/v1/photos/4') return (200, {'image': _jpeg});
+      return fake._default(path);
+    };
+    Uint8List? taken = Uint8List(400000)..setAll(0, [0xff, 0xd8, 0xff]);
+    LotPhotos.debugPick = () async => taken;
+    addTearDown(() => LotPhotos.debugPick = null);
+    await _signIn(tester);
+    await _tap(tester, 'mi-lot-R-000001');
+    await _tap(tester, 'mi-photo-add');
+    expect(find.textContaining('380 Ko'), findsOneWidget);
+    expect(fake.to('/v1/photos'), isEmpty);
+    taken = jpeg;
+    await _tap(tester, 'mi-photo-add');
+    await _type(tester, 'mi-reason', 'Hausse 4');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/photos').single.$4, {'lot': 'R-000001', 'image': _jpeg, 'legende': 'Hausse 4'});
+    expect(find.text('Hausse 4'), findsOneWidget);
+    await _tap(tester, 'mi-photo-4');
+    expect(find.byKey(const Key('mi-photo-big')), findsOneWidget);
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('étiquette interne : PDF fabriqué ; code du lot reconnu au scan', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('V-000001', 'vrac')];
+    fake.answer = (path, _) {
+      final (status, r) = fake._default(path);
+      return (status, path == '/v1/lots/V-000001' ? {...r! as Map, 'cree_au': 1798800000, 'contenant': 'MAT-1'} : r);
+    };
+    Uint8List? pdf;
+    LotLabelDialog.debugPrint = (p) async => pdf = p;
+    addTearDown(() => LotLabelDialog.debugPrint = null);
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-humidity');
+    await _type(tester, 'mi-find', 'v-000001');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(fake.to('/v1/contenant'), isEmpty);
+    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'V-000001');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'mi-lot-V-000001');
+    await _tap(tester, 'mi-label');
+    await tester.tap(find.byKey(const Key('mi-print')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
+    expect(find.byType(LotLabelDialog), findsNothing);
     await _end(tester);
   });
 
