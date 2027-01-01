@@ -472,6 +472,38 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('administrateur : accès coupé puis rendu, absent avec un poste plus ancien', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.role = 'administrateur';
+    var cut = false;
+    fake.answer = (path, _) {
+      if (path == '/v1/equipe/coupure') cut = true;
+      if (path == '/v1/equipe/retour') cut = false;
+      return switch (path) {
+        '/v1/equipe' => (200, {
+            'equipe': [
+              {'id': 'p2', 'nom': 'Bio', 'role': 'qualite', 'code_choisi': true, 'coupe': cut},
+              {'id': 'p3', 'nom': 'Cossi', 'role': 'operateur', 'code_choisi': true},
+            ]
+          }),
+        '/v1/tablettes' => (200, {'tablettes': <Object>[]}),
+        '/v1/equipe/coupure' || '/v1/equipe/retour' => (200, <String, Object>{}),
+        _ => fake._default(path),
+      };
+    };
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-team');
+    expect(find.byKey(const Key('mi-cut-p3')), findsNothing);
+    await _tap(tester, 'mi-cut-p2');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/equipe/coupure').single.$4, {'personne': 'p2'});
+    expect(find.text('Qualité · accès coupé'), findsOneWidget);
+    expect(find.byKey(const Key('mi-give-p2')), findsNothing);
+    await _tap(tester, 'mi-restore-p2');
+    expect(find.text('Qualité · code choisi'), findsOneWidget);
+    await _end(tester);
+  });
+
   testWidgets('photos d’un lot : prise, légende, envoi, agrandissement ; image trop lourde refusée', (tester) async {
     final (fake, _) = await _open(tester);
     fake.lots = [_lot('R-000001', 'reception')];
