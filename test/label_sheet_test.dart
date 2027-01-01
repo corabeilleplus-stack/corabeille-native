@@ -4,6 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 void main() {
+  test('planche : 24 places, trois par rangée, toutes dans la feuille A4', () {
+    final places = [for (var i = 0; i < 24; i++) labelPlace(i)];
+    expect(places.toSet(), hasLength(24));
+    expect(places[2], (140, 0.5));
+    expect(places[3], (0, 37.5));
+    expect(places.every((p) => p.$1 + 70 <= 210 && p.$2 + 37 <= 297), isTrue);
+  });
+
   test('numéro découpé comme sur le site, adresse officielle', () {
     expect(formatSerial('cb1234567890a'), 'CB-12345-67890-A');
     expect(verificationUrl('CB1234567890A'), 'https://corabeille.com/v/CB-12345-67890-A');

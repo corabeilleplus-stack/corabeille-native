@@ -1387,3 +1387,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 ## 0.152.0, session Logiciels (01/01/2027) : hygiène de la miellerie
 
 - `miellerie_hygiene.dart` : rappel sur l'accueil, nettoyages à cocher (avec photo si demandée), liste écrite par l'administrateur (chaque jour = 12 h, semaine, mois). Le poste 0.5.0 refuse l'extraction, le transvasement et la mise en pot tant qu'un nettoyage est à faire, ou si la liste est vide. Avec un poste plus ancien, l'écran n'apparaît pas.
+
+Même version : étiquettes de vente des pots
+
+- `miellerie_vente.dart`. L'administrateur relie chaque format de pot à un produit de la boutique (« Produits vendus » : référence, nom, mois de conservation). Quand la qualité libère un lot de pots, le poste 0.6.0 l'annonce à `/api/etiquetage` et reçoit un numéro par pot ; la fiche du lot imprime alors la planche de `core/label_sheet_pdf.dart` (24 par feuille A4). Les étiquettes ratées sont signalées et sortent du stock.
+- L'application ne parle pas à la plateforme ici : c'est le poste qui a la clé. Avec un poste plus ancien, cette partie n'apparaît pas. Une base d'essai ne reçoit jamais de vrais numéros.
+- Correction de `core/label_sheet_pdf.dart` : la planche sortait sur deux colonnes, et 24 étiquettes n'en donnaient que 14 sur la feuille. Les places sont maintenant calculées (marge de 0,5 mm en haut et en bas : 8 × 37 = 296 mm). Le site garde une marge de 4,5 mm (`views/admin/LabelSheet.jsx`), à corriger de son côté.

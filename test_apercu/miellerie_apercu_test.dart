@@ -61,8 +61,20 @@ Object? _answer(String path) => switch (path) {
             _lot('R-000003', 'reception', 'en_controle', 18350),
             _lot('V-000001', 'vrac', 'libre', 12400),
             _lot('V-000002', 'vrac', 'bloque', 9800),
-            _lot('P-000001', 'fini', 'en_controle', 5010),
+            _lot('P-000001', 'fini', 'libre', 5010),
           ],
+        },
+      '/v1/lots/P-000001' => {
+          ..._lot('P-000001', 'fini', 'libre', 5010),
+          'format': "Pot d'essai 500 g",
+          'pots': 10,
+          'recoltes': [{'lot': 'R-000001', 'origine': "Rucher d'essai", 'ruche': 'A-1', 'recolte_le': '2026-12-30'}],
+          'photos': [],
+        },
+      '/v1/etiquettes/P-000001' => {
+          'etat': 'faite', 'relie': true, 'imprimable': true, 'essai': false,
+          'code': 'ESSAI500-270101-01', 'produit': "Miel d'essai 500 g", 'dluo': '2029-01-01',
+          'numeros': [for (var i = 0; i < 10; i++) {'serie': 'CB0000000000$i', 'ratee': false}],
         },
       _ => <String, dynamic>{},
     };
@@ -143,6 +155,11 @@ void main() {
     await _tap(tester, 'mi-do-transfer');
     await _tap(tester, 'mi-pick-V-000001');
     await _shot('miellerie-transvasement');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('mi-lot-P-000001')));
+    await _tap(tester, 'mi-lot-P-000001');
+    await _shot('miellerie-etiquettes-vente');
     await poste.signOut();
     await tester.pumpAndSettle();
   });
@@ -154,6 +171,10 @@ void main() {
     await _tap(tester, 'mi-person-p0');
     await tester.enterText(find.byKey(const Key('mi-code')), '4829');
     await _tap(tester, 'mi-enter');
+    await _tap(tester, 'mi-do-products');
+    await _shot('miellerie-produits');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await _tap(tester, 'mi-do-team');
     await _shot('miellerie-equipe');
     await _tap(tester, 'mi-add-device');

@@ -12,6 +12,7 @@ import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/screens/miellerie_label.dart';
 import 'package:corabeille/screens/miellerie_photos.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
+import 'package:corabeille/screens/miellerie_vente.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:corabeille/ui/qr_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -522,6 +523,78 @@ void main() {
     await _tap(tester, 'mi-confirm');
     expect(fake.to('/v1/nettoyages/retrait').single.$4, {'nettoyage': 3});
     expect(find.textContaining("Aucun nettoyage n'est prévu"), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('étiquettes de vente : demande, attente, impression, étiquette ratée', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('P-000001', 'fini', etat: 'libre')];
+    var labels = <String, dynamic>{'etat': 'a_demander', 'relie': false, 'imprimable': true, 'essai': false, 'numeros': []};
+    fake.answer = (path, _) => switch (path) {
+          '/v1/lots/P-000001' => (200, {..._lot('P-000001', 'fini', etat: 'libre'), 'format': 'Pot 500 g', 'pots': 2, 'recoltes': []}),
+          '/v1/etiquettes/P-000001' => (200, labels),
+          _ => fake._default(path),
+        };
+    Uint8List? pdf;
+    SaleLabels.debugPrint = (p) async => pdf = p;
+    addTearDown(() => SaleLabels.debugPrint = null);
+    await _signIn(tester);
+    await _tap(tester, 'mi-lot-P-000001');
+    expect(find.textContaining('relier ce format'), findsOneWidget);
+    expect(find.byKey(const Key('mi-sale-ask')), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    labels = {...labels, 'relie': true};
+    await _tap(tester, 'mi-lot-P-000001');
+    labels = {...labels, 'etat': 'en_attente'};
+    await _tap(tester, 'mi-sale-ask');
+    expect(fake.to('/v1/etiquettes').single.$4, {'lot': 'P-000001'});
+    expect(find.textContaining('Numéros demandés'), findsOneWidget);
+    labels = {
+      ...labels,
+      'etat': 'faite',
+      'code': 'MIEL500-270101-01',
+      'produit': 'Miel essai',
+      'dluo': '2029-01-01',
+      'numeros': [for (final n in ['CB00000000001', 'CB00000000002']) {'serie': n, 'ratee': false}],
+    };
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Imprimer 2 étiquettes'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('mi-sale-print')));
+    await tester.tap(find.byKey(const Key('mi-sale-print')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
+
+    await _tap(tester, 'mi-sale-spoiled');
+    await _type(tester, 'mi-spoiled-find', 'CB-00000-00000-2');
+    expect(find.byKey(const Key('mi-spoiled-CB00000000001')), findsNothing);
+    await _tap(tester, 'mi-spoiled-CB00000000002');
+    await _tap(tester, 'mi-spoiled-ok');
+    await _type(tester, 'mi-reason', 'déchirée');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/etiquettes/ratees').single.$4, {
+      'lot': 'P-000001',
+      'numeros': ['CB00000000002'],
+      'motif': 'déchirée',
+    });
+    await _end(tester);
+  });
+
+  testWidgets('produits vendus : l’administrateur relie un format à la boutique', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.role = 'administrateur';
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-products');
+    expect(find.text('Pas encore relié'), findsOneWidget);
+    await _tap(tester, 'mi-format-1');
+    await _type(tester, 'mi-product-sku', 'miel500');
+    await _type(tester, 'mi-product-name', 'Miel essai');
+    await _type(tester, 'mi-product-months', '24');
+    await _tap(tester, 'mi-product-save');
+    expect(fake.to('/v1/formats/produit').single.$4, {'format': 1, 'sku': 'MIEL500', 'nom': 'Miel essai', 'dluo_mois': 24});
     await _end(tester);
   });
 

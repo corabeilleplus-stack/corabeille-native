@@ -21,6 +21,7 @@ import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
+import 'miellerie_vente.dart';
 
 /// Entrée vers la miellerie, montrée seulement sur un appareil déjà relié à un poste.
 class MiellerieEntry extends StatefulWidget {
@@ -565,6 +566,7 @@ class _HomeState extends State<_Home> {
           () => _open((l) async => JarringForm(lots: l, formats: jsonList((await poste.get('/v1/formats'))['formats'])))
         ),
       if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
+      if (role == 'administrateur') ('products', Icons.sell_outlined, () => _open((_) async => const ProductsPage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
     ];
     return RefreshIndicator(
@@ -779,6 +781,14 @@ class _LotPageState extends State<LotPage> {
                       if (r['ruche'] != null) s.t('mi_hive', {'id': '${r['ruche']}'}),
                     ].join(', ')),
                     subtitle: Text('${r['lot']} · ${dateTime(context, DateTime.tryParse('${r['recolte_le']}T11:00:00Z'), time: false)}'),
+                  ),
+                if (l['stade'] == 'fini')
+                  SaleLabels(
+                    // La libération par la qualité change ce qui est proposé.
+                    key: ValueKey(state),
+                    lot: widget.code,
+                    unitLabel: '${l['format'] ?? ''}',
+                    canAct: _kWorkshop.contains(poste.role),
                   ),
                 // Un poste d'avant la version 0.4.0 ne connaît pas les photos.
                 if (l['photos'] != null)
