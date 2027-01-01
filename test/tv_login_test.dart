@@ -6,14 +6,17 @@ import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/ui/qr_view.dart';
 import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/core/capabilities.dart';
+import 'package:corabeille/core/device.dart';
+import 'package:corabeille/screens/login_screen.dart';
 import 'package:corabeille/screens/tv_login.dart';
 import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/ui/common.dart';
-import 'package:flutter/widgets.dart' show Key, SizedBox, Widget;
+import 'package:flutter/widgets.dart' show Focus, Key, SizedBox, Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations, MaterialApp, Scaffold, SingleChildScrollView;
+import 'package:material_ui/material_ui.dart' show AppBar, GlobalMaterialLocalizations, MaterialApp, Scaffold, SingleChildScrollView;
 
 import 'fakes.dart';
 
@@ -27,10 +30,11 @@ const _pair = '22222222-3333-4444-8555-666666666666';
 const _secret = 'abcdefghijABCDEFGHIJ0123456789_-abcdefghijk';
 
 int polls = 0;
+int startStatus = 200;
 final tvAuth = FakeAuth();
 
-Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {FakeAuth? auth}) async {
-  tester.view.physicalSize = const Size(900, 2200);
+Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {FakeAuth? auth, Size size = const Size(900, 2200)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final calls = <(String, Map<String, dynamic>)>[];
@@ -39,6 +43,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
     client: MockClient((req) async {
       final name = req.url.pathSegments.last;
       if (req.url.path == '/api/tv/v1/start') {
+        if (startStatus != 200) return http.Response('{"ok":false,"error":"too_many"}', startStatus, headers: _json);
         return _raw({'login_id': _id, 'device_secret': _secret, 'user_code': 'K7Q2M4XB', 'display_code': 'K7Q2-M4XB', 'verify_url': 'https://corabeille.com/tv?code=K7Q2M4XB', 'interval': 1});
       }
       if (req.url.path == '/api/tv/v1/poll') {
@@ -109,6 +114,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 100));
     expect(auth.lastTokenHash, 'jeton-unique');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('télévision Android (960 × 540 points) : reconnue, QR, code et bouton visibles sans défiler', (tester) async {
+    isTelevision = true;
+    DeviceCaps.debugOverride = null; // vraie détection
+    addTearDown(() {
+      isTelevision = false;
+      DeviceCaps.debugOverride = DeviceCaps.phone;
+    });
+    polls = -1000;
+    await _show(tester, Scaffold(appBar: AppBar(), body: const LoginView()), auth: FakeAuth(), size: const Size(960, 540));
+    expect(DeviceCaps.of(tester.element(find.byType(LoginView))).form, DeviceForm.tv);
+    for (final f in [find.byType(QrView), find.byKey(const Key('tvl-code')), find.byKey(const Key('tvl-new'))]) {
+      final r = tester.getRect(f);
+      expect(r.top >= 0 && r.bottom <= 540, isTrue, reason: '$f $r');
+    }
+    expect(Focus.of(tester.element(find.text('Nouveau code'))).hasFocus, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('télévision : service occupé, message puis nouveau code tout seul', (tester) async {
+    polls = -1000;
+    startStatus = 429;
+    addTearDown(() => startStatus = 200);
+    await _show(tester, const Scaffold(body: SingleChildScrollView(child: TvLoginPanel())), auth: FakeAuth());
+    expect(find.byKey(const Key('tvl-problem')), findsOneWidget);
+    startStatus = 200;
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('K7Q2-M4XB'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

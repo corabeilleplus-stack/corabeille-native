@@ -965,6 +965,16 @@ class S {
       'fr': 'Ce compte n\'a pas d\'e-mail : connectez la télévision avec votre numéro et le code reçu.',
       'en': 'This account has no e-mail: sign in on the TV with your phone number and the code you receive.',
     },
+    'tvl_busy': {
+      'fr': 'Trop de demandes pour le moment. Un nouveau code arrive dans deux minutes.',
+      'en': 'Too many requests right now. A new code arrives in two minutes.',
+    },
+    'tvl_newCode': {'fr': 'Nouveau code', 'en': 'New code'},
+    'tvl_tooMany': {'fr': 'Trop d\'essais. Attendez dix minutes, puis réessayez.', 'en': 'Too many attempts. Wait ten minutes, then try again.'},
+    'tvl_blocked': {
+      'fr': 'Votre compte d\'équipe demande d\'abord une vérification de sécurité.',
+      'en': 'Your team account needs a security check first.',
+    },
     'tvl_connectTv': {'fr': 'Connecter une télévision', 'en': 'Connect a TV'},
     'tvl_install': {'fr': 'Installer sur ma télévision', 'en': 'Install on my TV'},
     'tvl_help': {
@@ -989,13 +999,13 @@ class S {
     },
     'tvb_android': {'fr': 'Android TV et Google TV', 'en': 'Android TV and Google TV'},
     'tvb_androidHow': {
-      'fr': 'Sur la télévision, installez « Downloader » depuis le Play Store, puis tapez corabeille.com/api/application/android et installez le fichier.',
-      'en': 'On the TV, install “Downloader” from the Play Store, then type corabeille.com/api/application/android and install the file.',
+      'fr': 'Sur la télévision, installez « Downloader » depuis le Play Store, puis tapez corabeille.com/apk et installez le fichier.',
+      'en': 'On the TV, install “Downloader” from the Play Store, then type corabeille.com/apk and install the file.',
     },
     'tvb_fire': {'fr': 'Amazon Fire TV', 'en': 'Amazon Fire TV'},
     'tvb_fireHow': {
-      'fr': 'Installez « Downloader » depuis l\'Appstore d\'Amazon, autorisez les applications inconnues pour Downloader, puis tapez corabeille.com/api/application/android.',
-      'en': 'Install “Downloader” from the Amazon Appstore, allow unknown apps for Downloader, then type corabeille.com/api/application/android.',
+      'fr': 'Installez « Downloader » depuis l\'Appstore d\'Amazon, autorisez les applications inconnues pour Downloader, puis tapez corabeille.com/apk.',
+      'en': 'Install “Downloader” from the Amazon Appstore, allow unknown apps for Downloader, then type corabeille.com/apk.',
     },
     'tvb_samsung': {'fr': 'Samsung (Tizen)', 'en': 'Samsung (Tizen)'},
     'tvb_lg': {'fr': 'LG (webOS)', 'en': 'LG (webOS)'},

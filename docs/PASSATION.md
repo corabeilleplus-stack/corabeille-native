@@ -1393,3 +1393,19 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 
 - `miellerie_photos.dart`, dans la fiche d'un lot : prendre une photo, légende facultative, agrandir. Gardées par le poste seulement, jamais effacées, 380 Ko au plus (l'image est réduite à 1 280 points avant). Demande le poste 0.4.0 ; avec un poste plus ancien, la partie « Photos » n'apparaît pas.
 - Étiquettes internes (seaux, fûts) : `core/lot_label_pdf.dart` (dessin) et `miellerie_label.dart`. Feuille A4 de 8 étiquettes 105 × 74 mm, choix provisoire sans achat ; l'imprimante 104 mm du cahier s'ajoutera comme un autre `LabelSheet`. Le QR contient le code du lot ; le scanner de l'accueil et du choix d'un lot le reconnaît. Les étiquettes de vente n'existent pas encore.
+
+## Télévision reconnue et connexion réparée (01/01/2027)
+
+Demande du propriétaire : corriger « la partie logiciel application pour les tv et la connexion ».
+
+- Cause : l'application devinait la télévision par la taille (600 points au moins) et par la
+  télécommande. Une télévision Full HD mesure 960 × 540 points et Flutter n'annonce jamais la
+  télécommande : une vraie télévision était prise pour un téléphone, sans QR ni code.
+- `lib/core/device.dart` : `isTelevision`, demandé une fois à Android au lancement (canal
+  « corabeille/appareil », `MainActivity.kt` : mode télévision, Leanback ou Fire TV).
+- `lib/screens/tv_login.dart` : QR et code côte à côte (visibles sans défiler), bouton « Nouveau
+  code » choisi d'office, nouvel essai tout seul, message juste selon le refus du serveur.
+- Le QR lu avec l'appareil photo du téléphone ouvre « Connecter une télévision » (`/tv`).
+- Adresse à taper sur la télévision : corabeille.com/apk. Elle vient du site : mettre le site en
+  ligne AVANT de publier cette version.
+- Pas encore essayé sur une vraie télévision.
