@@ -8619,6 +8619,7 @@ class S {
     'mi_pickDate': {'fr': "Choisir la date", 'en': "Pick the date"},
     'mi_container': {'fr': "Code du contenant", 'en': "Container code"},
     'mi_containerNew': {'fr': "Code du contenant vide", 'en': "Empty container code"},
+    'mi_update': {'fr': "Nouvelle version du poste : {v}. L'administrateur peut l'installer sur l'ordinateur de la miellerie.", 'en': "New version of the station: {v}. The administrator can install it on the honey house computer."},
     'mi_scan': {'fr': "Scanner", 'en': "Scan"},
     'mi_netWeight': {'fr': "Poids du contenu, sans le contenant (kg)", 'en': "Weight of the contents, without the container (kg)"},
     'mi_honeyWeight': {'fr': "Poids du miel obtenu (kg)", 'en': "Weight of honey obtained (kg)"},

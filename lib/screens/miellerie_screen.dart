@@ -543,6 +543,12 @@ class _HomeState extends State<_Home> {
         children: [
           Text('${widget.me['nom']}', style: t.headlineSmall),
           Text(s.t('mi_role_$role'), style: t.bodyMedium),
+          if (widget.me['mise_a_jour'] case final String version)
+            Padding(
+              key: const Key('mi-update'),
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(s.t('mi_update').replaceAll('{v}', version)),
+            ),
           if (poste.pending != null)
             Container(
               key: const Key('mi-pending'),

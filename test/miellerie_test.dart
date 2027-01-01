@@ -118,6 +118,19 @@ Future<void> _end(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('nouvelle version du poste : annoncée seulement quand il y en a une', (tester) async {
+    final (fake, _) = await _open(tester);
+    await _signIn(tester);
+    expect(find.byKey(const Key('mi-update')), findsNothing);
+    await _end(tester);
+    fake.answer = (path, _) => path == '/v1/moi'
+        ? (200, {'id': 'p1', 'nom': 'Awa', 'role': 'operateur', 'atelier': 1, 'mise_a_jour': '0.3.0'})
+        : fake._default(path);
+    await _signIn(tester);
+    expect(find.textContaining('0.3.0'), findsOneWidget);
+    await _end(tester);
+  });
+
   test('QR du poste : seule une adresse de réseau local est acceptée', () {
     final i = PosteInvitation.parse(_qr.toUpperCase())!;
     expect((i.host, i.port, i.fingerprint, i.code), ('192.168.1.10', 8443, _print, 'ABCD2345'));
