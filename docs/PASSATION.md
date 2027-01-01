@@ -1393,3 +1393,10 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 
 - `miellerie_photos.dart`, dans la fiche d'un lot : prendre une photo, légende facultative, agrandir. Gardées par le poste seulement, jamais effacées, 380 Ko au plus (l'image est réduite à 1 280 points avant). Demande le poste 0.4.0 ; avec un poste plus ancien, la partie « Photos » n'apparaît pas.
 - Étiquettes internes (seaux, fûts) : `core/lot_label_pdf.dart` (dessin) et `miellerie_label.dart`. Feuille A4 de 8 étiquettes 105 × 74 mm, choix provisoire sans achat ; l'imprimante 104 mm du cahier s'ajoutera comme un autre `LabelSheet`. Le QR contient le code du lot ; le scanner de l'accueil et du choix d'un lot le reconnaît. Les étiquettes de vente n'existent pas encore.
+
+## Mise à jour sous Windows dans l'application (01/01/2027, pas encore publiée)
+
+Propriétaire : « je n'arrive pas à télécharger et installer ». `lib/core/updates.dart` : sous Windows, l'application
+télécharge l'installateur officiel, vérifie son empreinte publiée, le lance (`WindowsInstaller`), puis se ferme pour
+libérer ses fichiers. Si Windows refuse de l'ouvrir, le navigateur prend le relais. À essayer sur un vrai ordinateur.
+L'installateur n'est pas signé : Windows peut encore le bloquer (certificat de signature à décider par le propriétaire).
