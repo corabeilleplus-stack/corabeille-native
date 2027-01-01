@@ -5,11 +5,13 @@
 //    d'authenticité dans l'application (même contrôle que le site, verifyUnit) ;
 //  - étiquette de colis (lien /admin/commandes?q=N) → commande dans l'espace équipe, pour les
 //    rôles qui gèrent les commandes ; sinon expliqué ;
+//  - QR d'un poste de miellerie → écran de la miellerie ;
 //  - lien d'un direct → lecteur de l'application ; autre lien CORABEILLE → la page de
 //    l'application qui correspond, sinon le site dans le navigateur ;
 //  - lien d'un autre site → demandé avant d'ouvrir ; autre texte → affiché (copiable).
 // Le serveur garde toutes les vérifications : ici, rien n'autorise quoi que ce soit.
 import 'event_link.dart';
+import 'poste.dart' show PosteInvitation;
 import 'push.dart' show routeForServerUrl;
 
 const kCrockford = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -77,6 +79,10 @@ ScanTarget understandScan(String raw, {String? role}) {
     return kEntryScanRoles.contains(role)
         ? const ScanTarget(ScanKind.route, '/equipe/entrees')
         : ScanTarget(ScanKind.ticket, text);
+  }
+  // QR d'un poste de miellerie : l'écran demande l'accord de la personne avant de relier l'appareil.
+  if (PosteInvitation.parse(text) != null) {
+    return ScanTarget(ScanKind.route, Uri(path: '/miellerie', queryParameters: {'poste': text}).toString());
   }
   final uri = Uri.tryParse(text);
   // Lien court d'un événement d'organisation (<adresse>.corabeille.com) : sa page dans l'application.

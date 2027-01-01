@@ -111,6 +111,7 @@ import 'screens/scanner_screen.dart';
 import 'screens/verify_screen.dart';
 import 'core/scan_target.dart' show isValidSerial, normalizeSerial;
 import 'screens/me_screen.dart';
+import 'screens/miellerie_screen.dart';
 import 'screens/notifications_settings_screen.dart';
 import 'screens/call_screen.dart';
 import 'screens/staff_orders.dart';
@@ -762,6 +763,8 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
     GoRoute(path: '/compte', builder: (_, _) => const AccountScreen()),
+    // Atelier de la miellerie, relié au poste local (01/01/2027).
+    GoRoute(path: '/miellerie', builder: (_, st) => MiellerieScreen(invitation: st.uri.queryParameters['poste'])),
     GoRoute(path: '/scanner', builder: (_, _) => const ScannerScreen()),
     GoRoute(
       path: '/tv-connecter',
@@ -865,7 +868,7 @@ GoRouter buildRouter(Api api) => GoRouter(
 /// Pages ouvertes par-dessus les onglets : centrées et encadrées sur tablette et ordinateur
 /// (WideFrame). Les onglets (StatefulShellRoute) gardent leur propre mise en page.
 /// Accueils d'espace et réglages : plus larges sur ordinateur (panneaux côte à côte).
-const _kWideRoutes = {'/equipe', '/equipe/organisations', '/equipe/saisons', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage'};
+const _kWideRoutes = {'/equipe', '/equipe/organisations', '/equipe/saisons', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage', '/miellerie'};
 
 List<RouteBase> _framed(List<RouteBase> routes) => [
   for (final r in routes)

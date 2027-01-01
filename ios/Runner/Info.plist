@@ -23,6 +23,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>CORABEILLE utilise votre position, à votre demande, pour calculer la livraison jusqu'à chez vous.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pour relier cet appareil au poste de la miellerie CORABEILLE, par le Wi-Fi de l'atelier.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Scanner les QR codes CORABEILLE, photographier un essaim pour l'Urgence abeilles et diffuser les directs.</string>
 	<key>NFCReaderUsageDescription</key>

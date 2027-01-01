@@ -19,6 +19,7 @@ import 'complete_account_screen.dart';
 import 'member_space.dart' show OrderMemberActions;
 import 'emcf_invoices.dart' show OrderInvoicesCard;
 import 'login_screen.dart';
+import 'miellerie_screen.dart' show MiellerieEntry;
 import '../core/live_sync.dart';
 
 class MeScreen extends StatelessWidget {
@@ -32,9 +33,16 @@ class MeScreen extends StatelessWidget {
       listenable: auth,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(auth.signedIn ? s.t('me') : s.t('login'))),
-        body: auth.signedIn
-            ? _Account(key: ValueKey(auth.userId))
-            : const LoginView(),
+        body: Column(
+          children: [
+            const MiellerieEntry(),
+            Expanded(
+              child: auth.signedIn
+                  ? _Account(key: ValueKey(auth.userId))
+                  : const LoginView(),
+            ),
+          ],
+        ),
       ),
     );
   }

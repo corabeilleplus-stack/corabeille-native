@@ -1,0 +1,120 @@
+// Aperçus des écrans de la miellerie sur tablette, avec un faux poste. À lancer à la main :
+// flutter test test_apercu/miellerie_apercu_test.dart --update-goldens
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:corabeille/api.dart';
+import 'package:corabeille/core/capabilities.dart';
+import 'package:corabeille/core/cart.dart';
+import 'package:corabeille/core/messages.dart';
+import 'package:corabeille/core/poste.dart';
+import 'package:corabeille/screens/miellerie_screen.dart';
+import 'package:corabeille/theme.dart';
+import 'package:corabeille/ui/common.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../test/fakes.dart';
+
+Future<void> _font(String family, String file) async {
+  final f = File(file);
+  if (!f.existsSync()) return;
+  await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())))).load();
+}
+
+Map<String, dynamic> _lot(String code, String stage, String state, int g) =>
+    {'code': code, 'stade': stage, 'etat': state, 'poids_g': g, 'reste_g': g};
+
+Object? _answer(String path) => switch (path) {
+      '/v1/personnes' => {
+          'personnes': [
+            for (final (i, n) in ['Administrateur (essai)', 'Opérateur (essai)', 'Qualité (essai)', 'Responsable (essai)'].indexed)
+              {'id': 'p$i', 'nom': n},
+          ],
+        },
+      '/v1/connexion' => {'session': 's'},
+      '/v1/moi' => {'id': 'p1', 'nom': 'Opérateur (essai)', 'role': 'operateur', 'atelier': 1},
+      '/v1/formats' => {'formats': [{'id': 1, 'nom': "Pot d'essai 500 g", 'poids_net_g': 500, 'tolerance_g': 5}]},
+      '/v1/lots' => {
+          'lots': [
+            _lot('R-000003', 'reception', 'en_controle', 18350),
+            _lot('V-000001', 'vrac', 'libre', 12400),
+            _lot('V-000002', 'vrac', 'bloque', 9800),
+            _lot('P-000001', 'fini', 'en_controle', 5010),
+          ],
+        },
+      _ => <String, dynamic>{},
+    };
+
+Future<void> _open(WidgetTester tester, {required bool registered}) async {
+  final store = MemoryPosteStore();
+  if (registered) store.values['cb-poste-lien'] = jsonEncode(PosteLink('192.168.1.10', 8443, 'ab' * 32, 'j').toJson());
+  poste = PosteService(store: store, transport: (_, _, path, _, _) async => (200, jsonEncode(_answer(path))));
+  tester.view.physicalSize = const Size(1600, 2200);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(AppScope(
+    api: Api(base: 'https://exemple.test'),
+    auth: FakeAuth(),
+    cart: Cart(),
+    messages: ServerMessages(),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const MiellerieScreen(),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _shot(String name) => expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    DeviceCaps.debugOverride = DeviceCaps.tablet;
+    await _font('Open Sans', 'assets/fonts/OpenSans.ttf');
+    await _font('Playfair Display', 'assets/fonts/PlayfairDisplay.ttf');
+    final root = Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter';
+    await _font('MaterialIcons', '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  });
+
+  testWidgets('relier la tablette', (tester) async {
+    await _open(tester, registered: false);
+    await _shot('miellerie-relier');
+  });
+
+  testWidgets('choisir son nom, accueil, réception, mise en pot', (tester) async {
+    await _open(tester, registered: true);
+    await _shot('miellerie-personnes');
+    await _tap(tester, 'mi-person-p1');
+    await tester.enterText(find.byKey(const Key('mi-code')), '4829');
+    await _tap(tester, 'mi-enter');
+    await _shot('miellerie-accueil');
+    await _tap(tester, 'mi-do-receive');
+    await _shot('miellerie-reception');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'mi-do-jar');
+    await _tap(tester, 'mi-pick-V-000001');
+    await _tap(tester, 'mi-format-1');
+    for (final g in ['501', '499', '502']) {
+      await tester.enterText(find.byKey(const Key('mi-jar')), g);
+      await _tap(tester, 'mi-jar-add');
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _shot('miellerie-mise-en-pot');
+    await poste.signOut();
+    await tester.pumpAndSettle();
+  });
+}
