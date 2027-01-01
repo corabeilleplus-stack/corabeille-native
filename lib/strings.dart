@@ -986,7 +986,110 @@ class S {
       'fr': 'Ne confirmez que pour une télévision qui est devant vous : elle ouvrira votre compte.',
       'en': 'Only confirm for a TV that is in front of you: it will open your account.',
     },
-    'tvl_approve': {'fr': 'Connecter cette télévision', 'en': 'Connect this TV'},
+    'tvl_approve': {
+      'fr': 'Connecter cette télévision',
+      'en': 'Connect this TV',
+    },
+    'tvl_sendCode': {
+      'fr': 'Oui, m\'envoyer le code',
+      'en': 'Yes, send me the code',
+    },
+    'tvl_codeSent': {
+      'fr': 'Un code unique à 6 chiffres vient d\'être envoyé. Il expire dans 10 minutes. Envoyé à :',
+      'en': 'A one-time 6-digit code was just sent. It expires in 10 minutes. Sent to:',
+    },
+    'tvl_confirmLabel': {
+      'fr': 'Code unique reçu',
+      'en': 'One-time code received',
+    },
+    'tvl_confirmWrong': {
+      'fr': 'Code unique incorrect.',
+      'en': 'Wrong one-time code.',
+    },
+    'tvl_confirmExpired': {
+      'fr': 'Code unique expiré : demandez-en un nouveau.',
+      'en': 'One-time code expired: ask for a new one.',
+    },
+    'tvl_resend': {
+      'fr': 'Renvoyer un code',
+      'en': 'Send a new code',
+    },
+    'tvl_notTv': {
+      'fr': 'Cet appareil n\'est pas reconnu comme une télévision : il ne peut pas ouvrir un compte.',
+      'en': 'This device is not recognised as a TV: it cannot open an account.',
+    },
+    'tvl_guestHelp': {
+      'fr': 'Sans compte : la télévision ouvre seulement les événements, les directs publics et les formations gratuites.',
+      'en': 'Without an account: the TV only opens events, public lives and free training.',
+    },
+    'tvl_guestButton': {
+      'fr': 'Regarder sans compte',
+      'en': 'Watch without an account',
+    },
+    'tvl_guestDone': {
+      'fr': 'C\'est fait : la télévision ouvre l\'accès public dans quelques secondes.',
+      'en': 'Done: the TV opens public access in a few seconds.',
+    },
+    'tvl_check': {
+      'fr': 'Vérifier l\'appareil',
+      'en': 'Check the device',
+    },
+    'tvl_checkTitle': {
+      'fr': 'Cet appareil demande à ouvrir votre compte',
+      'en': 'This device is asking to open your account',
+    },
+    'tvl_device': {
+      'fr': 'Appareil',
+      'en': 'Device',
+    },
+    'tvl_place': {
+      'fr': 'Lieu approximatif',
+      'en': 'Approximate place',
+    },
+    'tvl_placeUnknown': {
+      'fr': 'inconnu',
+      'en': 'unknown',
+    },
+    'tvl_kindTv': {
+      'fr': 'Télévision',
+      'en': 'TV',
+    },
+    'tvl_kindApp': {
+      'fr': 'Application CORABEILLE',
+      'en': 'CORABEILLE app',
+    },
+    'tvl_kindPhone': {
+      'fr': 'Téléphone ou tablette',
+      'en': 'Phone or tablet',
+    },
+    'tvl_kindComputer': {
+      'fr': 'Ordinateur',
+      'en': 'Computer',
+    },
+    'tvl_kindOther': {
+      'fr': 'Appareil inconnu',
+      'en': 'Unknown device',
+    },
+    'tvl_far': {
+      'fr': 'Cet appareil est dans un autre pays que vous. Ne confirmez pas si quelqu\'un vous a envoyé ce code.',
+      'en': 'This device is in a different country from you. Do not confirm if someone sent you this code.',
+    },
+    'tvl_trap': {
+      'fr': 'Confirmez seulement si la télévision est devant vous. CORABEILLE ne vous envoie jamais de code ni de lien à confirmer. Si vous l\'avez reçu par message, refusez.',
+      'en': 'Confirm only if the TV is in front of you. CORABEILLE never sends you a code or link to confirm. If you received it in a message, refuse.',
+    },
+    'tvl_no': {
+      'fr': 'Non, refuser',
+      'en': 'No, refuse',
+    },
+    'tvl_refused': {
+      'fr': 'Demande refusée. Cet appareil n\'a pas accès à votre compte.',
+      'en': 'Request refused. This device has no access to your account.',
+    },
+    'tvl_team': {
+      'fr': 'Compte d\'équipe ou d\'administration : il ne s\'ouvre pas sur une télévision, car cet écran est partagé. Utilisez un compte membre.',
+      'en': 'Team or administrator account: it cannot open on a TV, because that screen is shared. Use a member account.',
+    },
     'tvl_done': {
       'fr': 'Télévision connectée : elle s\'ouvre sur votre compte dans quelques secondes.',
       'en': 'TV connected: it opens on your account in a few seconds.',

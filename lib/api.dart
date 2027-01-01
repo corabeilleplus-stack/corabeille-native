@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 
 import 'core/config.dart';
+import 'core/device.dart' show isTelevision;
 import 'core/updates.dart' show kAppVersion;
 import 'models.dart';
 
@@ -65,7 +66,7 @@ typedef TokenProvider = Future<String?> Function();
 /// « Application CORABEILLE · Téléphone Android » au lieu d'un appareil inconnu.
 String get kUserAgent {
   final os = switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'Android',
+    TargetPlatform.android => isTelevision ? 'Android TV' : 'Android',
     TargetPlatform.iOS => 'iPhone',
     TargetPlatform.windows => 'Windows',
     TargetPlatform.macOS => 'Macintosh',
@@ -305,7 +306,7 @@ class Api {
     final res = await _client
         .post(
           Uri.parse('$base/api/tv/v1/$action'),
-          headers: {'accept': 'application/json', 'content-type': 'application/json'},
+          headers: await _headers(json: true),
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 30));

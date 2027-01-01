@@ -84,6 +84,7 @@ import 'screens/my_work.dart';
 import 'screens/software.dart';
 import 'screens/staff_personnel.dart';
 import 'core/hr_ping.dart';
+import 'core/tv_presence.dart';
 import 'screens/staff_finance.dart';
 import 'screens/staff_formations.dart';
 import 'screens/staff_entry.dart';
@@ -324,6 +325,7 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
     super.initState();
     _wasSignedIn = widget.auth.signedIn;
     widget.auth.addListener(_onAuth);
+    if (isTelevision) unawaited(TvPresence.instance.start(widget.api, widget.auth.signOut));
     // Temps actif (0183) : sans effet tant que la personne n'a pas pointé sur cet appareil.
     unawaited(HrPing.instance.start(widget.api, () => _router.routerDelegate.currentConfiguration.uri.path));
     _display.onUserChange = (p) => unawaited(_pushDisplay(p));
