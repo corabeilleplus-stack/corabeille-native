@@ -10,6 +10,7 @@ import 'package:corabeille/core/poste.dart';
 import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
 import 'package:corabeille/ui/common.dart';
+import 'package:corabeille/ui/qr_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -358,6 +359,59 @@ void main() {
       'perte_g': 20,
     });
     await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('transvasement : poids proposé, deux lots versés, résumé', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('V-000001', 'vrac'), _lot('V-000002', 'vrac', etat: 'libre', g: 5500), _lot('R-000001', 'reception')];
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-transfer');
+    expect(find.byKey(const Key('mi-pick-R-000001')), findsNothing);
+    await _tap(tester, 'mi-pick-V-000002');
+    await _tap(tester, 'mi-pick-V-000001');
+    await _type(tester, 'mi-pour-V-000001', '2,5');
+    await _type(tester, 'mi-container', 'MAT-3');
+    await _type(tester, 'mi-weight', '7,9');
+    await _tap(tester, 'mi-save');
+    expect(find.textContaining('V-000002 : 5,5 kg'), findsOneWidget);
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/transvasements').single.$4, {
+      'sources': [{'lot': 'V-000001', 'poids_g': 2500}, {'lot': 'V-000002', 'poids_g': 5500}],
+      'contenant': 'MAT-3',
+      'obtenu': {'valeur': 7900, 'motif': 'Balance non reliée au logiciel'},
+    });
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('administrateur : code donné, appareil relié par QR, appareil retiré', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.role = 'administrateur';
+    fake.answer = (path, _) => switch (path) {
+          '/v1/equipe' => (200, {'equipe': [{'id': 'p2', 'nom': 'Bio', 'role': 'qualite', 'code_choisi': false}]}),
+          '/v1/tablettes' => (200, {'tablettes': [{'id': 7, 'nom': 'Tablette 1'}]}),
+          '/v1/invitations/personne' || '/v1/invitations/tablette' => (200, {'code': 'ABCD2345'}),
+          _ => fake._default(path),
+        };
+    await _signIn(tester);
+    expect(find.byKey(const Key('mi-do-receive')), findsNothing);
+    await _tap(tester, 'mi-do-team');
+    expect(find.text('Qualité · pas encore de code'), findsOneWidget);
+    await _tap(tester, 'mi-give-p2');
+    expect(find.text('ABCD2345'), findsOneWidget);
+    await _tap(tester, 'mi-ok');
+    await _tap(tester, 'mi-add-device');
+    await _type(tester, 'mi-reason', 'Tablette 2');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/invitations/tablette').single.$4, {'nom': 'Tablette 2', 'atelier': 1});
+    final qr = tester.widget<QrView>(find.byType(QrView)).data;
+    final i = PosteInvitation.parse(qr)!;
+    expect((i.host, i.port, i.fingerprint, i.code), ('192.168.1.10', 8443, _print, 'ABCD2345'));
+    await _tap(tester, 'mi-ok');
+    await _tap(tester, 'mi-remove-7');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/tablettes/retrait').single.$4, {'tablette': 7});
     await _end(tester);
   });
 

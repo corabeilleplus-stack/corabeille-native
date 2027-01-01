@@ -109,6 +109,26 @@ void main() {
       final lot = await p.get('/v1/lots/${j['code']}');
       expect((lot['stade'], lot['pots']), ('fini', 10));
       expect(jsonList(lot['recoltes']).single['origine'], 'Rucher nord');
+      final t = await p.act('/v1/transvasements', {
+        'sources': [{'lot': 'V-000001', 'poids_g': 6971}],
+        'contenant': 'MAT-2',
+        'obtenu': _m(6900),
+      });
+      expect((t['code'], t['etat']), ('V-000002', 'en_controle'));
+      expect((await p.lotIn('MAT-2'))!['code'], 'V-000002');
+      await p.signOut();
+
+      await enter('administrateur');
+      final team = jsonList((await p.get('/v1/equipe'))['equipe']);
+      expect((team.length, team.every((x) => x['code_choisi'] == true)), (4, true));
+      final again = await p.ask('/v1/invitations/tablette', {'nom': 'Tablette 2', 'atelier': p.me!['atelier']});
+      final second = PosteService(store: MemoryPosteStore());
+      await second.register(PosteInvitation('127.0.0.1', 18443, print, '${again['code']}'));
+      expect(await second.people(), hasLength(4));
+      final device = jsonList((await p.get('/v1/tablettes'))['tablettes']).firstWhere((d) => d['nom'] == 'Tablette 2');
+      await p.act('/v1/tablettes/retrait', {'tablette': device['id']});
+      await expectLater(second.people(), throwsA(isA<PosteRefused>()));
+      second.dispose();
       await p.signOut();
       p.dispose();
     } finally {
