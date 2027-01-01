@@ -53,6 +53,12 @@ Object? _answer(String path) => switch (path) {
             {'id': 2, 'nom': 'Extracteur', 'validite_h': 168, 'avec_photo': true, 'fait_au': null, 'fait_par': null, 'a_faire': true},
           ],
         },
+      '/v1/ordres' => {
+          'ordres': [
+            {'numero': 12, 'etat': 'started', 'raison': null, 'format': 1, 'format_nom': "Pot d'essai 500 g", 'quantite': 24, 'faits': 10, 'en_stock': 10, 'pour_le': null, 'consigne': null, 'demandeur': 'Plateforme (essai)'},
+            {'numero': 13, 'etat': 'waiting', 'raison': 'Il manque 6 kg de miel contrôlé.', 'format': 2, 'format_nom': "Pot d'essai 1 kg", 'quantite': 12, 'faits': 0, 'en_stock': 0, 'pour_le': '2027-01-20', 'consigne': null, 'demandeur': 'Administrateur (essai)'},
+          ],
+        },
       '/v1/tablettes' => {'tablettes': [{'id': 1, 'nom': "Tablette d'essai"}]},
       '/v1/invitations/tablette' => {'code': 'ABCD2345'},
       '/v1/formats' => {'formats': [{'id': 1, 'nom': "Pot d'essai 500 g", 'poids_net_g': 500, 'tolerance_g': 5}]},
@@ -106,6 +112,8 @@ Future<void> _open(WidgetTester tester, {required bool registered}) async {
 Future<void> _shot(String name) => expectLater(find.byType(MaterialApp), matchesGoldenFile('png/$name.png'));
 
 Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }

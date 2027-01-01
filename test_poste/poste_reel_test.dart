@@ -112,6 +112,9 @@ void main() {
       await p.signOut();
 
       await enter('operateur');
+      // Ordre d'essai : le miel contrôlé suffit, on peut commencer.
+      final order = jsonList((await p.get('/v1/ordres'))['ordres']).single;
+      expect((order['etat'], order['quantite'], order['faits']), ('ready', 6, 0));
       final f = jsonList((await p.get('/v1/formats'))['formats']).single;
       await expectLater(
         p.act('/v1/mises-en-pot', {'lot': 'V-000001', 'format': f['id'], 'pots': [_m(400)], 'perte_g': 0}),

@@ -696,9 +696,12 @@ class _MeasureFormState extends _FormState<MeasureForm> {
 // ---------------------------------------------------------------------------- Mise en pot
 
 class JarringForm extends StatefulWidget {
-  const JarringForm({super.key, required this.lots, required this.formats});
+  const JarringForm({super.key, required this.lots, required this.formats, this.format});
   final List<Map<String, dynamic>> lots;
   final List<Map<String, dynamic>> formats;
+
+  /// Format déjà choisi, quand on part d'un ordre de production.
+  final int? format;
   @override
   State<JarringForm> createState() => _JarringFormState();
 }
@@ -710,7 +713,7 @@ class _JarringFormState extends _FormState<JarringForm> {
   final _why = TextEditingController(text: _kScaleReason);
   final _jars = <int>[];
   String? _lot;
-  int? _format;
+  late int? _format = widget.format;
   String? _note;
 
   @override

@@ -526,6 +526,55 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('ordres de production : attente, puis mise en pot avec le bon format', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('V-000001', 'vrac', etat: 'libre')];
+    final order = {
+      'numero': 7, 'etat': 'waiting', 'raison': 'Il manque 1,5 kg de miel contrôlé.', 'format': 1, 'format_nom': 'Pot 500 g',
+      'quantite': 6, 'faits': 0, 'en_stock': 0, 'pour_le': '2027-01-20', 'consigne': null, 'demandeur': 'Plateforme',
+    };
+    fake.answer = (path, _) => path == '/v1/ordres' ? (200, {'ordres': [order, for (var i = 1; i < 5; i++) {...order, 'numero': 7 + i}]}) : fake._default(path);
+    await _signIn(tester);
+    expect(find.byKey(const Key('mi-order-11')), findsNothing);
+    await _tap(tester, 'mi-orders-all');
+    expect(find.byKey(const Key('mi-order-11')), findsOneWidget);
+    fake.answer = (path, _) => path == '/v1/ordres' ? (200, {'ordres': [order]}) : fake._default(path);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+    await _signIn(tester);
+    expect(find.text('En attente'), findsOneWidget);
+    expect(find.textContaining('Il manque 1,5 kg'), findsOneWidget);
+    expect(find.byKey(const Key('mi-order-jar-7')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    order.addAll({'etat': 'started', 'raison': null, 'faits': 2});
+    await _signIn(tester);
+    expect(find.textContaining('2 pots remplis sur 6'), findsOneWidget);
+    await _tap(tester, 'mi-order-jar-7');
+    await _tap(tester, 'mi-pick-V-000001');
+    // Le format vient de l'ordre : on pèse tout de suite.
+    await _type(tester, 'mi-jar', '500');
+    await _tap(tester, 'mi-jar-add');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    // Tout est rempli : il reste les étiquettes. Un poste ancien ne connaît pas les ordres.
+    order['faits'] = 6;
+    await _signIn(tester);
+    expect(find.textContaining('Tous les pots sont remplis'), findsOneWidget);
+    expect(find.byKey(const Key('mi-order-jar-7')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+    fake.answer = (path, _) => path == '/v1/ordres' ? (404, {'erreur': 'Appel inconnu.'}) : fake._default(path);
+    await _signIn(tester);
+    expect(find.text('À produire'), findsNothing);
+    expect(find.byKey(const Key('mi-lot-V-000001')), findsOneWidget);
+    await _end(tester);
+  });
+
   testWidgets('étiquettes de vente : demande, attente, impression, étiquette ratée', (tester) async {
     final (fake, _) = await _open(tester);
     fake.lots = [_lot('P-000001', 'fini', etat: 'libre')];

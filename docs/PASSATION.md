@@ -1403,3 +1403,8 @@ Même version : étiquettes de vente des pots
 - `miellerie_vente.dart`. L'administrateur relie chaque format de pot à un produit de la boutique (« Produits vendus » : référence, nom, mois de conservation). Quand la qualité libère un lot de pots, le poste 0.6.0 l'annonce à `/api/etiquetage` et reçoit un numéro par pot ; la fiche du lot imprime alors la planche de `core/label_sheet_pdf.dart` (24 par feuille A4). Les étiquettes ratées sont signalées et sortent du stock.
 - L'application ne parle pas à la plateforme ici : c'est le poste qui a la clé. Avec un poste plus ancien, cette partie n'apparaît pas. Une base d'essai ne reçoit jamais de vrais numéros.
 - Correction de `core/label_sheet_pdf.dart` : la planche sortait sur deux colonnes, et 24 étiquettes n'en donnaient que 14 sur la feuille. Les places sont maintenant calculées (marge de 0,5 mm en haut et en bas : 8 × 37 = 296 mm). Le site garde une marge de 4,5 mm (`views/admin/LabelSheet.jsx`), à corriger de son côté.
+
+## 0.153.0, session Logiciels (01/01/2027) : ordres de production sur la tablette
+
+- `miellerie_orders.dart` : en haut de l'accueil de la miellerie, ce que la plateforme demande de produire (`/v1/ordres` du poste 0.7.0), les trois ordres les plus pressés d'abord. En attente (miel manquant, avec la raison), à commencer, commencé. Le bouton ouvre la mise en pot avec le format de l'ordre. Un ordre ne se refuse pas (décision du propriétaire) ; il se termine quand ses pots sont en stock.
+- Avec un poste plus ancien, cette partie n'apparaît pas. Les ordres se créent sur la plateforme (`/admin/production`, demande n° 101 du site).

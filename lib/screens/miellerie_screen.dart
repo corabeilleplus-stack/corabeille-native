@@ -19,6 +19,7 @@ import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
 import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
+import 'miellerie_orders.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
 import 'miellerie_vente.dart';
@@ -466,6 +467,8 @@ class _HomeState extends State<_Home> {
   List<Map<String, dynamic>>? _lots;
   /// Nettoyages prévus ; null avec un poste d'avant la version 0.5.0.
   List<Map<String, dynamic>>? _cleaning;
+  List<Map<String, dynamic>> _orders = const [];
+  bool _allOrders = false;
   Object? _error;
   bool _busy = false;
 
@@ -479,9 +482,11 @@ class _HomeState extends State<_Home> {
     try {
       final lots = jsonList((await poste.get('/v1/lots'))['lots']);
       final cleaning = await loadCleaning();
+      final orders = await loadOrders();
       if (mounted) {
         setState(() {
           _lots = lots;
+          _orders = orders;
           _cleaning = cleaning;
           _error = null;
         });
@@ -507,6 +512,9 @@ class _HomeState extends State<_Home> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _jar({int? format}) => _open((lots) async =>
+      JarringForm(lots: lots, formats: jsonList((await poste.get('/v1/formats'))['formats']), format: format));
 
   Future<void> _scanLot() async {
     final scanned = await scanCode(context);
@@ -560,11 +568,7 @@ class _HomeState extends State<_Home> {
         ('temperature', Icons.thermostat, () => _open((l) async => MeasureForm(lots: l, humidity: false))),
       ],
       if (_kWorkshop.contains(role))
-        (
-          'jar',
-          Icons.inventory_2_outlined,
-          () => _open((l) async => JarringForm(lots: l, formats: jsonList((await poste.get('/v1/formats'))['formats'])))
-        ),
+        ('jar', Icons.inventory_2_outlined, _jar),
       if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
       if (role == 'administrateur') ('products', Icons.sell_outlined, () => _open((_) async => const ProductsPage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
@@ -598,6 +602,22 @@ class _HomeState extends State<_Home> {
                 ],
               ),
             ),
+          if (_orders.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(s.t('mi_orders'), style: t.titleLarge),
+            for (final o in _allOrders ? _orders : _orders.take(3))
+              OrderCard(
+                o,
+                // Sans miel contrôlé, la mise en pot n'aurait aucun lot à proposer.
+                onJar: _kWorkshop.contains(role) && !blocked && o['etat'] != 'waiting' ? () => _jar(format: asInt(o['format'])) : null,
+              ),
+            if (!_allOrders && _orders.length > 3)
+              TextButton(
+                key: const Key('mi-orders-all'),
+                onPressed: () => setState(() => _allOrders = true),
+                child: Text(s.t('mi_ordersAll', {'n': '${_orders.length}'})),
+              ),
+          ],
           const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, box) {
