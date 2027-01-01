@@ -53,6 +53,7 @@ class FakeInstaller implements ApkInstaller {
   bool ok = false;
   int settingOpened = 0;
   String? installed;
+  bool refuse = false;
   @override
   Future<String> folder() async => dir;
   @override
@@ -60,13 +61,16 @@ class FakeInstaller implements ApkInstaller {
   @override
   Future<void> openSetting() async => settingOpened++;
   @override
-  Future<void> install(String path) async => installed = path;
+  Future<void> install(String path) async {
+    if (refuse) throw const ProcessException('installateur', []);
+    installed = path;
+  }
 }
 
-Api apkServer(List<int> apk, String sum) => Api(
+Api apkServer(List<int> apk, String sum, {String platform = 'android'}) => Api(
   base: 'https://exemple.test',
   client: MockClient((req) async {
-    if (req.url.path == '/api/application/android') {
+    if (req.url.path == '/api/application/$platform') {
       return http.Response.bytes(apk, 200);
     }
     return http.Response(
@@ -75,7 +79,7 @@ Api apkServer(List<int> apk, String sum) => Api(
         'release': {
           'version': '0.7.0',
           'files': [
-            {'platform': 'android', 'url': '/api/application/android', 'sha256': sum},
+            {'platform': platform, 'url': '/api/application/$platform', 'sha256': sum},
           ],
         },
       }),
@@ -164,6 +168,44 @@ void main() {
     expect(u.phase, UpdatePhase.failed);
     expect(inst.installed, isNull);
     expect(File('${dir.path}/CORABEILLE-0.7.0.apk').existsSync(), isFalse);
+  });
+
+  test('Windows : téléchargée dans l\'application, vérifiée, installateur ouvert', () async {
+    final exe = utf8.encode('installateur-officiel');
+    final dir = Directory.systemTemp.createTempSync('maj');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final inst = FakeInstaller(dir.path)..ok = true;
+    final opened = <Uri>[];
+    Updates make(String sum) => Updates(
+      apkServer(exe, sum, platform: 'windows'),
+      current: '0.6.0',
+      platform: 'windows',
+      installer: inst,
+      opener: (u) async {
+        opened.add(u);
+        return true;
+      },
+    );
+    final u = make(sha256.convert(exe).toString());
+    await u.check();
+    expect(u.inApp, isTrue);
+    expect(await u.install(), isTrue);
+    expect(inst.installed, '${dir.path}/CORABEILLE-0.7.0.exe');
+    expect(opened, isEmpty);
+    // Fichier différent : jamais ouvert, ni ici ni par le navigateur.
+    inst.installed = null;
+    final bad = make('a' * 64);
+    await bad.check();
+    expect(await bad.install(), isFalse);
+    expect(inst.installed, isNull);
+    expect(opened, isEmpty);
+    // Windows refuse l'installateur : le navigateur prend le relais.
+    inst.refuse = true;
+    final no = make(sha256.convert(exe).toString());
+    await no.check();
+    expect(await no.install(), isTrue);
+    expect(no.phase, UpdatePhase.idle);
+    expect(opened.single.path, '/api/application/windows');
   });
 
   test('déjà à jour, ou plateforme sans fichier : rien', () async {

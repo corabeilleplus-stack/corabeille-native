@@ -104,8 +104,10 @@ String _label(S s, Updates u) => switch (u.phase) {
 Future<void> runUpdate(BuildContext context, Updates u) async {
   final s = S.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final inApp = u.inApp;
   final ok = await u.install();
-  if (u.platform == 'android') {
+  // « idle » : l'installateur n'a pas pu s'ouvrir, le navigateur a pris le relais.
+  if (inApp && u.phase != UpdatePhase.idle) {
     if (!ok) {
       messenger?.showSnackBar(SnackBar(content: Text(s.t('updateInstallFailed'))));
     }

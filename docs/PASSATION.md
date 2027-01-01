@@ -1411,3 +1411,10 @@ Même version : étiquettes de vente des pots
 - Mise en stock (décision du propriétaire, 01/01/2027) : un pot entre dans le stock de la boutique quand il est étiqueté et scanné. `miellerie_scan.dart` enchaîne les pots (caméra, douchette ou numéro tapé) par `/v1/scans`, appel répétable du poste ; sans Internet, le poste garde les scans et les envoie plus tard. La fiche du lot dit combien de pots sont scannés, en stock ou refusés. Côté site : migration 0250.
 - Balance reliée au poste (0.9.0, `/v1/machines`) : « Lire la balance » remplit le poids dans les formulaires de la miellerie. Le bouton est absent sans balance ou avec un poste plus ancien. Un poids corrigé à la main redevient une saisie à la main, avec sa raison.
 - « Personnes et appareils » : un administrateur coupe ou rend l'accès d'une personne sur place, même sans Internet (poste 0.9.0, `/v1/equipe/coupure` et `/retour` ; décision du propriétaire, 01/01/2027). Bouton absent avec un poste plus ancien.
+
+## Mise à jour sous Windows dans l'application (01/01/2027, version 0.153.0)
+
+Propriétaire : « je n'arrive pas à télécharger et installer ». `lib/core/updates.dart` : sous Windows, l'application
+télécharge l'installateur officiel, vérifie son empreinte publiée, le lance (`WindowsInstaller`), puis se ferme pour
+libérer ses fichiers. Si Windows refuse de l'ouvrir, le navigateur prend le relais. À essayer sur un vrai ordinateur.
+L'installateur n'est pas signé : Windows peut encore le bloquer (certificat de signature à décider par le propriétaire).
