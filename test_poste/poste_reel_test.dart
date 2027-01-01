@@ -81,7 +81,9 @@ void main() {
       for (var i = 0; i < 2; i++) {
         await p.ask('/v1/photos', {'lot': 'R-000001', 'image': photo, 'legende': 'Hausse 4'});
       }
-      final kept = jsonList((await p.get('/v1/lots/R-000001'))['photos']).single;
+      final sheet = await p.get('/v1/lots/R-000001');
+      expect((sheet['contenant'], sheet['cree_au'] is int), ('SEAU-12', true));
+      final kept = jsonList(sheet['photos']).single;
       expect((await p.get('/v1/photos/${kept['id']}'))['image'], photo);
       lose = true;
       await expectLater(

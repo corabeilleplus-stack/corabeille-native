@@ -9,6 +9,7 @@ import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/core/poste.dart';
 import 'package:corabeille/core/scan_target.dart';
+import 'package:corabeille/screens/miellerie_label.dart';
 import 'package:corabeille/screens/miellerie_photos.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
 import 'package:corabeille/ui/common.dart';
@@ -451,6 +452,35 @@ void main() {
     await _tap(tester, 'mi-photo-4');
     expect(find.byKey(const Key('mi-photo-big')), findsOneWidget);
     await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('étiquette interne : PDF fabriqué ; code du lot reconnu au scan', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('V-000001', 'vrac')];
+    fake.answer = (path, _) {
+      final (status, r) = fake._default(path);
+      return (status, path == '/v1/lots/V-000001' ? {...r! as Map, 'cree_au': 1798800000, 'contenant': 'MAT-1'} : r);
+    };
+    Uint8List? pdf;
+    LotLabelDialog.debugPrint = (p) async => pdf = p;
+    addTearDown(() => LotLabelDialog.debugPrint = null);
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-humidity');
+    await _type(tester, 'mi-find', 'v-000001');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(fake.to('/v1/contenant'), isEmpty);
+    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'V-000001');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'mi-lot-V-000001');
+    await _tap(tester, 'mi-label');
+    await tester.tap(find.byKey(const Key('mi-print')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
+    expect(find.byType(LotLabelDialog), findsNothing);
     await _end(tester);
   });
 
