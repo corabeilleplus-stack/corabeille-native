@@ -1360,7 +1360,7 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   (inboxUnread).
 - Essais : test/inbox_staff_test.dart (+7).
 
-## Logiciels installés sur place (serveur 0248, 01/01/2027)
+## Logiciels installés sur place (serveur 0248, 01/01/2027, publié en 0.151.0)
 
 - `screens/software.dart` (`/equipe/logiciels`, lien `/admin/logiciels`) : même page que le site. softwareMine,
   softwareTicket (billet à usage unique) ; sur Windows et Ubuntu, le fichier va dans le dossier choisi, son empreinte
