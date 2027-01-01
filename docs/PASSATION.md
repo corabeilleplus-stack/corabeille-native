@@ -1367,3 +1367,22 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   SHA-256 est vérifiée (sinon il est effacé), puis il s'ouvre ou s'installe par une commande à copier. Sur téléphone et
   Mac : la page dit d'utiliser l'ordinateur. Administrateur : accès par personne (softwareAdmin, softwareAccessSet).
 - Entrées : espace équipe et espace terrain. Essais : test/software_test.dart (7).
+
+## 0.148.0, session Logiciels (01/01/2027) : écrans de la miellerie
+
+- `/miellerie` (`screens/miellerie_screen.dart`, actions dans `miellerie_forms.dart`) : relier l'appareil au poste
+  avec son QR, choisir son nom et taper son code, puis réception, extraction, humidité, température, mise en pot,
+  fiche d'un lot, libération et blocage par la qualité. Marche sans Internet et sans compte CORABEILLE.
+- `core/poste.dart` : liaison HTTPS par le Wi-Fi avec le logiciel du dépôt corabeille-production, et avec lui seul
+  (exception écrite dans AGENTS.md). Une action dont la réponse s'est perdue est gardée dans le coffre puis renvoyée
+  avec le même identifiant. Connexion fermée après 5 minutes sans toucher l'écran.
+- Entrées : scanner de l'application (QR `cbposte:1:…`), puis tuile en haut de l'onglet Moi sur un appareil relié.
+- Balances non reliées : chaque poids tapé porte son motif. Pas encore là : transvasement, étiquettes, photos,
+  gestion des personnes et des tablettes.
+- Essais : `test/miellerie_test.dart` (15) ; contre le vrai poste, à la main : `test_poste/` ; images : `test_apercu/`.
+
+## 0.149.0, session Logiciels (01/01/2027) : transvasement et administration de la miellerie
+
+- Transvasement (`TransferForm`) : plusieurs lots de vrac, poids versé proposé = tout ce qui reste ; le nouveau lot repasse en contrôle.
+- `miellerie_team.dart`, administrateur seulement : code à usage unique pour une personne, QR pour relier un autre appareil, retrait d'un appareil. Demande le poste 0.3.0 (`/v1/equipe`) ; avec un poste plus ancien, l'écran dit de mettre à jour.
+- Pas encore là : étiquettes, photos.
