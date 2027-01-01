@@ -139,6 +139,7 @@ void overlayMain() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await detectTelevision();
   final auth = await SupabaseAuthService.open();
   final api = Api(token: auth.token);
   final updates = Updates(api)..start();
@@ -456,6 +457,8 @@ class _CorabeilleAppState extends State<CorabeilleApp> {
                           mq.disableAnimations || d.reducedMotion,
                       highContrast: mq.highContrast || d.highContrast,
                       boldText: mq.boldText || d.boldText,
+                      // Télécommande : chaque champ se quitte avec les flèches.
+                      navigationMode: isTelevision ? NavigationMode.directional : mq.navigationMode,
                     ),
                     child: _grayscale(
                       d.grayscale,

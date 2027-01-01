@@ -103,6 +103,11 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+        // Canal « corabeille/appareil » : télévision (Android TV, Google TV, Fire TV) ou non.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/appareil")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "television") result.success(isTelevision()) else result.notImplemented()
+            }
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "corabeille/partage")
             .also { ch ->
                 ch.setMethodCallHandler { call, result ->
@@ -152,12 +157,17 @@ class MainActivity : FlutterFragmentActivity() {
                     // Ouvre le réglage Android qui autorise CORABEILLE à installer ses mises à jour.
                     "reglage" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:$packageName"),
-                                ),
-                            )
+                            try {
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:$packageName"),
+                                    ),
+                                )
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                // Certaines télévisions n'ont pas cet écran : réglages généraux.
+                                startActivity(Intent(Settings.ACTION_SETTINGS))
+                            }
                         }
                         result.success(true)
                     }
@@ -223,6 +233,13 @@ class MainActivity : FlutterFragmentActivity() {
         }
         voiceResult?.success(text)
         voiceResult = null
+    }
+
+    private fun isTelevision(): Boolean {
+        val mode = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+        return mode == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature("amazon.hardware.fire_tv")
     }
 
     private fun canInstall(): Boolean =

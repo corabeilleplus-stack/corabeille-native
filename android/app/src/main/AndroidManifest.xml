@@ -34,6 +34,7 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <application
@@ -102,6 +103,8 @@
                 <data android:host="www.corabeille.com"/>
                 <data android:pathPrefix="/v/"/>
                 <data android:pathPrefix="/directs/"/>
+                <!-- QR de connexion d'une télévision (01/01/2027) : écran « Connecter une télévision ». -->
+                <data android:path="/tv"/>
                 <!-- Billets, QR d'entrée et invitations d'événement (14/12/2026). -->
                 <data android:pathPrefix="/billet/"/>
                 <data android:pathPrefix="/entree/"/>

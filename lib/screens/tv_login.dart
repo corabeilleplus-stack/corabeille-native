@@ -61,10 +61,24 @@ class _TvLoginPanelState extends State<TvLoginPanel> {
       });
       _timer = Timer.periodic(every, (_) => unawaited(_poll()));
     } on ApiError catch (e) {
-      if (mounted) setState(() => _problem = e.status == 503 ? s.t('tvl_unavailable') : s.t('tvl_error'));
+      if (e.status == 429) {
+        _fail(s.t('tvl_busy'), const Duration(minutes: 2));
+      } else if (e.status == 503) {
+        _fail(s.t('tvl_unavailable'));
+      } else {
+        _fail(s.t('tvl_error'), const Duration(seconds: 30));
+      }
     } catch (_) {
-      if (mounted) setState(() => _problem = s.t('tvl_error'));
+      _fail(s.t('tvl_error'), const Duration(seconds: 30));
     }
+  }
+
+  /// Message clair, puis nouvel essai tout seul : la personne n'a rien à faire à la télécommande.
+  void _fail(String message, [Duration? again]) {
+    if (!mounted) return;
+    _timer?.cancel();
+    setState(() => _problem = message);
+    if (again != null) _timer = Timer(again, () => unawaited(_start()));
   }
 
   Future<void> _poll() async {
@@ -77,7 +91,13 @@ class _TvLoginPanelState extends State<TvLoginPanel> {
       final state = '${j['state']}';
       if (state == 'approved' && j['token_hash'] is String) {
         _timer?.cancel();
-        await scope.auth.signInWithTokenHash(j['token_hash'] as String);
+        try {
+          await scope.auth.signInWithTokenHash(j['token_hash'] as String);
+        } catch (_) {
+          // Le lien ne sert qu'une fois : un nouveau code est demandé.
+          if (mounted) _fail(S.of(context).t('tvl_error'), const Duration(seconds: 5));
+          return;
+        }
         unawaited(HapticFeedback.mediumImpact());
         if (mounted) context.go('/moi');
       } else if (state == 'needs_phone') {
@@ -105,20 +125,47 @@ class _TvLoginPanelState extends State<TvLoginPanel> {
         Text(_problem!, key: const Key('tvl-problem'), textAlign: TextAlign.center)
       else if (r == null)
         const Center(child: CircularProgressIndicator())
-      else ...[
-        Center(child: QrView('${r['verify_url']}', size: 260)),
-        const SizedBox(height: 16),
-        Text(s.t('tvl_scan'), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text(s.t('tvl_orCode'), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        SelectableText(
-          '${r['display_code']}',
-          key: const Key('tvl-code'),
-          textAlign: TextAlign.center,
-          style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 6, color: Brand.gold),
+      else
+        // QR à gauche, code à droite : tout tient sur l'écran d'une télévision (960 × 540 points).
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 32,
+          runSpacing: 16,
+          children: [
+            QrView('${r['verify_url']}', size: 220),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(s.t('tvl_scan'), textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  Text(s.t('tvl_orCode'), textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    child: Text(
+                      '${r['display_code']}',
+                      key: const Key('tvl-code'),
+                      style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      const SizedBox(height: 12),
+      // Premier bouton choisi à la télécommande : l'écran reste sur le QR.
+      Center(
+        child: OutlinedButton.icon(
+          key: const Key('tvl-new'),
+          autofocus: true,
+          onPressed: () => unawaited(_start()),
+          icon: const Icon(Icons.refresh),
+          label: Text(s.t('tvl_newCode')),
+        ),
+      ),
       if (widget.onPhoneLogin != null) ...[
         const SizedBox(height: 16),
         TextButton(
@@ -170,7 +217,14 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
       if (mounted) setState(() => _done = true);
     } on ApiError catch (e) {
       if (mounted) {
-        final msg = e.status == 503 ? s.t('tvl_unavailable') : e.status == 422 ? s.t('tvl_invalid') : s.t('tvl_unknown');
+        final msg = s.t(switch (e.status) {
+          404 => 'tvl_unknown',
+          403 || 423 => 'tvl_blocked',
+          422 => 'tvl_invalid',
+          429 => 'tvl_tooMany',
+          503 => 'tvl_unavailable',
+          _ => 'tvl_error',
+        });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
@@ -191,9 +245,15 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
           const SizedBox(height: 12),
           if (_done)
             Text(s.t('tvl_done'), key: const Key('tva-done'), textAlign: TextAlign.center)
-          else if (!signedIn)
-            Text(s.t('tvl_loginFirst'), textAlign: TextAlign.center)
-          else ...[
+          else if (!signedIn) ...[
+            Text(s.t('tvl_loginFirst'), textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('tva-login'),
+              onPressed: () => context.go('/moi'),
+              child: Text(s.t('login')),
+            ),
+          ] else ...[
             Text(s.t('tvl_help'), textAlign: TextAlign.center),
             const SizedBox(height: 16),
             TextField(

@@ -1418,3 +1418,19 @@ Propriétaire : « je n'arrive pas à télécharger et installer ». `lib/core/u
 télécharge l'installateur officiel, vérifie son empreinte publiée, le lance (`WindowsInstaller`), puis se ferme pour
 libérer ses fichiers. Si Windows refuse de l'ouvrir, le navigateur prend le relais. À essayer sur un vrai ordinateur.
 L'installateur n'est pas signé : Windows peut encore le bloquer (certificat de signature à décider par le propriétaire).
+
+## Télévision reconnue et connexion réparée (01/01/2027)
+
+Demande du propriétaire : corriger « la partie logiciel application pour les tv et la connexion ».
+
+- Cause : l'application devinait la télévision par la taille (600 points au moins) et par la
+  télécommande. Une télévision Full HD mesure 960 × 540 points et Flutter n'annonce jamais la
+  télécommande : une vraie télévision était prise pour un téléphone, sans QR ni code.
+- `lib/core/device.dart` : `isTelevision`, demandé une fois à Android au lancement (canal
+  « corabeille/appareil », `MainActivity.kt` : mode télévision, Leanback ou Fire TV).
+- `lib/screens/tv_login.dart` : QR et code côte à côte (visibles sans défiler), bouton « Nouveau
+  code » choisi d'office, nouvel essai tout seul, message juste selon le refus du serveur.
+- Le QR lu avec l'appareil photo du téléphone ouvre « Connecter une télévision » (`/tv`).
+- Adresse à taper sur la télévision : corabeille.com/apk. Elle vient du site : mettre le site en
+  ligne AVANT de publier cette version.
+- Pas encore essayé sur une vraie télévision.
