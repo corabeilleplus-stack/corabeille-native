@@ -1434,3 +1434,15 @@ Demande du propriétaire : corriger « la partie logiciel application pour les t
 - Adresse à taper sur la télévision : corabeille.com/apk. Elle vient du site : mettre le site en
   ligne AVANT de publier cette version.
 - Pas encore essayé sur une vraie télévision.
+
+## 0.154.0 (01/01/2027) : télévision, code unique et accès sans compte
+
+Propriétaire : avec un compte, un code unique est reçu avant de connecter la télévision ; sans compte, un scan suffit
+pour les contenus publics ; suivi strict des appareils. Comptes d'équipe et d'administration toujours refusés.
+
+- `tv_login.dart` : le téléphone montre l'appareil et le lieu, demande le code (`tvLoginCode`), puis confirme
+  (`tvLoginApprove`, `confirm`) ; « Regarder sans compte » appelle `tvGuestApprove`.
+- `tv_presence.dart` : la télévision signale sa présence au démarrage puis toutes les 5 minutes (`pulse`) ; déconnectée
+  par le serveur, elle oublie le compte. Côté site : demande n° 105 et migration 0252.
+- Limite : sans compte, l'application de télévision garde ses autres pages publiques (boutique, fil).
+- Pas essayé sur une vraie télévision.
