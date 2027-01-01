@@ -1360,6 +1360,16 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   (inboxUnread).
 - Essais : test/inbox_staff_test.dart (+7).
 
+## Logiciels installés sur place (serveur 0248, 01/01/2027, publié en 0.151.0)
+
+- `screens/software.dart` (`/equipe/logiciels`, lien `/admin/logiciels`) : même page que le site. softwareMine,
+  softwareTicket (billet à usage unique) ; sur Windows et Ubuntu, le fichier va dans le dossier choisi, son empreinte
+  SHA-256 est vérifiée (sinon il est effacé), puis il s'ouvre ou s'installe par une commande à copier. Sur téléphone et
+  Mac : la page dit d'utiliser l'ordinateur. Administrateur : accès par personne (softwareAdmin, softwareAccessSet).
+- `core/installed_software.dart` : version vraiment installée (registre Windows, paquets Ubuntu) ; la page propose la mise à
+  jour ou dit que tout est à jour. Sur téléphone et tablette : mise à jour de l'application (UpdateTile).
+- Entrées : espace équipe et espace terrain, cachées sans autorisation (softwareVisible). Essais : test/software_test.dart (10).
+
 ## 0.148.0, session Logiciels (01/01/2027) : écrans de la miellerie
 
 - `/miellerie` (`screens/miellerie_screen.dart`, actions dans `miellerie_forms.dart`) : relier l'appareil au poste

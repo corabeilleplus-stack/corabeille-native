@@ -63,6 +63,7 @@ String routeForServerUrl(String? url) {
   final q = full?.queryParameters ?? Uri.tryParse(url)?.queryParameters ?? const {};
   const native = {
     '/admin/preparation': '/equipe/preparation',
+    '/admin/logiciels': '/equipe/logiciels',
     '/admin/boutique': '/equipe/stock',
     '/admin/stock': '/equipe/stock',
     '/admin/diagnostics': '/equipe/diagnostics',
