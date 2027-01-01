@@ -60,6 +60,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
   Object? _error;
   Timer? _timer;
   bool _busy = false;
+  bool _software = false;
   final _msg = TextEditingController();
 
   @override
@@ -68,6 +69,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_load());
+      unawaited(_loadSoftware());
       if (widget.poll) {
         _timer = Timer.periodic(const Duration(seconds: 30), (_) {
           if (appInForeground()) _load();
@@ -101,6 +103,14 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
     } catch (e) {
       if (mounted && _d == null) setState(() => _error = e);
     }
+  }
+
+  /// Tuile « Logiciels » : cachée sans autorisation, ou si le serveur ne répond pas.
+  Future<void> _loadSoftware() async {
+    try {
+      final d = jsonMap(await AppScope.of(context).api.fn('softwareVisible'));
+      if (mounted) setState(() => _software = d['visible'] == true);
+    } catch (_) {}
   }
 
   void _say(String t) =>
@@ -311,7 +321,8 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             onTap: () => context.push('/equipe/diagnostics'),
           ),
         ),
-        // Logiciels installés sur place : la page dit qui peut télécharger (serveur 0248).
+        // Logiciels installés sur place : seulement pour un compte autorisé (serveur 0248).
+        if (_software)
         Card(
           child: ListTile(
             key: const Key('field-software'),

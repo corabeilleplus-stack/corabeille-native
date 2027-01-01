@@ -2,7 +2,9 @@
 //  • softwareMine : les logiciels ouverts à la personne ; softwareTicket : billet à usage unique pour un fichier ;
 //  • sur un ordinateur, le fichier est enregistré dans le dossier choisi, son empreinte SHA-256 est vérifiée, puis il
 //    s'ouvre (Windows) ou s'installe par une commande à copier (Ubuntu) ; un fichier différent est effacé ;
-//  • sur un téléphone : rien à télécharger, la page dit de l'ouvrir sur l'ordinateur ;
+//  • le système de l'appareil choisit le fichier, et la version déjà installée est lue (core/installed_software.dart) :
+//    la page propose alors la mise à jour, ou dit que tout est à jour ;
+//  • sur un téléphone ou une tablette : la mise à jour de l'application elle-même ; le logiciel va sur l'ordinateur ;
 //  • administrateur : softwareAdmin et softwareAccessSet (qui peut télécharger quoi, derniers téléchargements).
 // Les droits sont décidés par le serveur, encore une fois au moment où le fichier part.
 import 'dart:async';
@@ -15,11 +17,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../core/installed_software.dart';
 import '../core/json.dart';
 import '../core/updates.dart' show downloadPlatform;
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart' show SectionTitle;
+import '../ui/update_banner.dart' show UpdateTile;
 
 const kSoftware = ['production', 'ruchers', 'rh', 'comptabilite'];
 
@@ -44,12 +48,13 @@ Future<String?> _pickFolder() => FilePicker.pickDirectory().then((u) => u?.toFil
 Future<bool> _openFile(String path) => launchUrl(Uri.file(path));
 
 class SoftwareScreen extends StatefulWidget {
-  const SoftwareScreen({super.key, this.platform, this.pickFolder = _pickFolder, this.openFile = _openFile});
+  const SoftwareScreen({super.key, this.platform, this.pickFolder = _pickFolder, this.openFile = _openFile, this.installed = installedSoftware});
 
   /// Système de l'appareil (remplaçable en essai).
   final String? platform;
   final Future<String?> Function() pickFolder;
   final Future<bool> Function(String path) openFile;
+  final Future<String?> Function(String software, String? platform) installed;
   @override
   State<SoftwareScreen> createState() => _SoftwareScreenState();
 }
@@ -63,6 +68,7 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
   double? _progress;
   String? _access;
   final _done = <int, String>{};
+  final _installed = <String, String>{};
 
   bool get _computer => _platform == 'windows' || _platform == 'linux';
 
@@ -79,6 +85,12 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
     final api = AppScope.of(context).api;
     try {
       final d = jsonMap(await api.fn('softwareMine'));
+      if (_computer) {
+        for (final x in jsonList(d['software'])) {
+          final v = await widget.installed('${x['key']}', _platform);
+          v == null ? _installed.remove('${x['key']}') : _installed['${x['key']}'] = v;
+        }
+      }
       if (mounted) setState(() => (_d = d, _error = null));
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -175,7 +187,10 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
                       EmptyState(s.t('lgs_none'), icon: Icons.install_desktop)
                     else ...[
                       if (!_computer)
-                        Card(child: ListTile(leading: const Icon(Icons.computer), title: Text(s.t('lgs_useComputer')))),
+                        ...[
+                          const Card(child: UpdateTile()),
+                          Card(child: ListTile(leading: const Icon(Icons.computer), title: Text(s.t('lgs_useComputer')))),
+                        ],
                       for (final x in list) _card(x, d['connected'] == true),
                     ],
                     if (_admin != null) ..._adminPart(_admin!),
@@ -191,6 +206,10 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
     final r = jsonMap(x['release']);
     final all = jsonList(r['files']);
     final files = [for (final f in all) if (f['platform'] == _platform) f];
+    final main = [for (final f in files) if (f['kind'] == 'simple') f];
+    final others = [for (final f in files) if (f['kind'] != 'simple') f];
+    final have = _installed[key];
+    final newer = have != null && isNewer('${r['version']}', have);
     return Card(
       key: Key('lgs-$key'),
       child: Padding(
@@ -212,14 +231,32 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
             ].where((t) => t.isNotEmpty).join(' · ')),
             if (r['trial'] == true) Text(s.t('lgs_trial'), style: theme.bodySmall),
             if (_computer && files.isEmpty) Text(s.t('lgs_noFile')),
-            if (_computer) for (final f in files) _file(key, f),
+            if (have != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  s.t(newer ? 'lgs_haveOld' : 'lgs_haveLast', {'v': have}),
+                  key: Key('lgs-have-$key'),
+                  style: theme.titleSmall,
+                ),
+              ),
+            if (_computer && (have == null || newer))
+              for (final f in main) _file(key, f, update: newer ? '${r['version']}' : null),
+            if (newer) Text(s.t('lgs_updateKeeps'), style: theme.bodySmall),
+            if (_computer && others.isNotEmpty)
+              ExpansionTile(
+                key: Key('lgs-others-$key'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(s.t('lgs_others')),
+                children: [for (final f in others) _file(key, f)],
+              ),
           ],
         ]),
       ),
     );
   }
 
-  Widget _file(String software, Map<String, dynamic> f) {
+  Widget _file(String software, Map<String, dynamic> f, {String? update}) {
     final s = S.of(context);
     final small = Theme.of(context).textTheme.bodySmall;
     final id = asInt(f['id']);
@@ -235,7 +272,7 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
             key: Key('lgs-get-$id'),
             onPressed: _busy != null ? null : () => _download(software, f),
             icon: const Icon(Icons.download),
-            label: Text(s.t('lgs_download', {'size': mb})),
+            label: Text(update == null ? s.t('lgs_download', {'size': mb}) : s.t('lgs_update', {'v': update, 'size': mb})),
           ),
         if (_busy == id) Padding(padding: const EdgeInsets.only(top: 6), child: LinearProgressIndicator(value: _progress)),
         if (path != null) ...[

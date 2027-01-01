@@ -100,11 +100,14 @@ class StaffSpace extends StatefulWidget {
 }
 
 class _StaffData {
-  _StaffData(this.me, this.todo, this.tasks, this.pulse);
+  _StaffData(this.me, this.todo, this.tasks, this.pulse, {this.software = false});
   final Me me;
   final List<Map<String, dynamic>> todo;
   final List<Map<String, dynamic>> tasks;
   final Map<String, dynamic> pulse;
+
+  /// Au moins un logiciel ouvert à ce compte : sinon la tuile « Logiciels » n'apparaît pas (serveur 0248).
+  final bool software;
 }
 
 class _StaffSpaceState extends State<StaffSpace>
@@ -129,8 +132,9 @@ class _StaffSpaceState extends State<StaffSpace>
       soft(api.fn('dashboardTodo'), const []),
       soft(api.fn('myTasks'), const []),
       soft(api.fn('dashboardPulse', {'days': 7}), const {}),
+      soft(api.fn('softwareVisible'), const {}),
     ]);
-    return _StaffData(me, jsonList(r[0]), jsonList(r[1]), jsonMap(r[2]));
+    return _StaffData(me, jsonList(r[0]), jsonList(r[1]), jsonMap(r[2]), software: jsonMap(r[3])['visible'] == true);
   }
 
   @override
@@ -372,7 +376,7 @@ class _StaffBody extends StatelessWidget {
     // 3. Espaces de travail, regroupés.
     final groups = <Widget>[];
     for (final (gKey, modules) in _kGroups) {
-      final mine = [for (final m in modules) if (m.roles.contains(role) && _fits(m.id, caps)) m];
+      final mine = [for (final m in modules) if (m.roles.contains(role) && _fits(m.id, caps) && (m.id != 'software' || data.software)) m];
       if (mine.isEmpty) continue;
       groups.add(SectionTitle(s.t(gKey)));
       groups.add(

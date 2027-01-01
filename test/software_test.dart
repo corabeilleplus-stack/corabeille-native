@@ -6,6 +6,7 @@ import 'dart:ui';
 
 import 'package:corabeille/api.dart';
 import 'package:corabeille/core/cart.dart';
+import 'package:corabeille/core/installed_software.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/screens/software.dart';
 import 'package:corabeille/ui/common.dart';
@@ -63,6 +64,7 @@ Future<List<(String, Map<String, dynamic>)>> _pump(
   Map<String, dynamic>? admin,
   Future<String?> Function()? folder,
   Future<bool> Function(String)? open,
+  String? installed,
 }) async {
   tester.view.physicalSize = const Size(900, 2600);
   tester.view.devicePixelRatio = 1;
@@ -95,6 +97,7 @@ Future<List<(String, Map<String, dynamic>)>> _pump(
         platform: platform,
         pickFolder: folder ?? () async => null,
         openFile: open ?? (_) async => true,
+        installed: (_, _) async => installed,
       ),
     ),
   ));
@@ -139,6 +142,34 @@ void main() {
     await tester.tap(find.byKey(const Key('lgs-open-1')));
     await tester.pumpAndSettle();
     expect(opened, endsWith('p_windows.exe'));
+  });
+
+  test('version installée : Windows par le registre, Ubuntu par les paquets, rien ailleurs', () async {
+    final seen = <String>[];
+    CommandRunner out(String text, [int code = 0]) => (c, a) async {
+      seen.add(c);
+      return ProcessResult(1, code, text, '');
+    };
+    expect(await installedSoftware('production', 'windows', run: out('    Version    REG_SZ    0.2.0\r\n')), '0.2.0');
+    expect(await installedSoftware('production', 'windows', run: out('', 1)), isNull);
+    expect(await installedSoftware('production', 'linux', run: out('install ok installed 0.1.0')), '0.1.0');
+    expect(await installedSoftware('production', 'linux', run: out('deinstall ok config-files 0.1.0')), isNull);
+    expect(await installedSoftware('production', 'linux', run: (_, _) async => throw const ProcessException('x', [])), isNull);
+    expect(await installedSoftware('rh', 'windows', run: out('0.1.0')), isNull);
+    expect(await installedSoftware('production', 'android', run: out('0.1.0')), isNull);
+    expect(seen.toSet(), {'reg', 'dpkg-query'});
+  });
+
+  testWidgets('ancienne version installée : mise à jour proposée', (tester) async {
+    await _pump(tester, 'windows', installed: '0.1.0');
+    expect(find.textContaining('Mettre à jour vers la version 0.2.0'), findsOneWidget);
+    expect(find.textContaining('Version 0.1.0 installée'), findsOneWidget);
+  });
+
+  testWidgets('dernière version installée : à jour, pas de bouton principal', (tester) async {
+    await _pump(tester, 'windows', installed: '0.2.0');
+    expect(find.textContaining('elle est à jour'), findsOneWidget);
+    expect(find.byKey(const Key('lgs-get-1')), findsNothing);
   });
 
   testWidgets('dossier non choisi : aucun billet demandé', (tester) async {
