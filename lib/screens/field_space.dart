@@ -311,6 +311,16 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             onTap: () => context.push('/equipe/diagnostics'),
           ),
         ),
+        // Logiciels installés sur place : la page dit qui peut télécharger (serveur 0248).
+        Card(
+          child: ListTile(
+            key: const Key('field-software'),
+            leading: Icon(Icons.install_desktop, color: goldText(context)),
+            title: Text(s.t('lgs_title')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/equipe/logiciels'),
+          ),
+        ),
     ];
     final missionsBlock = <Widget>[
         const ProducerVisitsSection(),

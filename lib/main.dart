@@ -81,6 +81,7 @@ import 'screens/account_screen.dart';
 import 'screens/staff_preparation.dart';
 import 'screens/staff_stock.dart';
 import 'screens/my_work.dart';
+import 'screens/software.dart';
 import 'screens/staff_personnel.dart';
 import 'core/hr_ping.dart';
 import 'screens/staff_finance.dart';
@@ -643,6 +644,7 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/equipe/finances', builder: (_, _) => const FinanceScreen()),
     GoRoute(path: '/equipe/personnel', builder: (_, _) => const PersonnelScreen()),
+    GoRoute(path: '/equipe/logiciels', builder: (_, _) => const SoftwareScreen()),
     GoRoute(path: '/equipe/mon-travail', builder: (_, _) => const MyWorkScreen()),
     GoRoute(path: '/equipe/remboursements', builder: (_, _) => const RefundsScreen()),
     GoRoute(path: '/equipe/devis', builder: (_, _) => const QuotesScreen()),

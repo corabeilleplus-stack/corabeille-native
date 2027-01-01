@@ -1359,3 +1359,11 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   options des boîtes (inboxFeaturesSave), fiche d'une boîte (mailboxSave), pastille des non-lus
   (inboxUnread).
 - Essais : test/inbox_staff_test.dart (+7).
+
+## Logiciels installés sur place (serveur 0248, 01/01/2027)
+
+- `screens/software.dart` (`/equipe/logiciels`, lien `/admin/logiciels`) : même page que le site. softwareMine,
+  softwareTicket (billet à usage unique) ; sur Windows et Ubuntu, le fichier va dans le dossier choisi, son empreinte
+  SHA-256 est vérifiée (sinon il est effacé), puis il s'ouvre ou s'installe par une commande à copier. Sur téléphone et
+  Mac : la page dit d'utiliser l'ordinateur. Administrateur : accès par personne (softwareAdmin, softwareAccessSet).
+- Entrées : espace équipe et espace terrain. Essais : test/software_test.dart (7).

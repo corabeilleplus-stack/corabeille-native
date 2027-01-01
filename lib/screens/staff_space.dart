@@ -58,6 +58,7 @@ import '../ui/dashboard.dart';
 import '../ui/my_space.dart' show firstName;
 import '../ui/voice_command.dart';
 import '../core/json.dart';
+import '../core/profile.dart' show kStaffRoles;
 import '../core/live_sync.dart';
 import 'guide_screen.dart' show HelpButton;
 
@@ -292,6 +293,7 @@ final _kGroups = [
     _Module('beekeepers', kBeekeeperReviewRoles, Icons.verified_user_outlined, 'bkr_menu', '/equipe/apiculteurs', []),
     _Module('partners', kPartnerRoles, Icons.handshake_outlined, 'pt_menu', '/equipe/partenaires', []),
     _Module('products', kCatalogRoles, Icons.sell_outlined, 'fp_menu', '/equipe/produits', []),
+    _Module('software', kStaffRoles, Icons.install_desktop, 'lgs_title', '/equipe/logiciels', []),
     _Module('center', kCenterRoles, Icons.mark_email_read_outlined, 'ce_menu', '/equipe/documents', []),
     _Module('aiimages', kAiImageRoles, Icons.auto_awesome_outlined, 'aiw_menu', '/equipe/images-ia', []),
     _Module('exchanges', kExchangeRoles, Icons.hub_outlined, 'xc_menu', '/equipe/echanges', []),
