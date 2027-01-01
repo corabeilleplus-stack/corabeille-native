@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_team.dart';
 
 /// Entrée vers la miellerie, montrée seulement sur un appareil déjà relié à un poste.
 class MiellerieEntry extends StatefulWidget {
@@ -524,6 +525,7 @@ class _HomeState extends State<_Home> {
       if (_kWorkshop.contains(role)) ...[
         ('receive', Icons.input, () => _open((_) async => const ReceptionForm())),
         ('extract', Icons.settings_outlined, () => _open((l) async => ExtractionForm(lots: l))),
+        ('transfer', Icons.swap_horiz, () => _open((l) async => TransferForm(lots: l))),
       ],
       if (_kMeasure.contains(role)) ...[
         ('humidity', Icons.water_drop_outlined, () => _open((l) async => MeasureForm(lots: l, humidity: true))),
@@ -535,6 +537,7 @@ class _HomeState extends State<_Home> {
           Icons.inventory_2_outlined,
           () => _open((l) async => JarringForm(lots: l, formats: jsonList((await poste.get('/v1/formats'))['formats'])))
         ),
+      if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
     ];
     return RefreshIndicator(
       onRefresh: _load,

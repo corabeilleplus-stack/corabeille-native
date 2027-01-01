@@ -269,6 +269,12 @@ class PosteService extends ChangeNotifier {
 
   Future<Map<String, dynamic>> get(String path) => _inSession('GET', path, null);
 
+  /// Demande sans effet sur les fiches (code à usage unique) : la refaire est sans danger.
+  Future<Map<String, dynamic>> ask(String path, Map<String, dynamic> body) => _inSession('POST', path, body);
+
+  /// QR qui relie un autre appareil au même poste, avec le code que le poste vient de donner.
+  String invitation(String code) => 'cbposte:1:${_link!.host}:${_link!.port}:${_link!.fingerprint}:$code'.toUpperCase();
+
   /// Lot présent dans un contenant, ou null.
   Future<Map<String, dynamic>?> lotIn(String container) async {
     final lot = (await _inSession('POST', '/v1/contenant', {'contenant': container}))['lot'];

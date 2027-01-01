@@ -26,6 +26,8 @@ Future<void> _font(String family, String file) async {
 Map<String, dynamic> _lot(String code, String stage, String state, int g) =>
     {'code': code, 'stade': stage, 'etat': state, 'poids_g': g, 'reste_g': g};
 
+String _role = 'operateur';
+
 Object? _answer(String path) => switch (path) {
       '/v1/personnes' => {
           'personnes': [
@@ -34,7 +36,19 @@ Object? _answer(String path) => switch (path) {
           ],
         },
       '/v1/connexion' => {'session': 's'},
-      '/v1/moi' => {'id': 'p1', 'nom': 'Opérateur (essai)', 'role': 'operateur', 'atelier': 1},
+      '/v1/moi' => {'id': 'p1', 'nom': _role == 'operateur' ? 'Opérateur (essai)' : 'Administrateur (essai)', 'role': _role, 'atelier': 1},
+      '/v1/equipe' => {
+          'equipe': [
+            for (final (r, n, c) in [
+              ('administrateur', 'Administrateur (essai)', true),
+              ('operateur', 'Opérateur (essai)', true),
+              ('qualite', 'Qualité (essai)', false),
+            ])
+              {'id': r, 'nom': n, 'role': r, 'code_choisi': c},
+          ],
+        },
+      '/v1/tablettes' => {'tablettes': [{'id': 1, 'nom': "Tablette d'essai"}]},
+      '/v1/invitations/tablette' => {'code': 'ABCD2345'},
       '/v1/formats' => {'formats': [{'id': 1, 'nom': "Pot d'essai 500 g", 'poids_net_g': 500, 'tolerance_g': 5}]},
       '/v1/lots' => {
           'lots': [
@@ -114,6 +128,30 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await _shot('miellerie-mise-en-pot');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'mi-do-transfer');
+    await _tap(tester, 'mi-pick-V-000001');
+    await _shot('miellerie-transvasement');
+    await poste.signOut();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('administrateur : personnes et appareils', (tester) async {
+    _role = 'administrateur';
+    addTearDown(() => _role = 'operateur');
+    await _open(tester, registered: true);
+    await _tap(tester, 'mi-person-p0');
+    await tester.enterText(find.byKey(const Key('mi-code')), '4829');
+    await _tap(tester, 'mi-enter');
+    await _tap(tester, 'mi-do-team');
+    await _shot('miellerie-equipe');
+    await _tap(tester, 'mi-add-device');
+    await tester.enterText(find.byKey(const Key('mi-reason')), 'Tablette 2');
+    await tester.pump();
+    await _tap(tester, 'mi-reason-ok');
+    await _shot('miellerie-relier-autre');
+    await _tap(tester, 'mi-ok');
     await poste.signOut();
     await tester.pumpAndSettle();
   });

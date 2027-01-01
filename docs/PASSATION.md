@@ -1372,3 +1372,9 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Balances non reliées : chaque poids tapé porte son motif. Pas encore là : transvasement, étiquettes, photos,
   gestion des personnes et des tablettes.
 - Essais : `test/miellerie_test.dart` (15) ; contre le vrai poste, à la main : `test_poste/` ; images : `test_apercu/`.
+
+## 0.149.0, session Logiciels (01/01/2027) : transvasement et administration de la miellerie
+
+- Transvasement (`TransferForm`) : plusieurs lots de vrac, poids versé proposé = tout ce qui reste ; le nouveau lot repasse en contrôle.
+- `miellerie_team.dart`, administrateur seulement : code à usage unique pour une personne, QR pour relier un autre appareil, retrait d'un appareil. Demande le poste 0.3.0 (`/v1/equipe`) ; avec un poste plus ancien, l'écran dit de mettre à jour.
+- Pas encore là : étiquettes, photos.

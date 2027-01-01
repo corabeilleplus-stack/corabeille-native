@@ -285,7 +285,7 @@ Future<void> showPosteResult(BuildContext context, Map<String, dynamic> answer) 
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${lot['code']}', style: Theme.of(c).textTheme.displaySmall, textAlign: TextAlign.center),
+          if (lot['code'] != null) Text('${lot['code']}', style: Theme.of(c).textTheme.displaySmall, textAlign: TextAlign.center),
           const SizedBox(height: 8),
           if (advice != null)
             Container(
@@ -471,6 +471,91 @@ class _ExtractionFormState extends _FormState<ExtractionForm> {
       {'receptions': codes, 'contenant': container, 'miel': measure(g, _why)},
       [
         '${s.t('mi_chooseReceptions')} : ${codes.join(', ')}',
+        '${s.t('mi_container')} : $container',
+        '${s.t('mi_honeyWeight')} : ${kilos(context, g)}',
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------- Transvasement
+
+class TransferForm extends StatefulWidget {
+  const TransferForm({super.key, required this.lots});
+  final List<Map<String, dynamic>> lots;
+  @override
+  State<TransferForm> createState() => _TransferFormState();
+}
+
+class _TransferFormState extends _FormState<TransferForm> {
+  /// Poids versé de chaque lot choisi ; proposé : tout ce qui reste.
+  final _poured = <String, TextEditingController>{};
+  final _container = TextEditingController();
+  final _weight = TextEditingController();
+  final _why = TextEditingController(text: _kScaleReason);
+
+  @override
+  void dispose() {
+    for (final c in [..._poured.values, _container, _weight, _why]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  String get title => S.of(context).t('mi_a_transfer');
+
+  @override
+  List<Widget> fields(BuildContext context) {
+    final s = S.of(context);
+    final lots = widget.lots.where((l) => l['stade'] == 'vrac' && _usable(l)).toList();
+    return [
+      Text(s.t('mi_chooseBulk'), style: Theme.of(context).textTheme.titleMedium),
+      if (lots.isEmpty) EmptyState(s.t('mi_noLotHere')),
+      for (final l in lots) ...[
+        CheckboxListTile(
+          key: Key('mi-pick-${l['code']}'),
+          contentPadding: EdgeInsets.zero,
+          value: _poured.containsKey(l['code']),
+          title: Text('${l['code']}'),
+          subtitle: Text(s.t('mi_left', {'kg': kilos(context, l['reste_g'])})),
+          onChanged: (v) => setState(() {
+            final code = '${l['code']}';
+            if (v == true) {
+              _poured[code] = TextEditingController(text: kilos(context, l['reste_g']));
+            } else {
+              final c = _poured.remove(code);
+              WidgetsBinding.instance.addPostFrameCallback((_) => c?.dispose());
+            }
+          }),
+        ),
+        if (_poured['${l['code']}'] case final c?)
+          _Field('pour-${l['code']}', c, s.t('mi_poured', {'code': '${l['code']}'}), number: true),
+      ],
+      _Field('container', _container, s.t('mi_containerNew'), scan: true),
+      _Field('weight', _weight, s.t('mi_honeyWeight'), number: true),
+      _Field('why', _why, s.t('mi_why')),
+    ];
+  }
+
+  @override
+  (String, Map<String, dynamic>, List<String>)? request(BuildContext context) {
+    final s = S.of(context);
+    final g = parseFixed(_weight.text, 3);
+    final container = _container.text.trim();
+    final poured = {for (final code in _poured.keys.toList()..sort()) code: parseFixed(_poured[code]!.text, 3) ?? 0};
+    if (g == null || g == 0 || container.isEmpty || poured.isEmpty || poured.containsValue(0) || _why.text.trim().isEmpty) {
+      return null;
+    }
+    return (
+      '/v1/transvasements',
+      {
+        'sources': [for (final e in poured.entries) {'lot': e.key, 'poids_g': e.value}],
+        'contenant': container,
+        'obtenu': measure(g, _why),
+      },
+      [
+        for (final e in poured.entries) '${e.key} : ${kilos(context, e.value)} kg',
         '${s.t('mi_container')} : $container',
         '${s.t('mi_honeyWeight')} : ${kilos(context, g)}',
       ],
