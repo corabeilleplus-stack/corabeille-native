@@ -47,6 +47,12 @@ Object? _answer(String path) => switch (path) {
               {'id': r, 'nom': n, 'role': r, 'code_choisi': c},
           ],
         },
+      '/v1/nettoyages' => {
+          'nettoyages': [
+            {'id': 1, 'nom': 'Plan de travail et outils', 'validite_h': 12, 'avec_photo': false, 'fait_au': 1798800000, 'fait_par': 'Awa', 'a_faire': false},
+            {'id': 2, 'nom': 'Extracteur', 'validite_h': 168, 'avec_photo': true, 'fait_au': null, 'fait_par': null, 'a_faire': true},
+          ],
+        },
       '/v1/tablettes' => {'tablettes': [{'id': 1, 'nom': "Tablette d'essai"}]},
       '/v1/invitations/tablette' => {'code': 'ABCD2345'},
       '/v1/formats' => {'formats': [{'id': 1, 'nom': "Pot d'essai 500 g", 'poids_net_g': 500, 'tolerance_g': 5}]},
@@ -114,6 +120,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('mi-code')), '4829');
     await _tap(tester, 'mi-enter');
     await _shot('miellerie-accueil');
+    await _tap(tester, 'mi-do-clean');
+    await _shot('miellerie-hygiene');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await _tap(tester, 'mi-do-receive');
     await _shot('miellerie-reception');
     await tester.tap(find.byType(BackButton));

@@ -85,6 +85,14 @@ void main() {
       expect((sheet['contenant'], sheet['cree_au'] is int), ('SEAU-12', true));
       final kept = jsonList(sheet['photos']).single;
       expect((await p.get('/v1/photos/${kept['id']}'))['image'], photo);
+      // Pas d'extraction avant le nettoyage.
+      final m = {'receptions': ['R-000001'], 'contenant': 'MAT-1', 'miel': _m(12000)};
+      await expectLater(
+        p.act('/v1/extractions', m),
+        throwsA(isA<PosteRefused>().having((e) => e.message, 'message', startsWith('Nettoyage à faire'))),
+      );
+      final task = jsonList((await p.get('/v1/nettoyages'))['nettoyages']).single;
+      await p.ask('/v1/nettoyages/fait', {'nettoyage': task['id']});
       lose = true;
       await expectLater(
         p.act('/v1/extractions', {'receptions': ['R-000001'], 'contenant': 'MAT-1', 'miel': _m(12000)}),

@@ -436,8 +436,8 @@ void main() {
       return fake._default(path);
     };
     Uint8List? taken = Uint8List(400000)..setAll(0, [0xff, 0xd8, 0xff]);
-    LotPhotos.debugPick = () async => taken;
-    addTearDown(() => LotPhotos.debugPick = null);
+    debugPickPhoto = () async => taken;
+    addTearDown(() => debugPickPhoto = null);
     await _signIn(tester);
     await _tap(tester, 'mi-lot-R-000001');
     await _tap(tester, 'mi-photo-add');
@@ -481,6 +481,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
     expect(find.byType(LotLabelDialog), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('hygiène : rappel, nettoyage coché avec photo, liste de l’administrateur', (tester) async {
+    final (fake, _) = await _open(tester);
+    final tasks = [
+      {'id': 3, 'nom': 'Extracteur', 'validite_h': 168, 'avec_photo': true, 'fait_au': null, 'fait_par': null, 'a_faire': true},
+    ];
+    fake.answer = (path, _) {
+      if (path == '/v1/nettoyages/fait') tasks[0] = {...tasks[0], 'a_faire': false, 'fait_au': 1798800000, 'fait_par': 'Awa'};
+      if (path == '/v1/nettoyages/retrait') tasks.clear();
+      return path == '/v1/nettoyages' ? (200, {'nettoyages': tasks}) : fake._default(path);
+    };
+    debugPickPhoto = () async => base64Decode(_jpeg);
+    addTearDown(() => debugPickPhoto = null);
+    await _signIn(tester);
+    expect(find.textContaining('avant de produire : Extracteur'), findsOneWidget);
+    await _tap(tester, 'mi-do-clean');
+    expect(find.text('Chaque semaine'), findsOneWidget);
+    await _tap(tester, 'mi-clean-3');
+    expect(fake.to('/v1/nettoyages/fait').single.$4, {'nettoyage': 3, 'image': _jpeg});
+    expect(find.textContaining('Fait par Awa'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mi-clean-notice')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    fake.role = 'administrateur';
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-clean');
+    expect(find.byKey(const Key('mi-clean-3')), findsNothing);
+    await _tap(tester, 'mi-clean-add');
+    await _type(tester, 'mi-clean-name', 'Sol');
+    await _tap(tester, 'mi-clean-photo');
+    await _tap(tester, 'mi-clean-save');
+    expect(fake.to('/v1/nettoyages/ajout').single.$4, {'nom': 'Sol', 'validite_h': 12, 'avec_photo': true});
+    await _tap(tester, 'mi-clean-remove-3');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/nettoyages/retrait').single.$4, {'nettoyage': 3});
+    expect(find.textContaining("Aucun nettoyage n'est prévu"), findsOneWidget);
     await _end(tester);
   });
 

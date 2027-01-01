@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
@@ -462,6 +463,8 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   List<Map<String, dynamic>>? _lots;
+  /// Nettoyages prévus ; null avec un poste d'avant la version 0.5.0.
+  List<Map<String, dynamic>>? _cleaning;
   Object? _error;
   bool _busy = false;
 
@@ -474,9 +477,11 @@ class _HomeState extends State<_Home> {
   Future<void> _load() async {
     try {
       final lots = jsonList((await poste.get('/v1/lots'))['lots']);
+      final cleaning = await loadCleaning();
       if (mounted) {
         setState(() {
           _lots = lots;
+          _cleaning = cleaning;
           _error = null;
         });
       }
@@ -559,6 +564,7 @@ class _HomeState extends State<_Home> {
           Icons.inventory_2_outlined,
           () => _open((l) async => JarringForm(lots: l, formats: jsonList((await poste.get('/v1/formats'))['formats'])))
         ),
+      if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
     ];
     return RefreshIndicator(
@@ -574,6 +580,7 @@ class _HomeState extends State<_Home> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(s.t('mi_update').replaceAll('{v}', version)),
             ),
+          if (_cleaning case final c? when role != 'comptable') CleaningNotice(c),
           if (poste.pending != null)
             Container(
               key: const Key('mi-pending'),
