@@ -1378,3 +1378,8 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Transvasement (`TransferForm`) : plusieurs lots de vrac, poids versé proposé = tout ce qui reste ; le nouveau lot repasse en contrôle.
 - `miellerie_team.dart`, administrateur seulement : code à usage unique pour une personne, QR pour relier un autre appareil, retrait d'un appareil. Demande le poste 0.3.0 (`/v1/equipe`) ; avec un poste plus ancien, l'écran dit de mettre à jour.
 - Pas encore là : étiquettes, photos.
+
+## 0.150.0, session Logiciels (01/01/2027) : photos et étiquettes internes de la miellerie
+
+- `miellerie_photos.dart`, dans la fiche d'un lot : prendre une photo, légende facultative, agrandir. Gardées par le poste seulement, jamais effacées, 380 Ko au plus (l'image est réduite à 1 280 points avant). Demande le poste 0.4.0 ; avec un poste plus ancien, la partie « Photos » n'apparaît pas.
+- Étiquettes internes (seaux, fûts) : `core/lot_label_pdf.dart` (dessin) et `miellerie_label.dart`. Feuille A4 de 8 étiquettes 105 × 74 mm, choix provisoire sans achat ; l'imprimante 104 mm du cahier s'ajoutera comme un autre `LabelSheet`. Le QR contient le code du lot ; le scanner de l'accueil et du choix d'un lot le reconnaît. Les étiquettes de vente n'existent pas encore.

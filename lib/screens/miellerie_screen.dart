@@ -17,6 +17,8 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_label.dart';
+import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
 
 /// Entrée vers la miellerie, montrée seulement sur un appareil déjà relié à un poste.
@@ -500,6 +502,26 @@ class _HomeState extends State<_Home> {
     }
   }
 
+  Future<void> _scanLot() async {
+    final scanned = await scanCode(context);
+    if (scanned == null || !mounted || poste.me == null) return;
+    setState(() => _busy = true);
+    try {
+      final code = await lotByScan(scanned, _lots ?? const []);
+      if (!mounted) return;
+      if (code == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('mi_notHere'))));
+        return;
+      }
+      await openPostePage<void>(context, LotPage(code: code));
+      if (mounted && poste.me != null) await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(posteError(context, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _resend() async {
     setState(() => _busy = true);
     try {
@@ -598,7 +620,16 @@ class _HomeState extends State<_Home> {
             },
           ),
           const SizedBox(height: 20),
-          Text(s.t('mi_lots'), style: t.titleLarge),
+          Row(children: [
+            Expanded(child: Text(s.t('mi_lots'), style: t.titleLarge)),
+            if (DeviceCaps.of(context).cameraScan)
+              IconButton(
+                key: const Key('mi-scan-lot'),
+                tooltip: s.t('mi_scanLot'),
+                onPressed: _busy ? null : _scanLot,
+                icon: const Icon(Icons.qr_code_scanner),
+              ),
+          ]),
           if (_error != null)
             Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(posteError(context, _error!)))
           else if (lots == null)
@@ -720,6 +751,16 @@ class _LotPageState extends State<LotPage> {
                 Text(s.t('mi_weightIn', {'kg': kilos(context, l['poids_g'])})),
                 Text(s.t('mi_left', {'kg': kilos(context, l['reste_g'])})),
                 if (l['stade'] == 'fini') Text(s.t('mi_jars', {'n': '${l['pots']}'})),
+                // Un poste d'avant la version 0.4.0 ne donne pas la date du lot.
+                if (l['cree_au'] != null && l['stade'] != 'fini') ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('mi-label'),
+                    onPressed: () => showDialog<void>(context: context, builder: (_) => LotLabelDialog(lot: l)),
+                    icon: const Icon(Icons.print_outlined),
+                    label: Text(s.t('mi_label')),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Text(s.t('mi_harvests'), style: t.titleMedium),
                 for (final r in jsonList(l['recoltes']))
@@ -732,6 +773,9 @@ class _LotPageState extends State<LotPage> {
                     ].join(', ')),
                     subtitle: Text('${r['lot']} · ${dateTime(context, DateTime.tryParse('${r['recolte_le']}T11:00:00Z'), time: false)}'),
                   ),
+                // Un poste d'avant la version 0.4.0 ne connaît pas les photos.
+                if (l['photos'] != null)
+                  LotPhotos(lot: widget.code, photos: jsonList(l['photos']), canAdd: _kMeasure.contains(poste.role), onAdded: _load),
                 if (poste.role == 'qualite' && poste.pending == null) ...[
                   const SizedBox(height: 16),
                   if (state == 'en_controle' || state == 'bloque')
