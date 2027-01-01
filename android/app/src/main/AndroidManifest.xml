@@ -44,6 +44,9 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:usesCleartextTraffic="false">
+        <!-- Le site CORABEILLE peut savoir que l'application est installée, et sa version, pour proposer la mise à
+             jour (01/01/2027, page « Télécharger l'application »). Seul corabeille.com est nommé. -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
         <!-- Sécurité (10/12/2026) : pas de sauvegarde Android des données de l'application (session,
              réglages chiffrés) ; aucune connexion non chiffrée (http). -->
         <activity

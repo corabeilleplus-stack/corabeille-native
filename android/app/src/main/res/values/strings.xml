@@ -6,4 +6,5 @@
     <string name="w_cart">Panier</string>
     <string name="w_me">Moi</string>
     <string name="widget_desc">Urgence abeilles et accès rapide CORABEILLE</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://corabeille.com\"}}]</string>
 </resources>
