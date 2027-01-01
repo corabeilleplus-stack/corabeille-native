@@ -8,6 +8,7 @@ import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/core/cart.dart';
 import 'package:corabeille/core/messages.dart';
 import 'package:corabeille/core/poste.dart';
+import 'package:corabeille/screens/miellerie_scan.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
 import 'package:corabeille/theme.dart';
 import 'package:corabeille/ui/common.dart';
@@ -77,10 +78,11 @@ Object? _answer(String path) => switch (path) {
           'recoltes': [{'lot': 'R-000001', 'origine': "Rucher d'essai", 'ruche': 'A-1', 'recolte_le': '2026-12-30'}],
           'photos': [],
         },
+      '/v1/scans' => {'lot': 'P-000001', 'serie': 'CB00000000006', 'deja': false, 'scannes': 7, 'total': 10},
       '/v1/etiquettes/P-000001' => {
           'etat': 'faite', 'relie': true, 'imprimable': true, 'essai': false,
           'code': 'ESSAI500-270101-01', 'produit': "Miel d'essai 500 g", 'dluo': '2029-01-01',
-          'numeros': [for (var i = 0; i < 10; i++) {'serie': 'CB0000000000$i', 'ratee': false}],
+          'numeros': [for (var i = 0; i < 10; i++) {'serie': 'CB0000000000$i', 'ratee': false, 'scanne': i < 6, 'en_stock': i < 6, 'refus': null}],
         },
       _ => <String, dynamic>{},
     };
@@ -88,6 +90,7 @@ Object? _answer(String path) => switch (path) {
 Future<void> _open(WidgetTester tester, {required bool registered}) async {
   final store = MemoryPosteStore();
   if (registered) store.values['cb-poste-lien'] = jsonEncode(PosteLink('192.168.1.10', 8443, 'ab' * 32, 'j').toJson());
+  JarScanPage.debugNoCamera = true;
   poste = PosteService(store: store, transport: (_, _, path, _, _) async => (200, jsonEncode(_answer(path))));
   tester.view.physicalSize = const Size(1600, 2200);
   tester.view.devicePixelRatio = 2;
@@ -168,6 +171,13 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('mi-lot-P-000001')));
     await _tap(tester, 'mi-lot-P-000001');
     await _shot('miellerie-etiquettes-vente');
+    await _tap(tester, 'mi-sale-scan');
+    await tester.enterText(find.byKey(const Key('mi-scan-code')), 'CB00000000006');
+    await tester.pump();
+    await _tap(tester, 'mi-scan-send');
+    await _shot('miellerie-mise-en-stock');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await poste.signOut();
     await tester.pumpAndSettle();
   });

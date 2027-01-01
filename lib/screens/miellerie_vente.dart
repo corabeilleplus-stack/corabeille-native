@@ -14,6 +14,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_scan.dart';
 
 /// Partie « Étiquettes de vente » de la fiche d'un lot de pots.
 class SaleLabels extends StatefulWidget {
@@ -85,6 +86,39 @@ class _SaleLabelsState extends State<SaleLabels> {
         for (final n in jsonList(_data!['numeros']))
           if (n['ratee'] != true) '${n['serie']}',
       ];
+
+  /// Où en sont les pots de ce lot ; vide avec un poste d'avant la version 0.7.0.
+  List<Widget> _stock(BuildContext context, bool blocked) {
+    final s = S.of(context);
+    final good = [for (final n in jsonList(_data!['numeros'])) if (n['ratee'] != true) n];
+    if (good.isEmpty || good.first['scanne'] == null) return const [];
+    int count(String k) => good.where((n) => n[k] == true).length;
+    final scanned = count('scanne'), refused = [for (final n in good) if (n['refus'] != null) n];
+    return [
+      const SizedBox(height: 8),
+      Text(s.t('mi_saleStock', {'scanned': '$scanned', 'total': '${good.length}', 'stock': '${count('en_stock')}'})),
+      for (final n in refused.take(5))
+        Text(
+          s.t('mi_scanRefused', {'n': formatSerial('${n['serie']}'), 'why': '${n['refus']}'}),
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      if (refused.length > 5) Text(s.t('mi_scanRefusedMore', {'n': '${refused.length - 5}'})),
+      if (widget.canAct) ...[
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('mi-sale-scan'),
+          onPressed: blocked
+              ? null
+              : () async {
+                  await openPostePage<void>(context, const JarScanPage());
+                  if (mounted && poste.me != null) await _load();
+                },
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(s.t('mi_a_scan')),
+        ),
+      ],
+    ];
+  }
 
   Future<void> _print() async {
     final s = S.of(context);
@@ -166,6 +200,7 @@ class _SaleLabelsState extends State<SaleLabels> {
             icon: const Icon(Icons.print_outlined),
             label: Text(s.t('mi_salePrint', {'n': '$count'})),
           ),
+          ..._stock(context, blocked),
           if (widget.canAct)
             TextButton(
               key: const Key('mi-sale-spoiled'),

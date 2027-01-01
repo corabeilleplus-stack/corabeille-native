@@ -20,6 +20,7 @@ import 'miellerie_forms.dart';
 import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
 import 'miellerie_orders.dart';
+import 'miellerie_scan.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
 import 'miellerie_vente.dart';
@@ -468,6 +469,9 @@ class _HomeState extends State<_Home> {
   /// Nettoyages prévus ; null avec un poste d'avant la version 0.5.0.
   List<Map<String, dynamic>>? _cleaning;
   List<Map<String, dynamic>> _orders = const [];
+
+  /// Scan des pots étiquetés : arrivé dans le poste avec les ordres (0.7.0).
+  bool _scans = false;
   bool _allOrders = false;
   Object? _error;
   bool _busy = false;
@@ -486,7 +490,8 @@ class _HomeState extends State<_Home> {
       if (mounted) {
         setState(() {
           _lots = lots;
-          _orders = orders;
+          _orders = orders ?? const [];
+          _scans = orders != null;
           _cleaning = cleaning;
           _error = null;
         });
@@ -569,6 +574,8 @@ class _HomeState extends State<_Home> {
       ],
       if (_kWorkshop.contains(role))
         ('jar', Icons.inventory_2_outlined, _jar),
+      if (_kWorkshop.contains(role) && _scans)
+        ('scan', Icons.qr_code_scanner, () => _open((_) async => const JarScanPage())),
       if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
       if (role == 'administrateur') ('products', Icons.sell_outlined, () => _open((_) async => const ProductsPage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),

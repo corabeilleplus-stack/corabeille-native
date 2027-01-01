@@ -11,6 +11,7 @@ import 'package:corabeille/core/poste.dart';
 import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/screens/miellerie_label.dart';
 import 'package:corabeille/screens/miellerie_photos.dart';
+import 'package:corabeille/screens/miellerie_scan.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
 import 'package:corabeille/screens/miellerie_vente.dart';
 import 'package:corabeille/ui/common.dart';
@@ -629,6 +630,51 @@ void main() {
       'numeros': ['CB00000000002'],
       'motif': 'déchirée',
     });
+    await _end(tester);
+  });
+
+  testWidgets('mise en stock : chaque pot étiqueté est scanné, doublon et refus dits', (tester) async {
+    JarScanPage.debugNoCamera = true;
+    addTearDown(() => JarScanPage.debugNoCamera = false);
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('P-000001', 'fini', etat: 'libre')];
+    var scan = (200, <String, dynamic>{'lot': 'P-000001', 'serie': 'CB00000000001', 'deja': false, 'scannes': 1, 'total': 2});
+    fake.answer = (path, _) => switch (path) {
+          '/v1/ordres' => (200, {'ordres': []}),
+          '/v1/scans' => scan,
+          '/v1/lots/P-000001' => (200, {..._lot('P-000001', 'fini', etat: 'libre'), 'format': 'Pot 500 g', 'pots': 2, 'recoltes': []}),
+          '/v1/etiquettes/P-000001' => (200, {
+              'etat': 'faite', 'relie': true, 'imprimable': true, 'essai': false,
+              'code': 'MIEL500-270101-01', 'produit': 'Miel essai', 'dluo': '2029-01-01',
+              'numeros': [
+                {'serie': 'CB00000000001', 'ratee': false, 'scanne': true, 'en_stock': true, 'refus': null},
+                {'serie': 'CB00000000002', 'ratee': false, 'scanne': true, 'en_stock': false, 'refus': 'Lot rappelé.'},
+              ],
+            }),
+          _ => fake._default(path),
+        };
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-scan');
+    await _type(tester, 'mi-scan-code', 'https://corabeille.com/v/CB-00000-00000-1');
+    await _tap(tester, 'mi-scan-send');
+    expect(fake.to('/v1/scans').single.$4, {'code': 'https://corabeille.com/v/CB-00000-00000-1'});
+    expect(find.text('Pot CB-00000-00000-1 scanné'), findsOneWidget);
+    expect(find.text('Lot P-000001 : 1 sur 2'), findsOneWidget);
+    scan = (200, {...scan.$2, 'deja': true});
+    await _type(tester, 'mi-scan-code', 'CB-00000-00000-1');
+    await _tap(tester, 'mi-scan-send');
+    expect(find.textContaining('déjà scanné'), findsOneWidget);
+    scan = (422, {'erreur': "Ce code n'est pas celui d'un pot de la miellerie."});
+    await _type(tester, 'mi-scan-code', 'autre');
+    await _tap(tester, 'mi-scan-send');
+    expect(find.textContaining("n'est pas celui d'un pot"), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'mi-lot-P-000001');
+    expect(find.text('Pots scannés : 2 sur 2. En stock : 1.'), findsOneWidget);
+    expect(find.textContaining('Lot rappelé.'), findsOneWidget);
+    expect(find.byKey(const Key('mi-sale-scan')), findsOneWidget);
     await _end(tester);
   });
 

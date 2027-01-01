@@ -9,13 +9,13 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 
-/// Ordres ouverts, le plus pressé d'abord. Vide si le poste est trop ancien pour les connaître.
-Future<List<Map<String, dynamic>>> loadOrders() async {
+/// Ordres ouverts, le plus pressé d'abord. Null avec un poste d'avant la version 0.7.0.
+Future<List<Map<String, dynamic>>?> loadOrders() async {
   try {
     final list = (await poste.get('/v1/ordres'))['ordres'];
-    return list == null ? const [] : jsonList(list);
+    return list == null ? null : jsonList(list);
   } on PosteRefused catch (e) {
-    if (e.status == 404) return const [];
+    if (e.status == 404) return null;
     rethrow;
   }
 }
