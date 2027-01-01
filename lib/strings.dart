@@ -986,7 +986,74 @@ class S {
       'fr': 'Ne confirmez que pour une télévision qui est devant vous : elle ouvrira votre compte.',
       'en': 'Only confirm for a TV that is in front of you: it will open your account.',
     },
-    'tvl_approve': {'fr': 'Connecter cette télévision', 'en': 'Connect this TV'},
+    'tvl_check': {
+      'fr': 'Vérifier l\'appareil',
+      'en': 'Check the device',
+    },
+    'tvl_checkTitle': {
+      'fr': 'Cet appareil demande à ouvrir votre compte',
+      'en': 'This device is asking to open your account',
+    },
+    'tvl_device': {
+      'fr': 'Appareil',
+      'en': 'Device',
+    },
+    'tvl_place': {
+      'fr': 'Lieu approximatif',
+      'en': 'Approximate place',
+    },
+    'tvl_placeUnknown': {
+      'fr': 'inconnu',
+      'en': 'unknown',
+    },
+    'tvl_kindTv': {
+      'fr': 'Télévision',
+      'en': 'TV',
+    },
+    'tvl_kindApp': {
+      'fr': 'Application CORABEILLE',
+      'en': 'CORABEILLE app',
+    },
+    'tvl_kindPhone': {
+      'fr': 'Téléphone ou tablette',
+      'en': 'Phone or tablet',
+    },
+    'tvl_kindComputer': {
+      'fr': 'Ordinateur',
+      'en': 'Computer',
+    },
+    'tvl_kindOther': {
+      'fr': 'Appareil inconnu',
+      'en': 'Unknown device',
+    },
+    'tvl_far': {
+      'fr': 'Cet appareil est dans un autre pays que vous. Ne confirmez pas si quelqu\'un vous a envoyé ce code.',
+      'en': 'This device is in a different country from you. Do not confirm if someone sent you this code.',
+    },
+    'tvl_trap': {
+      'fr': 'Confirmez seulement si la télévision est devant vous. CORABEILLE ne vous envoie jamais de code ni de lien à confirmer. Si vous l\'avez reçu par message, refusez.',
+      'en': 'Confirm only if the TV is in front of you. CORABEILLE never sends you a code or link to confirm. If you received it in a message, refuse.',
+    },
+    'tvl_yes': {
+      'fr': 'Oui, c\'est ma télévision',
+      'en': 'Yes, this is my TV',
+    },
+    'tvl_farYes': {
+      'fr': 'Je confirme quand même',
+      'en': 'Confirm anyway',
+    },
+    'tvl_no': {
+      'fr': 'Non, refuser',
+      'en': 'No, refuse',
+    },
+    'tvl_refused': {
+      'fr': 'Demande refusée. Cet appareil n\'a pas accès à votre compte.',
+      'en': 'Request refused. This device has no access to your account.',
+    },
+    'tvl_team': {
+      'fr': 'Compte d\'équipe ou d\'administration : il ne s\'ouvre pas sur une télévision, car cet écran est partagé. Utilisez un compte membre.',
+      'en': 'Team or administrator account: it cannot open on a TV, because that screen is shared. Use a member account.',
+    },
     'tvl_done': {
       'fr': 'Télévision connectée : elle s\'ouvre sur votre compte dans quelques secondes.',
       'en': 'TV connected: it opens on your account in a few seconds.',

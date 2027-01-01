@@ -31,6 +31,7 @@ const _secret = 'abcdefghijABCDEFGHIJ0123456789_-abcdefghijk';
 
 int polls = 0;
 int startStatus = 200;
+bool far = false;
 final tvAuth = FakeAuth();
 
 Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {FakeAuth? auth, Size size = const Size(900, 2200)}) async {
@@ -52,6 +53,8 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
       }
       calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
       switch (name) {
+        case 'tvLoginPreview':
+          return _ok({'kind': 'tv', 'city': 'Cotonou', 'country': 'BJ', 'far': far, 'at': '2027-01-01T20:00:00Z'});
         case 'studioBoard':
           return _ok({
             'configured': true,
@@ -148,11 +151,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('téléphone : le code de la télévision est confirmé', (tester) async {
+  testWidgets('téléphone : appareil et lieu montrés, puis la télévision est confirmée', (tester) async {
     final calls = await _show(tester, const TvApproveScreen(code: 'k7q2-m4xb'));
+    await tester.tap(find.byKey(const Key('tva-check')));
+    await tester.pumpAndSettle();
+    expect(find.text('Appareil : Télévision'), findsOneWidget);
+    expect(find.text('Lieu approximatif : Cotonou, BJ'), findsOneWidget);
+    expect(find.byKey(const Key('tva-far')), findsNothing);
+    expect(calls.where((c) => c.$1 == 'tvLoginApprove'), isEmpty);
     await tester.tap(find.byKey(const Key('tva-approve')));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'tvLoginApprove').single.$2, {'code': 'K7Q2M4XB'});
     expect(find.byKey(const Key('tva-done')), findsOneWidget);
+  });
+
+  testWidgets('téléphone : autre pays, avertissement ; confirmer le dit au serveur, refuser annule', (tester) async {
+    far = true;
+    addTearDown(() => far = false);
+    for (final (key, fn, body) in [
+      ('tva-approve', 'tvLoginApprove', {'code': 'K7Q2M4XB', 'far': true}),
+      ('tva-refuse', 'tvLoginRefuse', {'code': 'K7Q2M4XB'}),
+    ]) {
+      final calls = await _show(tester, TvApproveScreen(key: Key(fn), code: 'K7Q2M4XB'));
+      await tester.tap(find.byKey(const Key('tva-check')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tva-far')), findsOneWidget);
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(calls.last.$1, fn);
+      expect(calls.last.$2, body);
+    }
+    expect(find.byKey(const Key('tva-refused')), findsOneWidget);
   });
 }

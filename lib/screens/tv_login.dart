@@ -196,6 +196,10 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
   late final _code = TextEditingController(text: widget.code);
   bool _busy = false;
   bool _done = false;
+  bool _refused = false;
+
+  /// Appareil et lieu vus par le serveur, montrés avant de confirmer.
+  Map<String, dynamic>? _device;
 
   @override
   void dispose() {
@@ -203,7 +207,16 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
     super.dispose();
   }
 
-  Future<void> _approve() async {
+  Future<void> _check() => _call('tvLoginPreview', (r) => _device = (r as Map).cast<String, dynamic>());
+
+  Future<void> _approve() => _call('tvLoginApprove', (_) {
+        unawaited(HapticFeedback.mediumImpact());
+        _done = true;
+      }, {if (_device?['far'] == true) 'far': true});
+
+  Future<void> _refuse() => _call('tvLoginRefuse', (_) => _refused = true);
+
+  Future<void> _call(String fn, void Function(dynamic) then, [Map<String, dynamic> more = const {}]) async {
     final s = S.of(context);
     final clean = _code.text.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
     if (clean.length != 8) {
@@ -212,14 +225,14 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
     }
     setState(() => _busy = true);
     try {
-      await AppScope.of(context).api.fn('tvLoginApprove', {'code': clean});
-      unawaited(HapticFeedback.mediumImpact());
-      if (mounted) setState(() => _done = true);
+      final r = await AppScope.of(context).api.fn(fn, {'code': clean, ...more});
+      if (mounted) setState(() => then(r));
     } on ApiError catch (e) {
       if (mounted) {
         final msg = s.t(switch (e.status) {
           404 => 'tvl_unknown',
-          403 || 423 => 'tvl_blocked',
+          403 => 'tvl_team',
+          423 => 'tvl_blocked',
           422 => 'tvl_invalid',
           429 => 'tvl_tooMany',
           503 => 'tvl_unavailable',
@@ -230,6 +243,48 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  List<Widget> _confirm(S s, Map<String, dynamic> d) {
+    final t = Theme.of(context);
+    final far = d['far'] == true;
+    final place = [d['city'], d['country']].where((v) => v is String && v.isNotEmpty).join(', ');
+    final kind = switch ('${d['kind']}') {
+      'tv' => 'tvl_kindTv',
+      'app' => 'tvl_kindApp',
+      'phone' => 'tvl_kindPhone',
+      'computer' => 'tvl_kindComputer',
+      _ => 'tvl_kindOther',
+    };
+    return [
+      Text(s.t('tvl_checkTitle'), style: t.textTheme.titleMedium, textAlign: TextAlign.center),
+      const SizedBox(height: 16),
+      Text('${s.t('tvl_device')} : ${s.t(kind)}', key: const Key('tva-device')),
+      const SizedBox(height: 4),
+      Text('${s.t('tvl_place')} : ${place.isEmpty ? s.t('tvl_placeUnknown') : place}', key: const Key('tva-place')),
+      if (far) ...[
+        const SizedBox(height: 16),
+        Text(
+          s.t('tvl_far'),
+          key: const Key('tva-far'),
+          style: TextStyle(color: t.colorScheme.error, fontWeight: FontWeight.w600),
+        ),
+      ],
+      const SizedBox(height: 16),
+      Text(s.t('tvl_trap')),
+      const SizedBox(height: 20),
+      FilledButton(
+        key: const Key('tva-approve'),
+        onPressed: _busy ? null : _approve,
+        child: Text(s.t(far ? 'tvl_farYes' : 'tvl_yes')),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        key: const Key('tva-refuse'),
+        onPressed: _busy ? null : _refuse,
+        child: Text(s.t('tvl_no')),
+      ),
+    ];
   }
 
   @override
@@ -245,6 +300,10 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
           const SizedBox(height: 12),
           if (_done)
             Text(s.t('tvl_done'), key: const Key('tva-done'), textAlign: TextAlign.center)
+          else if (_refused)
+            Text(s.t('tvl_refused'), key: const Key('tva-refused'), textAlign: TextAlign.center)
+          else if (_device case final d? when signedIn)
+            ..._confirm(s, d)
           else if (!signedIn) ...[
             Text(s.t('tvl_loginFirst'), textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -263,16 +322,16 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 24, letterSpacing: 4),
               decoration: InputDecoration(labelText: s.t('tvl_codeLabel'), hintText: 'K7Q2-M4XB'),
-              onSubmitted: (_) => _approve(),
+              onSubmitted: (_) => _check(),
             ),
             const SizedBox(height: 12),
             Text(s.t('tvl_warning'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
             FilledButton.icon(
-              key: const Key('tva-approve'),
-              onPressed: _busy ? null : _approve,
-              icon: const Icon(Icons.check),
-              label: Text(s.t('tvl_approve')),
+              key: const Key('tva-check'),
+              onPressed: _busy ? null : _check,
+              icon: const Icon(Icons.search),
+              label: Text(s.t('tvl_check')),
             ),
             const SizedBox(height: 24),
             OutlinedButton.icon(
