@@ -1,0 +1,120 @@
+// Essai contre le vrai logiciel du poste (dépôt corabeille-production), sur cette machine, avec sa
+// base d'essai. À lancer à la main :
+//   CB_POSTE_BIN=…/target/debug/corabeille-production flutter test test_poste
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:corabeille/core/json.dart';
+import 'package:corabeille/core/poste.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> _m(int v) => {'valeur': v, 'motif': 'Balance non reliée au logiciel'};
+
+void main() {
+  final bin = Platform.environment['CB_POSTE_BIN'] ?? '';
+  test('de la récolte au pot, avec renvoi d’une action', skip: bin.isEmpty ? 'CB_POSTE_BIN absent' : false, () async {
+    final dir = await Directory.systemTemp.createTemp('cb-poste-reel');
+    final env = {
+      'CB_BASE': '${dir.path}/base.db',
+      'CB_CERTIFICAT': '${dir.path}/certificat',
+      'CB_ECOUTE': '127.0.0.1:18443',
+    };
+    final created = await Process.run(bin, ['initialiser'], environment: env);
+    expect(created.exitCode, 0, reason: '${created.stderr}');
+    final ready = await Process.run(bin, ['essai'], environment: env);
+    expect(ready.exitCode, 0, reason: '${ready.stderr}');
+    final out = '${ready.stdout}';
+    final tablet = RegExp(r'Code de la tablette : (\S+)').firstMatch(out)!.group(1)!;
+    final codes = {
+      for (final m in RegExp(r'^(.+) : ([0-9A-Z]{6,16})$', multiLine: true).allMatches(out))
+        if (!m.group(1)!.startsWith('Code de')) m.group(1)!: m.group(2)!,
+    };
+    expect(codes, hasLength(4), reason: out);
+    final print = '${(await Process.run(bin, ['empreinte'], environment: env)).stdout}'.trim();
+    final server = await Process.start(bin, ['servir'], environment: env);
+    await server.stdout.transform(utf8.decoder).firstWhere((l) => l.contains('écoute'));
+
+    try {
+      // Une réponse perdue : la demande arrive au poste, mais l'appareil ne reçoit rien.
+      var lose = false;
+      final p = PosteService(
+        store: MemoryPosteStore(),
+        transport: (l, m, path, h, b) async {
+          final r = await posteHttps(l, m, path, h, b);
+          if (lose) {
+            lose = false;
+            throw const PosteUnreachable(sent: true);
+          }
+          return r;
+        },
+      );
+      await p.register(PosteInvitation('127.0.0.1', 18443, print, tablet));
+      for (final c in codes.values) {
+        await p.chooseCode(c.toLowerCase(), '4829');
+      }
+      final people = await p.people();
+      expect(people, hasLength(4));
+      Future<void> enter(String role) async {
+        for (final x in people) {
+          await p.signIn('${x['id']}', '4829');
+          if (p.role == role) return;
+          await p.signOut();
+        }
+        fail('personne avec le rôle $role');
+      }
+
+      await expectLater(p.signIn('${people.first['id']}', '4820'), throwsA(isA<PosteRefused>()));
+      await enter('operateur');
+      final r = await p.act('/v1/receptions', {
+        'origine_type': 'rucher',
+        'origine': 'Rucher nord',
+        'ruche': 'R4',
+        'recolte_le': DateTime.now().toUtc().toIso8601String().substring(0, 10),
+        'contenant': 'SEAU-12',
+        'poids': _m(18350),
+      });
+      expect(r['code'], 'R-000001');
+      expect((await p.lotIn('SEAU-12'))!['code'], 'R-000001');
+      lose = true;
+      await expectLater(
+        p.act('/v1/extractions', {'receptions': ['R-000001'], 'contenant': 'MAT-1', 'miel': _m(12000)}),
+        throwsA(isA<PosteUnreachable>()),
+      );
+      expect(p.pending, isNotNull);
+      expect((await p.resend())['code'], 'V-000001');
+      expect(p.pending, isNull);
+      expect(jsonList((await p.get('/v1/lots'))['lots']), hasLength(1), reason: 'une seule extraction');
+      await p.signOut();
+
+      await enter('qualite');
+      final h = await p.act('/v1/humidites', {'lot': 'V-000001', 'mesure': _m(178)});
+      expect(h['avis'], 'conforme');
+      await p.act('/v1/temperatures', {'lot': 'V-000001', 'mesure': _m(345)});
+      expect((await p.act('/v1/liberations', {'lot': 'V-000001'}))['etat'], 'libre');
+      await p.signOut();
+
+      await enter('operateur');
+      final f = jsonList((await p.get('/v1/formats'))['formats']).single;
+      await expectLater(
+        p.act('/v1/mises-en-pot', {'lot': 'V-000001', 'format': f['id'], 'pots': [_m(400)], 'perte_g': 0}),
+        throwsA(isA<PosteRefused>().having((e) => e.message, 'message', contains('Pot 1 refusé'))),
+      );
+      expect(p.pending, isNull);
+      final j = await p.act('/v1/mises-en-pot', {
+        'lot': 'V-000001',
+        'format': f['id'],
+        'pots': [for (var i = 0; i < 10; i++) _m(500 + i % 3)],
+        'perte_g': 20,
+      });
+      final lot = await p.get('/v1/lots/${j['code']}');
+      expect((lot['stade'], lot['pots']), ('fini', 10));
+      expect(jsonList(lot['recoltes']).single['origine'], 'Rucher nord');
+      await p.signOut();
+      p.dispose();
+    } finally {
+      server.kill();
+      await server.exitCode;
+      await dir.delete(recursive: true);
+    }
+  });
+}

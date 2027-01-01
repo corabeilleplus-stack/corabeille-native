@@ -1359,3 +1359,16 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
   options des boîtes (inboxFeaturesSave), fiche d'une boîte (mailboxSave), pastille des non-lus
   (inboxUnread).
 - Essais : test/inbox_staff_test.dart (+7).
+
+## 0.148.0, session Logiciels (01/01/2027) : écrans de la miellerie
+
+- `/miellerie` (`screens/miellerie_screen.dart`, actions dans `miellerie_forms.dart`) : relier l'appareil au poste
+  avec son QR, choisir son nom et taper son code, puis réception, extraction, humidité, température, mise en pot,
+  fiche d'un lot, libération et blocage par la qualité. Marche sans Internet et sans compte CORABEILLE.
+- `core/poste.dart` : liaison HTTPS par le Wi-Fi avec le logiciel du dépôt corabeille-production, et avec lui seul
+  (exception écrite dans AGENTS.md). Une action dont la réponse s'est perdue est gardée dans le coffre puis renvoyée
+  avec le même identifiant. Connexion fermée après 5 minutes sans toucher l'écran.
+- Entrées : scanner de l'application (QR `cbposte:1:…`), puis tuile en haut de l'onglet Moi sur un appareil relié.
+- Balances non reliées : chaque poids tapé porte son motif. Pas encore là : transvasement, étiquettes, photos,
+  gestion des personnes et des tablettes.
+- Essais : `test/miellerie_test.dart` (15) ; contre le vrai poste, à la main : `test_poste/` ; images : `test_apercu/`.
