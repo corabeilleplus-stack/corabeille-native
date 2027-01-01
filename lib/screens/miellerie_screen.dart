@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
 
 /// Entrée vers la miellerie, montrée seulement sur un appareil déjà relié à un poste.
@@ -732,6 +733,9 @@ class _LotPageState extends State<LotPage> {
                     ].join(', ')),
                     subtitle: Text('${r['lot']} · ${dateTime(context, DateTime.tryParse('${r['recolte_le']}T11:00:00Z'), time: false)}'),
                   ),
+                // Un poste d'avant la version 0.4.0 ne connaît pas les photos.
+                if (l['photos'] != null)
+                  LotPhotos(lot: widget.code, photos: jsonList(l['photos']), canAdd: _kMeasure.contains(poste.role), onAdded: _load),
                 if (poste.role == 'qualite' && poste.pending == null) ...[
                   const SizedBox(height: 16),
                   if (state == 'en_controle' || state == 'bloque')

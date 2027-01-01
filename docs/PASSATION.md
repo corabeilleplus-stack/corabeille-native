@@ -1378,3 +1378,7 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 - Transvasement (`TransferForm`) : plusieurs lots de vrac, poids versé proposé = tout ce qui reste ; le nouveau lot repasse en contrôle.
 - `miellerie_team.dart`, administrateur seulement : code à usage unique pour une personne, QR pour relier un autre appareil, retrait d'un appareil. Demande le poste 0.3.0 (`/v1/equipe`) ; avec un poste plus ancien, l'écran dit de mettre à jour.
 - Pas encore là : étiquettes, photos.
+
+## 0.150.0, session Logiciels (01/01/2027) : photos d'un lot de la miellerie
+
+- `miellerie_photos.dart`, dans la fiche d'un lot : prendre une photo, légende facultative, agrandir. Gardées par le poste seulement, jamais effacées, 380 Ko au plus (l'image est réduite à 1 280 points avant). Demande le poste 0.4.0 ; avec un poste plus ancien, la partie « Photos » n'apparaît pas.
