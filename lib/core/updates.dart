@@ -5,10 +5,12 @@
 // fichier officiel est téléchargé DANS l'application, son empreinte SHA-256 est vérifiée avec
 // celle publiée, puis l'installateur d'Android s'ouvre (Android demande toujours de confirmer :
 // une application installée hors Play Store ne peut pas s'installer en cachette). Une
-// notification signale chaque nouvelle version. Ordinateurs : téléchargement par le navigateur.
+// notification signale chaque nouvelle version. Windows (01/01/2027 : « je n'arrive pas à télécharger et installer ») :
+// même chemin qu'Android, puis l'application se ferme pour laisser l'installateur remplacer ses fichiers ; si
+// l'installateur ne peut pas s'ouvrir, le navigateur prend le relais. Linux et Mac : téléchargement par le navigateur.
 // iPhone et iPad : par l'App Store.
 import 'dart:async';
-import 'dart:io' show File, Platform;
+import 'dart:io' show Directory, File, Platform, Process, ProcessStartMode, exit;
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart';
@@ -36,6 +38,23 @@ class ChannelApkInstaller implements ApkInstaller {
   @override
   Future<void> install(String path) =>
       _c.invokeMethod('installer', {'chemin': path});
+}
+
+/// Windows : installateur officiel lancé à part, puis l'application se ferme (ses fichiers doivent être libres).
+class WindowsInstaller implements ApkInstaller {
+  @override
+  Future<String> folder() async =>
+      (await Directory('${Directory.systemTemp.path}\\corabeille-maj').create(recursive: true)).path;
+  @override
+  Future<bool> allowed() async => true;
+  @override
+  Future<void> openSetting() async {}
+  @override
+  Future<void> install(String path) async {
+    // Une erreur ici (Windows refuse le fichier) est remontée : l'application reste ouverte.
+    await Process.start(path, const [], mode: ProcessStartMode.detached);
+    Timer(const Duration(seconds: 1), () => exit(0));
+  }
 }
 
 /// Étapes de la mise à jour dans l'application (Android).
@@ -76,7 +95,8 @@ class Updates extends ChangeNotifier {
     ApkInstaller? installer,
   }) : platform = platform ?? downloadPlatform(),
        _open = opener ?? _openExternal,
-       _installer = installer ?? ChannelApkInstaller();
+       _installer = installer ??
+           ((platform ?? downloadPlatform()) == 'windows' ? WindowsInstaller() : ChannelApkInstaller());
 
   final Api api;
   final String current;
@@ -152,19 +172,22 @@ class Updates extends ChangeNotifier {
   bool get busy =>
       phase == UpdatePhase.downloading || phase == UpdatePhase.verifying;
 
-  /// Installe la nouvelle version : dans l'application sur Android, sinon par le navigateur.
+  /// Mise à jour faite dans l'application (Android, et Windows quand l'empreinte du fichier est publiée).
+  bool get inApp => platform == 'android' || (platform == 'windows' && available?.sha256['windows'] != null);
+
+  /// Installe la nouvelle version : dans l'application sur Android et Windows, sinon par le navigateur.
   Future<bool> install() async {
     final r = available;
     final url = r?.files[platform];
     if (r == null || url == null || url.isEmpty) return false;
-    if (platform != 'android') return _open(api.absolute(url));
+    if (!inApp) return _open(api.absolute(url));
     if (busy) return true;
     try {
       // Déjà téléchargée et vérifiée : on rouvre l'installateur.
       if (_apk == null || !File(_apk!).existsSync()) {
-        final expected = r.sha256['android'];
+        final expected = r.sha256[platform];
         final dir = await _installer.folder();
-        final path = '$dir/CORABEILLE-${r.version}.apk';
+        final path = '$dir/CORABEILLE-${r.version}.${platform == 'windows' ? 'exe' : 'apk'}';
         _set(UpdatePhase.downloading, 0);
         await api.download(
           api.absolute(url),
@@ -194,6 +217,15 @@ class Updates extends ChangeNotifier {
         return true;
       }
       _set(UpdatePhase.ready, null);
+      if (platform == 'windows') {
+        try {
+          await _installer.install(_apk!);
+          return true;
+        } catch (_) {
+          _set(UpdatePhase.idle, null);
+          return await _open(api.absolute(url));
+        }
+      }
       await _installer.install(_apk!);
       return true;
     } catch (_) {

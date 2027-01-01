@@ -132,6 +132,27 @@ class _TeamPageState extends State<TeamPage> {
         await _load();
       });
 
+  /// Coupe ou rend l'accès d'une personne, même sans Internet.
+  Future<void> _cut(Map<String, dynamic> person, {required bool cut}) => _run(() async {
+        final s = S.of(context);
+        if (cut) {
+          final sure = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text(s.t('mi_cutAccess')),
+              content: Text(s.t('mi_cutAccessText', {'name': '${person['nom']}'})),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+                FilledButton(key: const Key('mi-confirm'), onPressed: () => Navigator.pop(c, true), child: Text(s.t('mi_cutAccess'))),
+              ],
+            ),
+          );
+          if (sure != true || !mounted) return;
+        }
+        await poste.ask(cut ? '/v1/equipe/coupure' : '/v1/equipe/retour', {'personne': person['id']});
+        await _load();
+      });
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -150,12 +171,38 @@ class _TeamPageState extends State<TeamPage> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text('${p['nom']}'),
-                    subtitle: Text(s.t(p['code_choisi'] == true ? 'mi_codeChosen' : 'mi_codeMissing', {'role': s.t('mi_role_${p['role']}')})),
-                    trailing: OutlinedButton(
-                      key: Key('mi-give-${p['id']}'),
-                      onPressed: _busy ? null : () => _giveCode(p),
-                      child: Text(s.t('mi_giveCode')),
-                    ),
+                    subtitle: Text(s.t(
+                      p['coupe'] == true
+                          ? 'mi_accessCut'
+                          : p['code_choisi'] == true
+                              ? 'mi_codeChosen'
+                              : 'mi_codeMissing',
+                      {'role': s.t('mi_role_${p['role']}')},
+                    )),
+                    trailing: p['coupe'] == true
+                        ? OutlinedButton(
+                            key: Key('mi-restore-${p['id']}'),
+                            onPressed: _busy ? null : () => _cut(p, cut: false),
+                            child: Text(s.t('mi_restoreAccess')),
+                          )
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OutlinedButton(
+                                key: Key('mi-give-${p['id']}'),
+                                onPressed: _busy ? null : () => _giveCode(p),
+                                child: Text(s.t('mi_giveCode')),
+                              ),
+                              // Absent avec un poste plus ancien, qui ne dit rien de `coupe`.
+                              if (p['coupe'] == false && p['id'] != poste.me?['id'])
+                                IconButton(
+                                  key: Key('mi-cut-${p['id']}'),
+                                  tooltip: s.t('mi_cutAccess'),
+                                  icon: const Icon(Icons.person_off_outlined),
+                                  onPressed: _busy ? null : () => _cut(p, cut: true),
+                                ),
+                            ],
+                          ),
                   ),
                 const SizedBox(height: 20),
                 Text(s.t('mi_devices'), style: t.titleLarge),

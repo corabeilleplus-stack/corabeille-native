@@ -1,7 +1,7 @@
 // Écrans d'action de la miellerie : réception, extraction, humidité, température, mise en pot. Le
 // poste vérifie tout ; ici on aide à ne pas se tromper. Une fiche enregistrée ne s'efface pas :
-// chaque action montre d'abord son résumé. Les balances ne sont pas encore reliées : une mesure
-// tapée à la main porte toujours son motif.
+// chaque action montre d'abord son résumé. Un poids vient d'une balance reliée au poste, ou il est
+// tapé à la main et porte alors son motif.
 import 'dart:async';
 import 'dart:math' show max;
 
@@ -168,8 +168,20 @@ abstract class _FormState<W extends StatefulWidget> extends State<W> {
   /// Demande à envoyer et lignes du résumé ; null si un champ manque.
   (String, Map<String, dynamic>, List<String>)? request(BuildContext context);
 
-  Map<String, dynamic> measure(int value, TextEditingController reason) =>
-      {'valeur': value, 'motif': reason.text.trim()};
+  /// Dernier poids lu sur une balance : son texte dans le champ et le nom de la balance.
+  (String, String)? _read;
+
+  Map<String, dynamic> measure(int value, TextEditingController reason, {String? scale}) =>
+      {'valeur': value, if (scale != null) 'appareil': scale else 'motif': reason.text.trim()};
+
+  /// Poids en kg : corrigé à la main après la lecture, il redevient une saisie avec son motif.
+  Map<String, dynamic> weighed(int value, TextEditingController weight, TextEditingController reason) =>
+      measure(value, reason, scale: _read?.$1 == weight.text ? _read?.$2 : null);
+
+  Widget scaleFor(TextEditingController weight) => ScaleButton(onRead: (g, name) {
+        weight.text = formatFixed(g, 3, S.of(context).lang);
+        setState(() => _read = (weight.text, name));
+      });
 
   Future<void> _submit() async {
     final s = S.of(context);
@@ -319,6 +331,93 @@ String _lotLine(BuildContext context, Map<String, dynamic> l) {
   return '${s.t('mi_stage_${l['stade']}')} · ${s.t('mi_left', {'kg': kilos(context, l['reste_g'])})}';
 }
 
+/// « Lire la balance » : visible seulement si une balance est reliée au poste.
+class ScaleButton extends StatefulWidget {
+  const ScaleButton({super.key, required this.onRead});
+  final void Function(int grams, String name) onRead;
+  @override
+  State<ScaleButton> createState() => _ScaleButtonState();
+}
+
+class _ScaleButtonState extends State<ScaleButton> {
+  List<Map<String, dynamic>> _scales = const [];
+  String? _note;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Un poste plus ancien ne connaît pas les balances : la saisie à la main reste.
+    unawaited(_load().then((l) => mounted ? setState(() => _scales = l) : null, onError: (_) {}));
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async =>
+      [for (final m in jsonList((await poste.get('/v1/machines'))['machines'])) if (m['langue'] == 'ohaus') m];
+
+  Future<void> _pressed() async {
+    setState(() => _busy = true);
+    try {
+      final scales = await _load();
+      if (!mounted) return;
+      final chosen = scales.length == 1 ? scales.single : await _choose(scales);
+      if (chosen == null || !mounted) return;
+      final g = asInt(chosen['poids_g']);
+      if (g <= 0) {
+        Haptics.error(context);
+        setState(() => _note = S.of(context).t('mi_scaleNotYet'));
+        return;
+      }
+      Haptics.tap(context);
+      setState(() => _note = null);
+      widget.onRead(g, '${chosen['nom']}');
+    } catch (e) {
+      if (mounted) setState(() => _note = posteError(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _choose(List<Map<String, dynamic>> scales) => showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Text(S.of(c).t('mi_scaleWhich')),
+          children: [
+            for (final m in scales)
+              ListTile(
+                key: Key('mi-scale-${m['id']}'),
+                title: Text('${m['nom']}'),
+                subtitle: Text(m['poids_g'] == null ? S.of(c).t('mi_scaleNotYet') : '${m['poids_g']} g'),
+                onTap: () => Navigator.pop(c, m),
+              ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_scales.isEmpty) return const SizedBox.shrink();
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.tonalIcon(
+            key: const Key('mi-scale'),
+            icon: const Icon(Icons.scale_outlined),
+            label: Text(s.t('mi_scaleRead')),
+            onPressed: _busy ? null : _pressed,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(_note ?? s.t('mi_scaleHelp'), style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------- Réception
 
 class ReceptionForm extends StatefulWidget {
@@ -384,6 +483,7 @@ class _ReceptionFormState extends _FormState<ReceptionForm> {
       ),
       _Field('container', _container, s.t('mi_container'), scan: true),
       _Field('weight', _weight, s.t('mi_netWeight'), number: true),
+      scaleFor(_weight),
       _Field('why', _why, s.t('mi_why')),
     ];
   }
@@ -403,7 +503,7 @@ class _ReceptionFormState extends _FormState<ReceptionForm> {
         if (hive.isNotEmpty) 'ruche': hive,
         'recolte_le': day,
         'contenant': container,
-        'poids': measure(g, _why),
+        'poids': weighed(g, _weight, _why),
       },
       [
         '${s.t(_type == 'rucher' ? 'mi_fromApiary' : 'mi_fromProducer')} : $name${hive.isEmpty ? '' : ', ${s.t('mi_hive', {'id': hive})}'}',
@@ -462,6 +562,7 @@ class _ExtractionFormState extends _FormState<ExtractionForm> {
         ),
       _Field('container', _container, s.t('mi_containerNew'), scan: true),
       _Field('weight', _weight, s.t('mi_honeyWeight'), number: true),
+      scaleFor(_weight),
       _Field('why', _why, s.t('mi_why')),
     ];
   }
@@ -475,7 +576,7 @@ class _ExtractionFormState extends _FormState<ExtractionForm> {
     final codes = _chosen.toList()..sort();
     return (
       '/v1/extractions',
-      {'receptions': codes, 'contenant': container, 'miel': measure(g, _why)},
+      {'receptions': codes, 'contenant': container, 'miel': weighed(g, _weight, _why)},
       [
         '${s.t('mi_chooseReceptions')} : ${codes.join(', ')}',
         '${s.t('mi_container')} : $container',
@@ -541,6 +642,7 @@ class _TransferFormState extends _FormState<TransferForm> {
       ],
       _Field('container', _container, s.t('mi_containerNew'), scan: true),
       _Field('weight', _weight, s.t('mi_honeyWeight'), number: true),
+      scaleFor(_weight),
       _Field('why', _why, s.t('mi_why')),
     ];
   }
@@ -559,7 +661,7 @@ class _TransferFormState extends _FormState<TransferForm> {
       {
         'sources': [for (final e in poured.entries) {'lot': e.key, 'poids_g': e.value}],
         'contenant': container,
-        'obtenu': measure(g, _why),
+        'obtenu': weighed(g, _weight, _why),
       },
       [
         for (final e in poured.entries) '${e.key} : ${kilos(context, e.value)} kg',
@@ -696,9 +798,12 @@ class _MeasureFormState extends _FormState<MeasureForm> {
 // ---------------------------------------------------------------------------- Mise en pot
 
 class JarringForm extends StatefulWidget {
-  const JarringForm({super.key, required this.lots, required this.formats});
+  const JarringForm({super.key, required this.lots, required this.formats, this.format});
   final List<Map<String, dynamic>> lots;
   final List<Map<String, dynamic>> formats;
+
+  /// Format déjà choisi, quand on part d'un ordre de production.
+  final int? format;
   @override
   State<JarringForm> createState() => _JarringFormState();
 }
@@ -708,9 +813,11 @@ class _JarringFormState extends _FormState<JarringForm> {
   final _jarFocus = FocusNode();
   final _loss = TextEditingController();
   final _why = TextEditingController(text: _kScaleReason);
-  final _jars = <int>[];
+
+  /// Poids de chaque pot, et la balance qui l'a donné.
+  final _jars = <(int, String?)>[];
   String? _lot;
-  int? _format;
+  late int? _format = widget.format;
   String? _note;
 
   @override
@@ -725,11 +832,11 @@ class _JarringFormState extends _FormState<JarringForm> {
   @override
   String get title => S.of(context).t('mi_a_jar');
 
-  int get _total => _jars.fold(0, (a, b) => a + b);
+  int get _total => _jars.fold(0, (a, b) => a + b.$1);
 
-  void _add(Map<String, dynamic> f) {
+  void _add(Map<String, dynamic> f, {int? read, String? scale}) {
     final s = S.of(context);
-    final g = parseFixed(_jar.text, 0);
+    final g = read ?? parseFixed(_jar.text, 0);
     setState(() {
       if (g == null) {
         _note = s.t('mi_fill');
@@ -739,7 +846,7 @@ class _JarringFormState extends _FormState<JarringForm> {
       } else {
         Haptics.tap(context);
         _note = null;
-        _jars.add(g);
+        _jars.add((g, scale));
       }
     });
     _jar.clear();
@@ -802,13 +909,14 @@ class _JarringFormState extends _FormState<JarringForm> {
             ],
           ),
         ),
+        ScaleButton(onRead: (g, name) => _add(format, read: g, scale: name)),
         if (_note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_note!)),
         const SizedBox(height: 12),
         Text(s.t('mi_jarTotal', {'n': '${_jars.length}', 'kg': kilos(context, _total)}), style: Theme.of(context).textTheme.titleMedium),
         Wrap(
           spacing: 6,
           children: [
-            for (final (i, g) in _jars.indexed)
+            for (final (i, (g, _)) in _jars.indexed)
               InputChip(label: Text('${i + 1} : $g g'), onDeleted: () => setState(() => _jars.removeAt(i))),
           ],
         ),
@@ -827,7 +935,7 @@ class _JarringFormState extends _FormState<JarringForm> {
     final left = asInt(widget.lots.firstWhere((l) => l['code'] == _lot)['reste_g']) - _total - loss;
     return (
       '/v1/mises-en-pot',
-      {'lot': _lot, 'format': _format, 'pots': [for (final g in _jars) measure(g, _why)], 'perte_g': loss},
+      {'lot': _lot, 'format': _format, 'pots': [for (final (g, scale) in _jars) measure(g, _why, scale: scale)], 'perte_g': loss},
       [
         s.t('mi_lotCode', {'code': _lot!}),
         '${format['nom']}',

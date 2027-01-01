@@ -1,5 +1,5 @@
 // Planches d'étiquettes d'un lot (parité du 28/12/2026) : même format que le site (/admin/etiquettes) :
-// A4, 24 étiquettes 70 × 37 mm (3 colonnes, 8 rangées, marge haute et basse de 4,5 mm), un QR vers la
+// A4, 24 étiquettes 70 × 37 mm (3 colonnes, 8 rangées, marge haute et basse de 0,5 mm), un QR vers la
 // page publique de vérification par article. Impression à 100 % (sans mise à l'échelle).
 import 'dart:typed_data';
 
@@ -27,6 +27,11 @@ List<Map<String, dynamic>> printableUnits(Map<String, dynamic> lot, List<Map<Str
   return units.where((u) => onlyInStock ? u['status'] == 'in_stock' : u['status'] != 'void').toList();
 }
 
+/// Coin haut gauche, en mm, de l'étiquette de rang [n] sur sa feuille. Les places sont calculées :
+/// trois fois 70 mm dépassent la page d'un arrondi, et une mise en page automatique passait à deux
+/// colonnes en perdant le bas de la planche.
+(double, double) labelPlace(int n) => (n % 3 * 70, 0.5 + n ~/ 3 * 37);
+
 Future<Uint8List> buildLabelSheetPdf({
   required Map<String, dynamic> lot,
   required List<Map<String, dynamic>> units,
@@ -50,11 +55,12 @@ Future<Uint8List> buildLabelSheetPdf({
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
       margin: pw.EdgeInsets.zero,
-      build: (_) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 4.5 * mm),
-        child: pw.Wrap(children: [
-          for (final u in page)
-            pw.Container(
+      build: (_) => pw.Stack(children: [
+        for (final (n, u) in page.indexed)
+          pw.Positioned(
+            left: labelPlace(n).$1 * mm,
+            top: labelPlace(n).$2 * mm,
+            child: pw.Container(
               width: 70 * mm,
               height: 37 * mm,
               padding: const pw.EdgeInsets.symmetric(vertical: 2.5 * mm, horizontal: 3 * mm),
@@ -75,8 +81,8 @@ Future<Uint8List> buildLabelSheetPdf({
                 ),
               ]),
             ),
-        ]),
-      ),
+          ),
+      ]),
     ));
   }
   return doc.save();

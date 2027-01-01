@@ -17,9 +17,13 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import 'miellerie_forms.dart';
+import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
+import 'miellerie_orders.dart';
+import 'miellerie_scan.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
+import 'miellerie_vente.dart';
 
 /// Entrée vers la miellerie, montrée seulement sur un appareil déjà relié à un poste.
 class MiellerieEntry extends StatefulWidget {
@@ -462,6 +466,13 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   List<Map<String, dynamic>>? _lots;
+  /// Nettoyages prévus ; null avec un poste d'avant la version 0.5.0.
+  List<Map<String, dynamic>>? _cleaning;
+  List<Map<String, dynamic>> _orders = const [];
+
+  /// Scan des pots étiquetés : arrivé dans le poste avec les ordres (0.7.0).
+  bool _scans = false;
+  bool _allOrders = false;
   Object? _error;
   bool _busy = false;
 
@@ -474,9 +485,14 @@ class _HomeState extends State<_Home> {
   Future<void> _load() async {
     try {
       final lots = jsonList((await poste.get('/v1/lots'))['lots']);
+      final cleaning = await loadCleaning();
+      final orders = await loadOrders();
       if (mounted) {
         setState(() {
           _lots = lots;
+          _orders = orders ?? const [];
+          _scans = orders != null;
+          _cleaning = cleaning;
           _error = null;
         });
       }
@@ -501,6 +517,9 @@ class _HomeState extends State<_Home> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _jar({int? format}) => _open((lots) async =>
+      JarringForm(lots: lots, formats: jsonList((await poste.get('/v1/formats'))['formats']), format: format));
 
   Future<void> _scanLot() async {
     final scanned = await scanCode(context);
@@ -554,11 +573,11 @@ class _HomeState extends State<_Home> {
         ('temperature', Icons.thermostat, () => _open((l) async => MeasureForm(lots: l, humidity: false))),
       ],
       if (_kWorkshop.contains(role))
-        (
-          'jar',
-          Icons.inventory_2_outlined,
-          () => _open((l) async => JarringForm(lots: l, formats: jsonList((await poste.get('/v1/formats'))['formats'])))
-        ),
+        ('jar', Icons.inventory_2_outlined, _jar),
+      if (_kWorkshop.contains(role) && _scans)
+        ('scan', Icons.qr_code_scanner, () => _open((_) async => const JarScanPage())),
+      if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
+      if (role == 'administrateur') ('products', Icons.sell_outlined, () => _open((_) async => const ProductsPage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
     ];
     return RefreshIndicator(
@@ -574,6 +593,7 @@ class _HomeState extends State<_Home> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(s.t('mi_update').replaceAll('{v}', version)),
             ),
+          if (_cleaning case final c? when role != 'comptable') CleaningNotice(c),
           if (poste.pending != null)
             Container(
               key: const Key('mi-pending'),
@@ -589,6 +609,22 @@ class _HomeState extends State<_Home> {
                 ],
               ),
             ),
+          if (_orders.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(s.t('mi_orders'), style: t.titleLarge),
+            for (final o in _allOrders ? _orders : _orders.take(3))
+              OrderCard(
+                o,
+                // Sans miel contrôlé, la mise en pot n'aurait aucun lot à proposer.
+                onJar: _kWorkshop.contains(role) && !blocked && o['etat'] != 'waiting' ? () => _jar(format: asInt(o['format'])) : null,
+              ),
+            if (!_allOrders && _orders.length > 3)
+              TextButton(
+                key: const Key('mi-orders-all'),
+                onPressed: () => setState(() => _allOrders = true),
+                child: Text(s.t('mi_ordersAll', {'n': '${_orders.length}'})),
+              ),
+          ],
           const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, box) {
@@ -772,6 +808,14 @@ class _LotPageState extends State<LotPage> {
                       if (r['ruche'] != null) s.t('mi_hive', {'id': '${r['ruche']}'}),
                     ].join(', ')),
                     subtitle: Text('${r['lot']} · ${dateTime(context, DateTime.tryParse('${r['recolte_le']}T11:00:00Z'), time: false)}'),
+                  ),
+                if (l['stade'] == 'fini')
+                  SaleLabels(
+                    // La libération par la qualité change ce qui est proposé.
+                    key: ValueKey(state),
+                    lot: widget.code,
+                    unitLabel: '${l['format'] ?? ''}',
+                    canAct: _kWorkshop.contains(poste.role),
                   ),
                 // Un poste d'avant la version 0.4.0 ne connaît pas les photos.
                 if (l['photos'] != null)

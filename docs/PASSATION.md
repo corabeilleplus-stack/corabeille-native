@@ -1393,3 +1393,44 @@ Restent communs : traductions des contenus (lot 6). Essai `events_lot_test`.
 
 - `miellerie_photos.dart`, dans la fiche d'un lot : prendre une photo, légende facultative, agrandir. Gardées par le poste seulement, jamais effacées, 380 Ko au plus (l'image est réduite à 1 280 points avant). Demande le poste 0.4.0 ; avec un poste plus ancien, la partie « Photos » n'apparaît pas.
 - Étiquettes internes (seaux, fûts) : `core/lot_label_pdf.dart` (dessin) et `miellerie_label.dart`. Feuille A4 de 8 étiquettes 105 × 74 mm, choix provisoire sans achat ; l'imprimante 104 mm du cahier s'ajoutera comme un autre `LabelSheet`. Le QR contient le code du lot ; le scanner de l'accueil et du choix d'un lot le reconnaît. Les étiquettes de vente n'existent pas encore.
+
+## 0.152.0, session Logiciels (01/01/2027) : hygiène de la miellerie
+
+- `miellerie_hygiene.dart` : rappel sur l'accueil, nettoyages à cocher (avec photo si demandée), liste écrite par l'administrateur (chaque jour = 12 h, semaine, mois). Le poste 0.5.0 refuse l'extraction, le transvasement et la mise en pot tant qu'un nettoyage est à faire, ou si la liste est vide. Avec un poste plus ancien, l'écran n'apparaît pas.
+
+Même version : étiquettes de vente des pots
+
+- `miellerie_vente.dart`. L'administrateur relie chaque format de pot à un produit de la boutique (« Produits vendus » : référence, nom, mois de conservation). Quand la qualité libère un lot de pots, le poste 0.6.0 l'annonce à `/api/etiquetage` et reçoit un numéro par pot ; la fiche du lot imprime alors la planche de `core/label_sheet_pdf.dart` (24 par feuille A4). Les étiquettes ratées sont signalées et sortent du stock.
+- L'application ne parle pas à la plateforme ici : c'est le poste qui a la clé. Avec un poste plus ancien, cette partie n'apparaît pas. Une base d'essai ne reçoit jamais de vrais numéros.
+- Correction de `core/label_sheet_pdf.dart` : la planche sortait sur deux colonnes, et 24 étiquettes n'en donnaient que 14 sur la feuille. Les places sont maintenant calculées (marge de 0,5 mm en haut et en bas : 8 × 37 = 296 mm). Le site garde une marge de 4,5 mm (`views/admin/LabelSheet.jsx`), à corriger de son côté.
+
+## 0.153.0, session Logiciels (01/01/2027) : ordres de production sur la tablette
+
+- `miellerie_orders.dart` : en haut de l'accueil de la miellerie, ce que la plateforme demande de produire (`/v1/ordres` du poste 0.7.0), les trois ordres les plus pressés d'abord. En attente (miel manquant, avec la raison), à commencer, commencé. Le bouton ouvre la mise en pot avec le format de l'ordre. Un ordre ne se refuse pas (décision du propriétaire) ; il se termine quand ses pots sont en stock.
+- Avec un poste plus ancien, cette partie n'apparaît pas. Les ordres se créent sur la plateforme (`/admin/production`, demande n° 101 du site).
+- Mise en stock (décision du propriétaire, 01/01/2027) : un pot entre dans le stock de la boutique quand il est étiqueté et scanné. `miellerie_scan.dart` enchaîne les pots (caméra, douchette ou numéro tapé) par `/v1/scans`, appel répétable du poste ; sans Internet, le poste garde les scans et les envoie plus tard. La fiche du lot dit combien de pots sont scannés, en stock ou refusés. Côté site : migration 0250.
+- Balance reliée au poste (0.9.0, `/v1/machines`) : « Lire la balance » remplit le poids dans les formulaires de la miellerie. Le bouton est absent sans balance ou avec un poste plus ancien. Un poids corrigé à la main redevient une saisie à la main, avec sa raison.
+- « Personnes et appareils » : un administrateur coupe ou rend l'accès d'une personne sur place, même sans Internet (poste 0.9.0, `/v1/equipe/coupure` et `/retour` ; décision du propriétaire, 01/01/2027). Bouton absent avec un poste plus ancien.
+
+## Mise à jour sous Windows dans l'application (01/01/2027, version 0.153.0)
+
+Propriétaire : « je n'arrive pas à télécharger et installer ». `lib/core/updates.dart` : sous Windows, l'application
+télécharge l'installateur officiel, vérifie son empreinte publiée, le lance (`WindowsInstaller`), puis se ferme pour
+libérer ses fichiers. Si Windows refuse de l'ouvrir, le navigateur prend le relais. À essayer sur un vrai ordinateur.
+L'installateur n'est pas signé : Windows peut encore le bloquer (certificat de signature à décider par le propriétaire).
+
+## Télévision reconnue et connexion réparée (01/01/2027)
+
+Demande du propriétaire : corriger « la partie logiciel application pour les tv et la connexion ».
+
+- Cause : l'application devinait la télévision par la taille (600 points au moins) et par la
+  télécommande. Une télévision Full HD mesure 960 × 540 points et Flutter n'annonce jamais la
+  télécommande : une vraie télévision était prise pour un téléphone, sans QR ni code.
+- `lib/core/device.dart` : `isTelevision`, demandé une fois à Android au lancement (canal
+  « corabeille/appareil », `MainActivity.kt` : mode télévision, Leanback ou Fire TV).
+- `lib/screens/tv_login.dart` : QR et code côte à côte (visibles sans défiler), bouton « Nouveau
+  code » choisi d'office, nouvel essai tout seul, message juste selon le refus du serveur.
+- Le QR lu avec l'appareil photo du téléphone ouvre « Connecter une télévision » (`/tv`).
+- Adresse à taper sur la télévision : corabeille.com/apk. Elle vient du site : mettre le site en
+  ligne AVANT de publier cette version.
+- Pas encore essayé sur une vraie télévision.

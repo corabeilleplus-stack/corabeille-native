@@ -11,7 +11,9 @@ import 'package:corabeille/core/poste.dart';
 import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/screens/miellerie_label.dart';
 import 'package:corabeille/screens/miellerie_photos.dart';
+import 'package:corabeille/screens/miellerie_scan.dart';
 import 'package:corabeille/screens/miellerie_screen.dart';
+import 'package:corabeille/screens/miellerie_vente.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:corabeille/ui/qr_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -368,6 +370,55 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('balance reliée : poids lu, corrigé à la main, puis pots pesés', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('R-000001', 'reception'), _lot('V-000002', 'vrac', etat: 'libre')];
+    int? grams;
+    Map<String, dynamic> machine(int id, String name, String language) =>
+        {'id': id, 'nom': name, 'langue': language, 'poids_g': language == 'ohaus' ? grams : null};
+    var machines = [machine(1, 'Imprimante', 'zpl_noir')];
+    fake.answer = (path, _) => path == '/v1/machines' ? (200, {'machines': machines}) : fake._default(path);
+    await _signIn(tester);
+
+    Future<Object?> extract({String? typed}) async {
+      await _tap(tester, 'mi-do-extract');
+      await _tap(tester, 'mi-pick-R-000001');
+      await _type(tester, 'mi-container', 'FUT-1');
+      if (find.byKey(const Key('mi-scale')).evaluate().isNotEmpty) await _tap(tester, 'mi-scale');
+      if (typed != null) await _type(tester, 'mi-weight', typed);
+      await _tap(tester, 'mi-save');
+      await _tap(tester, 'mi-confirm');
+      await _tap(tester, 'mi-ok');
+      return (fake.to('/v1/extractions').last.$4! as Map)['miel'];
+    }
+
+    const byHand = {'valeur': 9000, 'motif': 'Balance non reliée au logiciel'};
+    expect(await extract(typed: '9'), byHand, reason: 'une imprimante ne pèse pas');
+    grams = 11250;
+    machines = [machine(2, 'Balance des fûts', 'ohaus')];
+    expect(await extract(), {'valeur': 11250, 'appareil': 'Balance des fûts'});
+    expect(await extract(typed: '9'), byHand, reason: 'corrigé à la main');
+
+    await _tap(tester, 'mi-do-jar');
+    await _tap(tester, 'mi-pick-V-000002');
+    await _tap(tester, 'mi-format-1');
+    for (final g in [null, 480, 501]) {
+      grams = g;
+      machines = [machine(2, 'Balance des fûts', 'ohaus'), machine(3, 'Balance des pots', 'ohaus')];
+      await _tap(tester, 'mi-scale');
+      await _tap(tester, 'mi-scale-3');
+      expect(find.text('1 : 501 g'), g == 501 ? findsOneWidget : findsNothing);
+    }
+    await _type(tester, 'mi-loss', '0');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect((fake.to('/v1/mises-en-pot').single.$4! as Map)['pots'], [
+      {'valeur': 501, 'appareil': 'Balance des pots'}
+    ]);
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
   testWidgets('transvasement : poids proposé, deux lots versés, résumé', (tester) async {
     final (fake, _) = await _open(tester);
     fake.lots = [_lot('V-000001', 'vrac'), _lot('V-000002', 'vrac', etat: 'libre', g: 5500), _lot('R-000001', 'reception')];
@@ -421,6 +472,38 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('administrateur : accès coupé puis rendu, absent avec un poste plus ancien', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.role = 'administrateur';
+    var cut = false;
+    fake.answer = (path, _) {
+      if (path == '/v1/equipe/coupure') cut = true;
+      if (path == '/v1/equipe/retour') cut = false;
+      return switch (path) {
+        '/v1/equipe' => (200, {
+            'equipe': [
+              {'id': 'p2', 'nom': 'Bio', 'role': 'qualite', 'code_choisi': true, 'coupe': cut},
+              {'id': 'p3', 'nom': 'Cossi', 'role': 'operateur', 'code_choisi': true},
+            ]
+          }),
+        '/v1/tablettes' => (200, {'tablettes': <Object>[]}),
+        '/v1/equipe/coupure' || '/v1/equipe/retour' => (200, <String, Object>{}),
+        _ => fake._default(path),
+      };
+    };
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-team');
+    expect(find.byKey(const Key('mi-cut-p3')), findsNothing);
+    await _tap(tester, 'mi-cut-p2');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/equipe/coupure').single.$4, {'personne': 'p2'});
+    expect(find.text('Qualité · accès coupé'), findsOneWidget);
+    expect(find.byKey(const Key('mi-give-p2')), findsNothing);
+    await _tap(tester, 'mi-restore-p2');
+    expect(find.text('Qualité · code choisi'), findsOneWidget);
+    await _end(tester);
+  });
+
   testWidgets('photos d’un lot : prise, légende, envoi, agrandissement ; image trop lourde refusée', (tester) async {
     final (fake, _) = await _open(tester);
     fake.lots = [_lot('R-000001', 'reception')];
@@ -436,8 +519,8 @@ void main() {
       return fake._default(path);
     };
     Uint8List? taken = Uint8List(400000)..setAll(0, [0xff, 0xd8, 0xff]);
-    LotPhotos.debugPick = () async => taken;
-    addTearDown(() => LotPhotos.debugPick = null);
+    debugPickPhoto = () async => taken;
+    addTearDown(() => debugPickPhoto = null);
     await _signIn(tester);
     await _tap(tester, 'mi-lot-R-000001');
     await _tap(tester, 'mi-photo-add');
@@ -481,6 +564,213 @@ void main() {
     await tester.pumpAndSettle();
     expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
     expect(find.byType(LotLabelDialog), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('hygiène : rappel, nettoyage coché avec photo, liste de l’administrateur', (tester) async {
+    final (fake, _) = await _open(tester);
+    final tasks = [
+      {'id': 3, 'nom': 'Extracteur', 'validite_h': 168, 'avec_photo': true, 'fait_au': null, 'fait_par': null, 'a_faire': true},
+    ];
+    fake.answer = (path, _) {
+      if (path == '/v1/nettoyages/fait') tasks[0] = {...tasks[0], 'a_faire': false, 'fait_au': 1798800000, 'fait_par': 'Awa'};
+      if (path == '/v1/nettoyages/retrait') tasks.clear();
+      return path == '/v1/nettoyages' ? (200, {'nettoyages': tasks}) : fake._default(path);
+    };
+    debugPickPhoto = () async => base64Decode(_jpeg);
+    addTearDown(() => debugPickPhoto = null);
+    await _signIn(tester);
+    expect(find.textContaining('avant de produire : Extracteur'), findsOneWidget);
+    await _tap(tester, 'mi-do-clean');
+    expect(find.text('Chaque semaine'), findsOneWidget);
+    await _tap(tester, 'mi-clean-3');
+    expect(fake.to('/v1/nettoyages/fait').single.$4, {'nettoyage': 3, 'image': _jpeg});
+    expect(find.textContaining('Fait par Awa'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mi-clean-notice')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    fake.role = 'administrateur';
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-clean');
+    expect(find.byKey(const Key('mi-clean-3')), findsNothing);
+    await _tap(tester, 'mi-clean-add');
+    await _type(tester, 'mi-clean-name', 'Sol');
+    await _tap(tester, 'mi-clean-photo');
+    await _tap(tester, 'mi-clean-save');
+    expect(fake.to('/v1/nettoyages/ajout').single.$4, {'nom': 'Sol', 'validite_h': 12, 'avec_photo': true});
+    await _tap(tester, 'mi-clean-remove-3');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/nettoyages/retrait').single.$4, {'nettoyage': 3});
+    expect(find.textContaining("Aucun nettoyage n'est prévu"), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('ordres de production : attente, puis mise en pot avec le bon format', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('V-000001', 'vrac', etat: 'libre')];
+    final order = {
+      'numero': 7, 'etat': 'waiting', 'raison': 'Il manque 1,5 kg de miel contrôlé.', 'format': 1, 'format_nom': 'Pot 500 g',
+      'quantite': 6, 'faits': 0, 'en_stock': 0, 'pour_le': '2027-01-20', 'consigne': null, 'demandeur': 'Plateforme',
+    };
+    fake.answer = (path, _) => path == '/v1/ordres' ? (200, {'ordres': [order, for (var i = 1; i < 5; i++) {...order, 'numero': 7 + i}]}) : fake._default(path);
+    await _signIn(tester);
+    expect(find.byKey(const Key('mi-order-11')), findsNothing);
+    await _tap(tester, 'mi-orders-all');
+    expect(find.byKey(const Key('mi-order-11')), findsOneWidget);
+    fake.answer = (path, _) => path == '/v1/ordres' ? (200, {'ordres': [order]}) : fake._default(path);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+    await _signIn(tester);
+    expect(find.text('En attente'), findsOneWidget);
+    expect(find.textContaining('Il manque 1,5 kg'), findsOneWidget);
+    expect(find.byKey(const Key('mi-order-jar-7')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    order.addAll({'etat': 'started', 'raison': null, 'faits': 2});
+    await _signIn(tester);
+    expect(find.textContaining('2 pots remplis sur 6'), findsOneWidget);
+    await _tap(tester, 'mi-order-jar-7');
+    await _tap(tester, 'mi-pick-V-000001');
+    // Le format vient de l'ordre : on pèse tout de suite.
+    await _type(tester, 'mi-jar', '500');
+    await _tap(tester, 'mi-jar-add');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await poste.signOut();
+    await tester.pumpAndSettle();
+
+    // Tout est rempli : il reste les étiquettes. Un poste ancien ne connaît pas les ordres.
+    order['faits'] = 6;
+    await _signIn(tester);
+    expect(find.textContaining('Tous les pots sont remplis'), findsOneWidget);
+    expect(find.byKey(const Key('mi-order-jar-7')), findsNothing);
+    await poste.signOut();
+    await tester.pumpAndSettle();
+    fake.answer = (path, _) => path == '/v1/ordres' ? (404, {'erreur': 'Appel inconnu.'}) : fake._default(path);
+    await _signIn(tester);
+    expect(find.text('À produire'), findsNothing);
+    expect(find.byKey(const Key('mi-lot-V-000001')), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('étiquettes de vente : demande, attente, impression, étiquette ratée', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('P-000001', 'fini', etat: 'libre')];
+    var labels = <String, dynamic>{'etat': 'a_demander', 'relie': false, 'imprimable': true, 'essai': false, 'numeros': []};
+    fake.answer = (path, _) => switch (path) {
+          '/v1/lots/P-000001' => (200, {..._lot('P-000001', 'fini', etat: 'libre'), 'format': 'Pot 500 g', 'pots': 2, 'recoltes': []}),
+          '/v1/etiquettes/P-000001' => (200, labels),
+          _ => fake._default(path),
+        };
+    Uint8List? pdf;
+    SaleLabels.debugPrint = (p) async => pdf = p;
+    addTearDown(() => SaleLabels.debugPrint = null);
+    await _signIn(tester);
+    await _tap(tester, 'mi-lot-P-000001');
+    expect(find.textContaining('relier ce format'), findsOneWidget);
+    expect(find.byKey(const Key('mi-sale-ask')), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    labels = {...labels, 'relie': true};
+    await _tap(tester, 'mi-lot-P-000001');
+    labels = {...labels, 'etat': 'en_attente'};
+    await _tap(tester, 'mi-sale-ask');
+    expect(fake.to('/v1/etiquettes').single.$4, {'lot': 'P-000001'});
+    expect(find.textContaining('Numéros demandés'), findsOneWidget);
+    labels = {
+      ...labels,
+      'etat': 'faite',
+      'code': 'MIEL500-270101-01',
+      'produit': 'Miel essai',
+      'dluo': '2029-01-01',
+      'numeros': [for (final n in ['CB00000000001', 'CB00000000002']) {'serie': n, 'ratee': false}],
+    };
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Imprimer 2 étiquettes'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('mi-sale-print')));
+    await tester.tap(find.byKey(const Key('mi-sale-print')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(String.fromCharCodes(pdf!.take(5)), '%PDF-');
+
+    await _tap(tester, 'mi-sale-spoiled');
+    await _type(tester, 'mi-spoiled-find', 'CB-00000-00000-2');
+    expect(find.byKey(const Key('mi-spoiled-CB00000000001')), findsNothing);
+    await _tap(tester, 'mi-spoiled-CB00000000002');
+    await _tap(tester, 'mi-spoiled-ok');
+    await _type(tester, 'mi-reason', 'déchirée');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/etiquettes/ratees').single.$4, {
+      'lot': 'P-000001',
+      'numeros': ['CB00000000002'],
+      'motif': 'déchirée',
+    });
+    await _end(tester);
+  });
+
+  testWidgets('mise en stock : chaque pot étiqueté est scanné, doublon et refus dits', (tester) async {
+    JarScanPage.debugNoCamera = true;
+    addTearDown(() => JarScanPage.debugNoCamera = false);
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('P-000001', 'fini', etat: 'libre')];
+    var scan = (200, <String, dynamic>{'lot': 'P-000001', 'serie': 'CB00000000001', 'deja': false, 'scannes': 1, 'total': 2});
+    fake.answer = (path, _) => switch (path) {
+          '/v1/ordres' => (200, {'ordres': []}),
+          '/v1/scans' => scan,
+          '/v1/lots/P-000001' => (200, {..._lot('P-000001', 'fini', etat: 'libre'), 'format': 'Pot 500 g', 'pots': 2, 'recoltes': []}),
+          '/v1/etiquettes/P-000001' => (200, {
+              'etat': 'faite', 'relie': true, 'imprimable': true, 'essai': false,
+              'code': 'MIEL500-270101-01', 'produit': 'Miel essai', 'dluo': '2029-01-01',
+              'numeros': [
+                {'serie': 'CB00000000001', 'ratee': false, 'scanne': true, 'en_stock': true, 'refus': null},
+                {'serie': 'CB00000000002', 'ratee': false, 'scanne': true, 'en_stock': false, 'refus': 'Lot rappelé.'},
+              ],
+            }),
+          _ => fake._default(path),
+        };
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-scan');
+    await _type(tester, 'mi-scan-code', 'https://corabeille.com/v/CB-00000-00000-1');
+    await _tap(tester, 'mi-scan-send');
+    expect(fake.to('/v1/scans').single.$4, {'code': 'https://corabeille.com/v/CB-00000-00000-1'});
+    expect(find.text('Pot CB-00000-00000-1 scanné'), findsOneWidget);
+    expect(find.text('Lot P-000001 : 1 sur 2'), findsOneWidget);
+    scan = (200, {...scan.$2, 'deja': true});
+    await _type(tester, 'mi-scan-code', 'CB-00000-00000-1');
+    await _tap(tester, 'mi-scan-send');
+    expect(find.textContaining('déjà scanné'), findsOneWidget);
+    scan = (422, {'erreur': "Ce code n'est pas celui d'un pot de la miellerie."});
+    await _type(tester, 'mi-scan-code', 'autre');
+    await _tap(tester, 'mi-scan-send');
+    expect(find.textContaining("n'est pas celui d'un pot"), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'mi-lot-P-000001');
+    expect(find.text('Pots scannés : 2 sur 2. En stock : 1.'), findsOneWidget);
+    expect(find.textContaining('Lot rappelé.'), findsOneWidget);
+    expect(find.byKey(const Key('mi-sale-scan')), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('produits vendus : l’administrateur relie un format à la boutique', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.role = 'administrateur';
+    await _signIn(tester);
+    await _tap(tester, 'mi-do-products');
+    expect(find.text('Pas encore relié'), findsOneWidget);
+    await _tap(tester, 'mi-format-1');
+    await _type(tester, 'mi-product-sku', 'miel500');
+    await _type(tester, 'mi-product-name', 'Miel essai');
+    await _type(tester, 'mi-product-months', '24');
+    await _tap(tester, 'mi-product-save');
+    expect(fake.to('/v1/formats/produit').single.$4, {'format': 1, 'sku': 'MIEL500', 'nom': 'Miel essai', 'dluo_mois': 24});
     await _end(tester);
   });
 

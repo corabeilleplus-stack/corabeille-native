@@ -18,6 +18,42 @@ import 'miellerie_forms.dart';
 /// Le poste accepte 512 Ko par demande ; en base 64, une image prend un tiers de plus.
 const _kMaxBytes = 380000;
 
+/// Vrai si l'appareil sait prendre une photo ; sinon on choisit un fichier.
+bool get posteCamera => ImagePicker().supportsImageSource(ImageSource.camera);
+
+@visibleForTesting
+Future<Uint8List?> Function()? debugPickPhoto;
+
+/// Photo acceptée par le poste, ou null (rien de choisi, ou refus déjà expliqué à l'écran).
+Future<Uint8List?> pickPostePhoto(BuildContext context) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final Uint8List? bytes;
+  try {
+    if (debugPickPhoto case final pick?) {
+      bytes = await pick();
+    } else {
+      final x = await ImagePicker().pickImage(
+        source: posteCamera ? ImageSource.camera : ImageSource.gallery,
+        imageQuality: 65,
+        maxWidth: 1280,
+        maxHeight: 1280,
+      );
+      bytes = await x?.readAsBytes();
+    }
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(s.t('pick_failed'))));
+    return null;
+  }
+  if (bytes == null) return null;
+  poste.touch();
+  if (bytes.length > _kMaxBytes || bytes.length < 3 || bytes[0] != 0xff || bytes[1] != 0xd8 || bytes[2] != 0xff) {
+    messenger.showSnackBar(SnackBar(content: Text(s.t('mi_photoBad'))));
+    return null;
+  }
+  return bytes;
+}
+
 class LotPhotos extends StatefulWidget {
   const LotPhotos({super.key, required this.lot, required this.photos, required this.canAdd, required this.onAdded});
   final String lot;
@@ -25,27 +61,12 @@ class LotPhotos extends StatefulWidget {
   final bool canAdd;
   final Future<void> Function() onAdded;
 
-  @visibleForTesting
-  static Future<Uint8List?> Function()? debugPick;
-
   @override
   State<LotPhotos> createState() => _LotPhotosState();
 }
 
 class _LotPhotosState extends State<LotPhotos> {
-  final _hasCamera = ImagePicker().supportsImageSource(ImageSource.camera);
   bool _busy = false;
-
-  Future<Uint8List?> _pick() async {
-    if (LotPhotos.debugPick case final pick?) return pick();
-    final x = await ImagePicker().pickImage(
-      source: _hasCamera ? ImageSource.camera : ImageSource.gallery,
-      imageQuality: 65,
-      maxWidth: 1280,
-      maxHeight: 1280,
-    );
-    return x?.readAsBytes();
-  }
 
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -53,19 +74,8 @@ class _LotPhotosState extends State<LotPhotos> {
     final s = S.of(context);
     setState(() => _busy = true);
     try {
-      final Uint8List? bytes;
-      try {
-        bytes = await _pick();
-      } catch (_) {
-        if (mounted) _say(s.t('pick_failed'));
-        return;
-      }
+      final bytes = await pickPostePhoto(context);
       if (bytes == null || !mounted) return;
-      poste.touch();
-      if (bytes.length > _kMaxBytes || bytes.length < 3 || bytes[0] != 0xff || bytes[1] != 0xd8 || bytes[2] != 0xff) {
-        _say(s.t('mi_photoBad'));
-        return;
-      }
       final note = await showDialog<String>(
         context: context,
         builder: (_) => ReasonDialog(
@@ -141,7 +151,7 @@ class _LotPhotosState extends State<LotPhotos> {
             key: const Key('mi-photo-add'),
             onPressed: _busy ? null : _add,
             icon: const Icon(Icons.add_a_photo_outlined),
-            label: Text(s.t(_hasCamera ? 'mi_addPhoto' : 'mi_pickPhoto')),
+            label: Text(s.t(posteCamera ? 'mi_addPhoto' : 'mi_pickPhoto')),
           ),
       ],
     );
