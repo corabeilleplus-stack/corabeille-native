@@ -370,6 +370,55 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('balance reliée : poids lu, corrigé à la main, puis pots pesés', (tester) async {
+    final (fake, _) = await _open(tester);
+    fake.lots = [_lot('R-000001', 'reception'), _lot('V-000002', 'vrac', etat: 'libre')];
+    int? grams;
+    Map<String, dynamic> machine(int id, String name, String language) =>
+        {'id': id, 'nom': name, 'langue': language, 'poids_g': language == 'ohaus' ? grams : null};
+    var machines = [machine(1, 'Imprimante', 'zpl_noir')];
+    fake.answer = (path, _) => path == '/v1/machines' ? (200, {'machines': machines}) : fake._default(path);
+    await _signIn(tester);
+
+    Future<Object?> extract({String? typed}) async {
+      await _tap(tester, 'mi-do-extract');
+      await _tap(tester, 'mi-pick-R-000001');
+      await _type(tester, 'mi-container', 'FUT-1');
+      if (find.byKey(const Key('mi-scale')).evaluate().isNotEmpty) await _tap(tester, 'mi-scale');
+      if (typed != null) await _type(tester, 'mi-weight', typed);
+      await _tap(tester, 'mi-save');
+      await _tap(tester, 'mi-confirm');
+      await _tap(tester, 'mi-ok');
+      return (fake.to('/v1/extractions').last.$4! as Map)['miel'];
+    }
+
+    const byHand = {'valeur': 9000, 'motif': 'Balance non reliée au logiciel'};
+    expect(await extract(typed: '9'), byHand, reason: 'une imprimante ne pèse pas');
+    grams = 11250;
+    machines = [machine(2, 'Balance des fûts', 'ohaus')];
+    expect(await extract(), {'valeur': 11250, 'appareil': 'Balance des fûts'});
+    expect(await extract(typed: '9'), byHand, reason: 'corrigé à la main');
+
+    await _tap(tester, 'mi-do-jar');
+    await _tap(tester, 'mi-pick-V-000002');
+    await _tap(tester, 'mi-format-1');
+    for (final g in [null, 480, 501]) {
+      grams = g;
+      machines = [machine(2, 'Balance des fûts', 'ohaus'), machine(3, 'Balance des pots', 'ohaus')];
+      await _tap(tester, 'mi-scale');
+      await _tap(tester, 'mi-scale-3');
+      expect(find.text('1 : 501 g'), g == 501 ? findsOneWidget : findsNothing);
+    }
+    await _type(tester, 'mi-loss', '0');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect((fake.to('/v1/mises-en-pot').single.$4! as Map)['pots'], [
+      {'valeur': 501, 'appareil': 'Balance des pots'}
+    ]);
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
   testWidgets('transvasement : poids proposé, deux lots versés, résumé', (tester) async {
     final (fake, _) = await _open(tester);
     fake.lots = [_lot('V-000001', 'vrac'), _lot('V-000002', 'vrac', etat: 'libre', g: 5500), _lot('R-000001', 'reception')];
