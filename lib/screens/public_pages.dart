@@ -23,7 +23,8 @@ void _snack(BuildContext context, String text) =>
 /// Coordonnées officielles (les mêmes que le site : src/components/contact/contactLinks.js).
 const kContactPhone = '+2290169927070';
 const kContactPhoneLabel = '+229 01 69 92 70 70';
-const kContactWhatsapp = 'https://wa.me/22969927070';
+// Numéro béninois à 10 chiffres (depuis le 30/11/2024), comme le site (audit 31/12/2026).
+const kContactWhatsapp = 'https://wa.me/2290169927070';
 const kContactEmail = 'info@corabeille.com';
 
 Future<void> _open(Uri uri) async {

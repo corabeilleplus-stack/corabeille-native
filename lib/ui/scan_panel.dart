@@ -43,8 +43,11 @@ class DeskScanPanel extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: EdgeInsets.all(compact ? 10 : 20),
+        // Défilement si la place manque (petit écran en gros caractères : débordement de 99 px relevé par l'audit
+        // des écrans du 31/12/2026).
         child: Center(
-          child: ConstrainedBox(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -69,6 +72,7 @@ class DeskScanPanel extends StatelessWidget {
                   ),
               ],
             ),
+          ),
           ),
         ),
       ),
