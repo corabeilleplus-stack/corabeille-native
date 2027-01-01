@@ -4,11 +4,12 @@
 // SA session (jamais celle du téléphone). Serveur : src/lib/tv-login.server.ts du site.
 import 'dart:async';
 
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback, LengthLimitingTextInputFormatter;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../core/tv_presence.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
@@ -98,8 +99,14 @@ class _TvLoginPanelState extends State<TvLoginPanel> {
           if (mounted) _fail(S.of(context).t('tvl_error'), const Duration(seconds: 5));
           return;
         }
+        unawaited(TvPresence.instance.enroll(r['login_id'], r['device_secret']));
         unawaited(HapticFeedback.mediumImpact());
         if (mounted) context.go('/moi');
+      } else if (state == 'guest') {
+        // Sans compte : contenus publics seulement, aucune connexion remise.
+        _timer?.cancel();
+        unawaited(TvPresence.instance.enroll(r['login_id'], r['device_secret']));
+        if (mounted) context.go('/directs');
       } else if (state == 'needs_phone') {
         _timer?.cancel();
         if (mounted) setState(() => _problem = S.of(context).t('tvl_needsPhone'));
@@ -201,9 +208,15 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
   /// Appareil et lieu vus par le serveur, montrés avant de confirmer.
   Map<String, dynamic>? _device;
 
+  /// Destinataire masqué du code unique envoyé à la personne ; null : pas encore demandé.
+  String? _sentTo;
+  bool _guestDone = false;
+  final _confirmCode = TextEditingController();
+
   @override
   void dispose() {
     _code.dispose();
+    _confirmCode.dispose();
     super.dispose();
   }
 
@@ -212,7 +225,14 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
   Future<void> _approve() => _call('tvLoginApprove', (_) {
         unawaited(HapticFeedback.mediumImpact());
         _done = true;
-      }, {if (_device?['far'] == true) 'far': true});
+      }, {'confirm': _confirmCode.text.trim(), if (_device?['far'] == true) 'far': true});
+
+  Future<void> _sendCode() => _call('tvLoginCode', (r) {
+        _confirmCode.clear();
+        _sentTo = '${(r as Map)['to'] ?? ''}';
+      });
+
+  Future<void> _guest() => _call('tvGuestApprove', (_) => _guestDone = true);
 
   Future<void> _refuse() => _call('tvLoginRefuse', (_) => _refused = true);
 
@@ -233,7 +253,9 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
           404 => 'tvl_unknown',
           403 => 'tvl_team',
           423 => 'tvl_blocked',
-          422 => 'tvl_invalid',
+          410 => 'tvl_confirmExpired',
+          412 => 'tvl_notTv',
+          422 => fn == 'tvLoginApprove' ? 'tvl_confirmWrong' : 'tvl_invalid',
           429 => 'tvl_tooMany',
           503 => 'tvl_unavailable',
           _ => 'tvl_error',
@@ -245,9 +267,53 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
     }
   }
 
+  /// Sans compte : la télévision ouvre seulement les contenus publics.
+  List<Widget> _guestChoice(S s) => [
+        const SizedBox(height: 24),
+        const Divider(),
+        const SizedBox(height: 8),
+        Text(s.t('tvl_guestHelp')),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          key: const Key('tva-guest'),
+          onPressed: _busy ? null : _guest,
+          child: Text(s.t('tvl_guestButton')),
+        ),
+      ];
+
+  /// Code unique reçu par la personne : dernière étape avant d'ouvrir son compte sur la télévision.
+  List<Widget> _enterCode(S s, String to) => [
+        Text('${s.t('tvl_codeSent')} $to', key: const Key('tva-sent'), textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('tva-confirm'),
+          controller: _confirmCode,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 24, letterSpacing: 4),
+          decoration: InputDecoration(labelText: s.t('tvl_confirmLabel')),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('tva-approve'),
+          onPressed: _busy || _confirmCode.text.length != 6 ? null : _approve,
+          child: Text(s.t('tvl_approve')),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          key: const Key('tva-resend'),
+          onPressed: _busy ? null : _sendCode,
+          child: Text(s.t('tvl_resend')),
+        ),
+      ];
+
   List<Widget> _confirm(S s, Map<String, dynamic> d) {
     final t = Theme.of(context);
     final far = d['far'] == true;
+    final brand = '${d['brand'] ?? ''}';
     final place = [d['city'], d['country']].where((v) => v is String && v.isNotEmpty).join(', ');
     final kind = switch ('${d['kind']}') {
       'tv' => 'tvl_kindTv',
@@ -259,7 +325,7 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
     return [
       Text(s.t('tvl_checkTitle'), style: t.textTheme.titleMedium, textAlign: TextAlign.center),
       const SizedBox(height: 16),
-      Text('${s.t('tvl_device')} : ${s.t(kind)}', key: const Key('tva-device')),
+      Text('${s.t('tvl_device')} : ${[s.t(kind), if (brand.isNotEmpty) brand].join(' ')}', key: const Key('tva-device')),
       const SizedBox(height: 4),
       Text('${s.t('tvl_place')} : ${place.isEmpty ? s.t('tvl_placeUnknown') : place}', key: const Key('tva-place')),
       if (far) ...[
@@ -274,9 +340,9 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
       Text(s.t('tvl_trap')),
       const SizedBox(height: 20),
       FilledButton(
-        key: const Key('tva-approve'),
-        onPressed: _busy ? null : _approve,
-        child: Text(s.t(far ? 'tvl_farYes' : 'tvl_yes')),
+        key: const Key('tva-send'),
+        onPressed: _busy ? null : _sendCode,
+        child: Text(s.t('tvl_sendCode')),
       ),
       const SizedBox(height: 12),
       OutlinedButton(
@@ -302,6 +368,10 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
             Text(s.t('tvl_done'), key: const Key('tva-done'), textAlign: TextAlign.center)
           else if (_refused)
             Text(s.t('tvl_refused'), key: const Key('tva-refused'), textAlign: TextAlign.center)
+          else if (_guestDone)
+            Text(s.t('tvl_guestDone'), key: const Key('tva-guest-done'), textAlign: TextAlign.center)
+          else if (_sentTo case final to? when signedIn)
+            ..._enterCode(s, to)
           else if (_device case final d? when signedIn)
             ..._confirm(s, d)
           else if (!signedIn) ...[
@@ -312,6 +382,7 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
               onPressed: () => context.go('/moi'),
               child: Text(s.t('login')),
             ),
+            if (widget.code.isNotEmpty) ..._guestChoice(s),
           ] else ...[
             Text(s.t('tvl_help'), textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -333,6 +404,7 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
               icon: const Icon(Icons.search),
               label: Text(s.t('tvl_check')),
             ),
+            ..._guestChoice(s),
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => context.push('/tv-installer'),

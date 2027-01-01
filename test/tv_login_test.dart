@@ -10,10 +10,13 @@ import 'package:corabeille/core/capabilities.dart';
 import 'package:corabeille/core/device.dart';
 import 'package:corabeille/screens/login_screen.dart';
 import 'package:corabeille/screens/tv_login.dart';
+import 'package:corabeille/core/tv_presence.dart';
 import 'package:corabeille/core/scan_target.dart';
 import 'package:corabeille/ui/common.dart';
 import 'package:flutter/widgets.dart' show Focus, Key, SizedBox, Widget;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart' show AppBar, GlobalMaterialLocalizations, MaterialApp, Scaffold, SingleChildScrollView;
@@ -32,9 +35,10 @@ const _secret = 'abcdefghijABCDEFGHIJ0123456789_-abcdefghijk';
 int polls = 0;
 int startStatus = 200;
 bool far = false;
+bool tvGuest = false;
 final tvAuth = FakeAuth();
 
-Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {FakeAuth? auth, Size size = const Size(900, 2200)}) async {
+Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {FakeAuth? auth, Size size = const Size(900, 2200), GoRouter? router}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -49,12 +53,14 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
       }
       if (req.url.path == '/api/tv/v1/poll') {
         polls++;
-        return _raw(polls < 2 ? {'state': 'pending'} : {'state': 'approved', 'token_hash': 'jeton-unique'});
+        return _raw(polls < 2 ? {'state': 'pending'} : tvGuest ? {'state': 'guest'} : {'state': 'approved', 'token_hash': 'jeton-unique'});
       }
       calls.add((name, req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>));
       switch (name) {
+        case 'tvLoginCode':
+          return _ok({'sent': true, 'to': 'a•••@exemple.bj'});
         case 'tvLoginPreview':
-          return _ok({'kind': 'tv', 'city': 'Cotonou', 'country': 'BJ', 'far': far, 'at': '2027-01-01T20:00:00Z'});
+          return _ok({'kind': 'tv', 'brand': 'Hisense', 'city': 'Cotonou', 'country': 'BJ', 'far': far, 'at': '2027-01-01T20:00:00Z'});
         case 'studioBoard':
           return _ok({
             'configured': true,
@@ -90,12 +96,19 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
     auth: auth ?? FakeAuth(signedIn: true),
     cart: Cart(),
     messages: ServerMessages(),
-    child: MaterialApp(
-      locale: const Locale('fr'),
-      supportedLocales: const [Locale('fr'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: home,
-    ),
+    child: router != null
+        ? MaterialApp.router(
+            locale: const Locale('fr'),
+            supportedLocales: const [Locale('fr'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            routerConfig: router,
+          )
+        : MaterialApp(
+            locale: const Locale('fr'),
+            supportedLocales: const [Locale('fr'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: home,
+          ),
   ));
   await tester.pumpAndSettle();
   return calls;
@@ -118,6 +131,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(auth.lastTokenHash, 'jeton-unique');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('télévision : accès public, directs ouverts sans aucun compte', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    polls = 0;
+    tvGuest = true;
+    addTearDown(() => tvGuest = false);
+    final auth = FakeAuth();
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, _) => const Scaffold(body: SingleChildScrollView(child: TvLoginPanel(pollEvery: Duration(seconds: 1))))),
+      GoRoute(path: '/directs', builder: (_, _) => const SizedBox(key: Key('directs'))),
+    ]);
+    addTearDown(router.dispose);
+    await _show(tester, const SizedBox(), auth: auth, router: router);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('directs')), findsOneWidget);
+    expect(auth.signedIn, isFalse);
   });
 
   testWidgets('télévision Android (960 × 540 points) : reconnue, QR, code et bouton visibles sans défiler', (tester) async {
@@ -155,13 +187,21 @@ void main() {
     final calls = await _show(tester, const TvApproveScreen(code: 'k7q2-m4xb'));
     await tester.tap(find.byKey(const Key('tva-check')));
     await tester.pumpAndSettle();
-    expect(find.text('Appareil : Télévision'), findsOneWidget);
+    expect(find.text('Appareil : Télévision Hisense'), findsOneWidget);
     expect(find.text('Lieu approximatif : Cotonou, BJ'), findsOneWidget);
     expect(find.byKey(const Key('tva-far')), findsNothing);
     expect(calls.where((c) => c.$1 == 'tvLoginApprove'), isEmpty);
+    await tester.tap(find.byKey(const Key('tva-send')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a•••@exemple.bj'), findsOneWidget);
     await tester.tap(find.byKey(const Key('tva-approve')));
     await tester.pumpAndSettle();
-    expect(calls.where((c) => c.$1 == 'tvLoginApprove').single.$2, {'code': 'K7Q2M4XB'});
+    expect(calls.where((c) => c.$1 == 'tvLoginApprove'), isEmpty, reason: 'sans code unique, rien ne part');
+    await tester.enterText(find.byKey(const Key('tva-confirm')), '123456');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tva-approve')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'tvLoginApprove').single.$2, {'code': 'K7Q2M4XB', 'confirm': '123456'});
     expect(find.byKey(const Key('tva-done')), findsOneWidget);
   });
 
@@ -169,18 +209,54 @@ void main() {
     far = true;
     addTearDown(() => far = false);
     for (final (key, fn, body) in [
-      ('tva-approve', 'tvLoginApprove', {'code': 'K7Q2M4XB', 'far': true}),
+      ('tva-approve', 'tvLoginApprove', {'code': 'K7Q2M4XB', 'confirm': '123456', 'far': true}),
       ('tva-refuse', 'tvLoginRefuse', {'code': 'K7Q2M4XB'}),
     ]) {
       final calls = await _show(tester, TvApproveScreen(key: Key(fn), code: 'K7Q2M4XB'));
       await tester.tap(find.byKey(const Key('tva-check')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('tva-far')), findsOneWidget);
+      if (key == 'tva-approve') {
+        await tester.tap(find.byKey(const Key('tva-send')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const Key('tva-confirm')), '123456');
+        await tester.pump();
+      }
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
       expect(calls.last.$1, fn);
       expect(calls.last.$2, body);
     }
     expect(find.byKey(const Key('tva-refused')), findsOneWidget);
+  });
+
+  testWidgets('téléphone sans compte : le QR scanné ouvre seulement l\'accès public', (tester) async {
+    final calls = await _show(tester, const TvApproveScreen(code: 'K7Q2M4XB'), auth: FakeAuth());
+    await tester.tap(find.byKey(const Key('tva-guest')));
+    await tester.pumpAndSettle();
+    expect(calls.single.$1, 'tvGuestApprove');
+    expect(find.byKey(const Key('tva-guest-done')), findsOneWidget);
+  });
+
+  test('télévision déconnectée par le serveur : le compte est oublié, une seule fois', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    FlutterSecureStorage.setMockInitialValues({});
+    var state = 'active';
+    var out = 0;
+    final seen = <http.Request>[];
+    final api = Api(base: 'https://exemple.test', client: MockClient((req) async {
+      seen.add(req);
+      return _raw({'state': state});
+    }));
+    await TvPresence.instance.start(api, () async => out++);
+    expect(seen, isEmpty, reason: 'pas encore connectée');
+    await TvPresence.instance.enroll(_id, _secret);
+    expect(seen.single.url.path, '/api/tv/v1/pulse');
+    expect(seen.single.headers['user-agent'], startsWith('CORABEILLE-App/'));
+    expect(out, 0);
+    state = 'ended';
+    await TvPresence.instance.tick();
+    await TvPresence.instance.tick();
+    expect((out, seen.length), (1, 2));
   });
 }

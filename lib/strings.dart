@@ -986,6 +986,50 @@ class S {
       'fr': 'Ne confirmez que pour une télévision qui est devant vous : elle ouvrira votre compte.',
       'en': 'Only confirm for a TV that is in front of you: it will open your account.',
     },
+    'tvl_approve': {
+      'fr': 'Connecter cette télévision',
+      'en': 'Connect this TV',
+    },
+    'tvl_sendCode': {
+      'fr': 'Oui, m\'envoyer le code',
+      'en': 'Yes, send me the code',
+    },
+    'tvl_codeSent': {
+      'fr': 'Un code unique à 6 chiffres vient d\'être envoyé. Il expire dans 10 minutes. Envoyé à :',
+      'en': 'A one-time 6-digit code was just sent. It expires in 10 minutes. Sent to:',
+    },
+    'tvl_confirmLabel': {
+      'fr': 'Code unique reçu',
+      'en': 'One-time code received',
+    },
+    'tvl_confirmWrong': {
+      'fr': 'Code unique incorrect.',
+      'en': 'Wrong one-time code.',
+    },
+    'tvl_confirmExpired': {
+      'fr': 'Code unique expiré : demandez-en un nouveau.',
+      'en': 'One-time code expired: ask for a new one.',
+    },
+    'tvl_resend': {
+      'fr': 'Renvoyer un code',
+      'en': 'Send a new code',
+    },
+    'tvl_notTv': {
+      'fr': 'Cet appareil n\'est pas reconnu comme une télévision : il ne peut pas ouvrir un compte.',
+      'en': 'This device is not recognised as a TV: it cannot open an account.',
+    },
+    'tvl_guestHelp': {
+      'fr': 'Sans compte : la télévision ouvre seulement les événements, les directs publics et les formations gratuites.',
+      'en': 'Without an account: the TV only opens events, public lives and free training.',
+    },
+    'tvl_guestButton': {
+      'fr': 'Regarder sans compte',
+      'en': 'Watch without an account',
+    },
+    'tvl_guestDone': {
+      'fr': 'C\'est fait : la télévision ouvre l\'accès public dans quelques secondes.',
+      'en': 'Done: the TV opens public access in a few seconds.',
+    },
     'tvl_check': {
       'fr': 'Vérifier l\'appareil',
       'en': 'Check the device',
@@ -1033,14 +1077,6 @@ class S {
     'tvl_trap': {
       'fr': 'Confirmez seulement si la télévision est devant vous. CORABEILLE ne vous envoie jamais de code ni de lien à confirmer. Si vous l\'avez reçu par message, refusez.',
       'en': 'Confirm only if the TV is in front of you. CORABEILLE never sends you a code or link to confirm. If you received it in a message, refuse.',
-    },
-    'tvl_yes': {
-      'fr': 'Oui, c\'est ma télévision',
-      'en': 'Yes, this is my TV',
-    },
-    'tvl_farYes': {
-      'fr': 'Je confirme quand même',
-      'en': 'Confirm anyway',
     },
     'tvl_no': {
       'fr': 'Non, refuser',
