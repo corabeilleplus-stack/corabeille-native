@@ -20,7 +20,10 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../theme.dart';
+<<<<<<< HEAD
 import '../ui/cosign_box.dart';
+=======
+>>>>>>> origin/main
 
 const kSkills = ['visite', 'traitement', 'recolte', 'nourrissement', 'transfert', 'capture', 'installation', 'autre'];
 const _images = {'image/jpeg', 'image/png', 'image/webp'};
