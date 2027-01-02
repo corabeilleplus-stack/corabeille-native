@@ -20,6 +20,7 @@ import 'miellerie_forms.dart';
 import 'miellerie_hygiene.dart';
 import 'miellerie_label.dart';
 import 'miellerie_orders.dart';
+import 'miellerie_recall.dart';
 import 'miellerie_scan.dart';
 import 'miellerie_photos.dart';
 import 'miellerie_team.dart';
@@ -485,6 +486,9 @@ class _HomeState extends State<_Home> {
 
   /// Filière cire : arrivée dans le poste avec la version 0.11.0.
   bool _wax = false;
+
+  /// Rappels de lots ; null avec un poste d'avant la version 0.12.0.
+  List<Map<String, dynamic>>? _recalls;
   Object? _error;
   bool _busy = false;
 
@@ -500,12 +504,14 @@ class _HomeState extends State<_Home> {
       final cleaning = await loadCleaning();
       final orders = await loadOrders();
       final wax = await loadWax();
+      final recalls = await loadRecalls();
       if (mounted) {
         setState(() {
           _lots = lots;
           _orders = orders ?? const [];
           _scans = orders != null;
           _wax = wax;
+          _recalls = recalls;
           _cleaning = cleaning;
           _error = null;
         });
@@ -591,6 +597,8 @@ class _HomeState extends State<_Home> {
       if (_kWorkshop.contains(role) && _scans)
         ('scan', Icons.qr_code_scanner, () => _open((_) async => const JarScanPage())),
       if (role != 'comptable' && _cleaning != null) ('clean', Icons.cleaning_services_outlined, () => _open((_) async => const HygienePage())),
+      if (const {'responsable', 'qualite', 'administrateur'}.contains(role) && _recalls != null)
+        ('recall', Icons.campaign_outlined, () => _open((_) async => const RecallsPage())),
       if (role == 'administrateur') ('products', Icons.sell_outlined, () => _open((_) async => const ProductsPage())),
       if (role == 'administrateur') ('team', Icons.manage_accounts_outlined, () => _open((_) async => const TeamPage())),
     ];
@@ -607,6 +615,8 @@ class _HomeState extends State<_Home> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(s.t('mi_update').replaceAll('{v}', version)),
             ),
+          for (final r in (_recalls ?? const <Map<String, dynamic>>[]).where(isOpenRecall))
+            RecallNotice(r, onOpen: () => _open((_) async => const RecallsPage())),
           if (_cleaning case final c? when role != 'comptable') CleaningNotice(c),
           if (poste.pending != null)
             Container(
@@ -782,6 +792,37 @@ class _LotPageState extends State<LotPage> {
     }
   }
 
+  Future<void> _out() async {
+    await openPostePage<void>(context, OutForm(lot: _lot!));
+    if (!mounted || poste.me == null) return;
+    // Réponse perdue : l'accueil propose le renvoi.
+    poste.pending == null ? await _load() : Navigator.pop(context);
+  }
+
+  Future<void> _recall() async {
+    final s = S.of(context);
+    final why = await showDialog<String>(
+      context: context,
+      builder: (_) => ReasonDialog(title: s.t('mi_recallSure'), label: s.t('mi_recallWhy'), keyPrefix: 'mi'),
+    );
+    if (why == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await poste.act('/v1/rappels', {'lot': widget.code, 'motif': why});
+      if (!mounted) return;
+      Haptics.success(context);
+      await openPostePage<void>(context, const RecallsPage());
+      if (mounted && poste.me != null) await _load();
+    } catch (e) {
+      if (!mounted) return;
+      Haptics.error(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(posteError(context, e))));
+      if (poste.pending != null) Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -836,6 +877,28 @@ class _LotPageState extends State<LotPage> {
                 // Un poste d'avant la version 0.4.0 ne connaît pas les photos.
                 if (l['photos'] != null)
                   LotPhotos(lot: widget.code, photos: jsonList(l['photos']), canAdd: _kMeasure.contains(poste.role), onAdded: _load),
+                // Un poste d'avant la version 0.12.0 ne connaît ni les sorties ni les rappels.
+                if (l['sorties'] != null) ...[
+                  for (final o in jsonList(l['sorties']))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.output, color: Brand.gold),
+                      title: Text('${s.t('mi_out_${o['raison']}')} : ${kilos(context, o['poids_g'])} kg'),
+                      subtitle: Text([?o['beneficiaire'], ?o['note'], o['par']].join(' · ')),
+                    ),
+                  if (const {'responsable', 'qualite'}.contains(poste.role) &&
+                      poste.pending == null &&
+                      l['stade'] != 'fini' &&
+                      asInt(l['reste_g']) > 0) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      key: const Key('mi-out'),
+                      onPressed: _busy ? null : _out,
+                      icon: const Icon(Icons.output),
+                      label: Text(s.t('mi_out')),
+                    ),
+                  ],
+                ],
                 if (poste.role == 'qualite' && poste.pending == null) ...[
                   const SizedBox(height: 16),
                   if (state == 'en_controle' || state == 'bloque')
@@ -853,6 +916,15 @@ class _LotPageState extends State<LotPage> {
                       icon: const Icon(Icons.block),
                       label: Text(s.t('mi_block')),
                     ),
+                  if (l['sorties'] != null && state != 'rappele') ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      key: const Key('mi-recall'),
+                      onPressed: _busy ? null : _recall,
+                      icon: const Icon(Icons.campaign_outlined),
+                      label: Text(s.t('mi_recallDo')),
+                    ),
+                  ],
                 ],
               ],
             ),

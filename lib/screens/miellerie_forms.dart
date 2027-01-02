@@ -906,6 +906,96 @@ class _MeasureFormState extends _FormState<MeasureForm> {
   }
 }
 
+// ---------------------------------------------------------------------------- Sortie
+
+/// Don, échantillon ou perte pris dans un contenant. Une vente passe par la plateforme.
+class OutForm extends StatefulWidget {
+  const OutForm({super.key, required this.lot});
+  final Map<String, dynamic> lot;
+  @override
+  State<OutForm> createState() => _OutFormState();
+}
+
+class _OutFormState extends _FormState<OutForm> {
+  final _who = TextEditingController();
+  final _note = TextEditingController();
+  final _weight = TextEditingController();
+  final _why = TextEditingController(text: _kScaleReason);
+
+  /// Un don demande un lot libéré et la décision du responsable.
+  late final _reasons = [
+    if (widget.lot['etat'] != 'rappele') 'echantillon',
+    if (widget.lot['etat'] == 'libre' && poste.role == 'responsable') 'don',
+    'perte',
+  ];
+  late String _reason = _reasons.first;
+
+  @override
+  void dispose() {
+    for (final c in [_who, _note, _weight, _why]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  String get title => S.of(context).t('mi_out');
+
+  @override
+  List<Widget> fields(BuildContext context) {
+    final s = S.of(context);
+    return [
+      Text('${s.t('mi_lotCode', {'code': '${widget.lot['code']}'})} · ${_lotLine(context, widget.lot)}'),
+      const SizedBox(height: 12),
+      Text(s.t('mi_outHelp')),
+      RadioGroup<String>(
+        groupValue: _reason,
+        onChanged: (v) => setState(() => _reason = v ?? _reason),
+        child: Column(
+          children: [
+            for (final r in _reasons)
+              RadioListTile<String>(
+                key: Key('mi-out-$r'),
+                contentPadding: EdgeInsets.zero,
+                value: r,
+                title: Text(s.t('mi_out_$r')),
+              ),
+          ],
+        ),
+      ),
+      if (_reason != 'perte') _Field('who', _who, s.t('mi_outWho')),
+      _Field('note', _note, s.t(_reason == 'perte' ? 'mi_outWhy' : 'mi_outNote')),
+      _Field('weight', _weight, s.t('mi_outWeight'), number: true),
+      scaleFor(_weight),
+      _Field('why', _why, s.t('mi_why')),
+    ];
+  }
+
+  @override
+  (String, Map<String, dynamic>, List<String>)? request(BuildContext context) {
+    final s = S.of(context);
+    final g = parseFixed(_weight.text, 3);
+    final who = _reason == 'perte' ? '' : _who.text.trim(), note = _note.text.trim();
+    if (g == null || g == 0 || _why.text.trim().isEmpty || (_reason == 'perte' ? note : who).isEmpty) return null;
+    return (
+      '/v1/sorties',
+      {
+        'lot': widget.lot['code'],
+        'raison': _reason,
+        'poids': weighed(g, _weight, _why),
+        if (who.isNotEmpty) 'beneficiaire': who,
+        if (note.isNotEmpty) 'note': note,
+      },
+      [
+        s.t('mi_lotCode', {'code': '${widget.lot['code']}'}),
+        '${s.t('mi_out_$_reason')} : ${kilos(context, g)} kg',
+        if (who.isNotEmpty) who,
+        if (note.isNotEmpty) note,
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------- Mise en pot
 
 class JarringForm extends StatefulWidget {

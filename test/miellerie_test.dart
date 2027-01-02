@@ -549,6 +549,94 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('sortie : échantillon, perte expliquée, don réservé au responsable', (tester) async {
+    final (fake, _) = await _open(tester);
+    final lot = {..._lot('V-000001', 'vrac', etat: 'libre'), 'recoltes': <Object>[], 'pots': 0};
+    fake
+      ..role = 'qualite'
+      ..lots = [lot]
+      ..answer = (path, _) => switch (path) {
+            '/v1/lots/V-000001' => (200, lot),
+            '/v1/sorties' => (200, _lot('V-000001', 'vrac', etat: 'libre', g: 11750)),
+            _ => fake._default(path),
+          };
+    await _signIn(tester);
+    await _tap(tester, 'mi-lot-V-000001');
+    expect(find.byKey(const Key('mi-out')), findsNothing, reason: 'poste plus ancien');
+    expect(find.byKey(const Key('mi-recall')), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    lot['sorties'] = [{'raison': 'don', 'poids_g': 500, 'beneficiaire': 'École', 'note': null, 'au': 1, 'par': 'Awa'}];
+    await _tap(tester, 'mi-lot-V-000001');
+    expect(find.text('Don : 0,5 kg'), findsOneWidget);
+    await _tap(tester, 'mi-out');
+    expect(find.byKey(const Key('mi-out-don')), findsNothing);
+    await _type(tester, 'mi-weight', '0,25');
+    await _tap(tester, 'mi-save');
+    expect(find.byKey(const Key('mi-error')), findsOneWidget, reason: 'à qui ?');
+    await _type(tester, 'mi-who', 'Laboratoire');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/sorties').single.$4, {
+      'lot': 'V-000001',
+      'raison': 'echantillon',
+      'poids': {'valeur': 250, 'motif': 'Balance non reliée au logiciel'},
+      'beneficiaire': 'Laboratoire',
+    });
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('rappel : ouvert par la qualité, vu de tous, terminé avec son bilan', (tester) async {
+    final (fake, _) = await _open(tester);
+    final lot = {..._lot('V-000001', 'vrac'), 'recoltes': <Object>[], 'pots': 0, 'sorties': <Object>[]};
+    final recall = <String, dynamic>{
+      'id': 1, 'lot': 'V-000001', 'motif': 'Odeur anormale', 'au': 1, 'par': 'Awa', 'clos_au': null, 'pots': 12, 'en_stock': 8,
+      'lots': [
+        {'code': 'V-000001', 'stade': 'vrac', 'filiere': 'miel', 'contenant': 'FUT-1', 'reste_g': 3000, 'pots': 0, 'en_stock': 0, 'plateforme': null},
+        {'code': 'P-000001', 'stade': 'fini', 'filiere': 'miel', 'contenant': null, 'reste_g': 6000, 'pots': 12, 'en_stock': 8, 'plateforme': 'L27-001'},
+      ],
+    };
+    var recalls = <Object>[];
+    fake
+      ..role = 'qualite'
+      ..lots = [lot]
+      ..answer = (path, body) {
+        if (path == '/v1/lots/V-000001') return (200, lot);
+        if (path != '/v1/rappels') return fake._default(path);
+        if (body != null) recalls = [recall];
+        return body == null ? (200, {'rappels': recalls}) : (200, recall);
+      };
+    await _signIn(tester);
+    expect(find.byKey(const Key('mi-do-recall')), findsOneWidget);
+    expect(find.byKey(const Key('mi-recall-1')), findsNothing);
+    await _tap(tester, 'mi-lot-V-000001');
+    await _tap(tester, 'mi-recall');
+    await _type(tester, 'mi-reason', 'Odeur anormale');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.calls.lastWhere((c) => c.$1 == 'POST').$4, {'lot': 'V-000001', 'motif': 'Odeur anormale'});
+    expect(find.textContaining('12 pots concernés, dont 8'), findsOneWidget);
+    expect(find.textContaining('L27-001'), findsOneWidget);
+    expect(find.textContaining('mi_'), findsNothing);
+    await _tap(tester, 'mi-recall-end-1');
+    await _tap(tester, 'mi-end-ok');
+    expect(fake.to('/v1/rappels/fin'), isEmpty);
+    for (final (k, v) in [('found', '9'), ('replaced', '2'), ('destroyed', '9'), ('note', 'Lot détruit')]) {
+      await _type(tester, 'mi-end-$k', v);
+    }
+    await _tap(tester, 'mi-end-ok');
+    expect(fake.to('/v1/rappels/fin').single.$4,
+        {'rappel': 1, 'retrouves': 9, 'remplaces': 2, 'detruits': 9, 'conclusion': 'Lot détruit'});
+    await _end(tester);
+
+    fake.role = 'operateur';
+    await _signIn(tester);
+    expect(find.textContaining('Rappel en cours'), findsOneWidget);
+    await _tap(tester, 'mi-recall-1');
+    expect(find.byKey(const Key('mi-recall-end-1')), findsNothing);
+    await _end(tester);
+  });
+
   testWidgets('administrateur : code donné, appareil relié par QR, appareil retiré', (tester) async {
     final (fake, _) = await _open(tester);
     fake.role = 'administrateur';

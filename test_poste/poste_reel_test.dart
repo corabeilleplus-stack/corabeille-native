@@ -179,6 +179,16 @@ void main() {
       expect((await p.act('/v1/temperatures', {'lot': 'V-000003', 'mesure': _m(900)}))['avis'], 'alerte');
       await expectLater(p.act('/v1/liberations', {'lot': 'V-000003'}), throwsA(isA<PosteRefused>()));
       expect((await p.act('/v1/liberations', {'lot': 'V-000003', 'motif': 'Couleur et odeur normales'}))['etat'], 'libre');
+      // Une sortie, puis le rappel d'un lot et de ses pots.
+      final out = await p.act('/v1/sorties', {'lot': 'V-000003', 'raison': 'echantillon', 'poids': _m(100), 'beneficiaire': 'Laboratoire'});
+      expect(out['reste_g'], 2900);
+      expect(jsonList((await p.get('/v1/lots/V-000003'))['sorties']).single['beneficiaire'], 'Laboratoire');
+      final recall = await p.act('/v1/rappels', {'lot': 'R-000001', 'motif': 'Odeur anormale'});
+      expect([for (final l in jsonList(recall['lots'])) l['code']], ['R-000001', 'V-000001', 'P-000001', 'V-000002']);
+      expect(recall['pots'], 10);
+      await p.act('/v1/rappels/fin',
+          {'rappel': recall['id'], 'retrouves': 10, 'remplaces': 0, 'detruits': 10, 'conclusion': 'Lot détruit'});
+      expect(jsonList((await p.get('/v1/rappels'))['rappels']).single['detruits'], 10);
       await p.signOut();
       await enter('administrateur');
       await expectLater(second.people(), throwsA(isA<PosteRefused>()));
