@@ -1,5 +1,5 @@
 // Miellerie : ce qui sort d'un contenant sans passer par la boutique, et le rappel d'un lot. Le
-// poste retrouve seul tout ce qui vient du lot rappelé ; la vente s'arrête sur la plateforme.
+// poste retrouve seul tout ce qui vient du lot rappelé et arrête sa vente sur la plateforme.
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -103,7 +103,17 @@ class _RecallCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final r = recall;
     final open = isOpenRecall(r);
-    final codes = [for (final l in jsonList(r['lots'])) if (l['plateforme'] != null) '${l['plateforme']}'];
+    // Arrêt de la vente par lot de la plateforme. Un poste d'avant la 0.13.0 ne l'envoie pas.
+    List<String> codes(String? sale) => [
+          for (final l in jsonList(r['lots']))
+            if (l['plateforme'] != null && l['vente'] == sale) '${l['plateforme']}',
+        ];
+    final sales = [
+      (codes('faite'), 'mi_recallStopped', Tone.ok),
+      (codes('en_attente'), 'mi_recallWaiting', Tone.warn),
+      (codes('refusee'), 'mi_recallSale', Tone.bad),
+      (codes(null), 'mi_recallSale', Tone.warn),
+    ];
     return Card(
       margin: const EdgeInsets.only(top: 16),
       child: Padding(
@@ -135,12 +145,15 @@ class _RecallCard extends StatelessWidget {
                     ? forKind(s, 'mi_jars', isWax(l), {'n': '${l['pots']}'})
                     : '${l['contenant']} · ${s.t('mi_left', {'kg': kilos(context, l['reste_g'])})}'),
               ),
-            if (open && codes.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: toneColor(context, Tone.warn), borderRadius: BorderRadius.circular(12)),
-                child: Text(s.t('mi_recallSale', {'codes': codes.join(', ')})),
-              ),
+            if (open)
+              for (final (lots, text, tone) in sales)
+                if (lots.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: toneColor(context, tone), borderRadius: BorderRadius.circular(12)),
+                    child: Text(s.t(text, {'codes': lots.join(', ')})),
+                  ),
             if (!open)
               Text('${s.t('mi_recallResult', {
                     'found': '${r['retrouves']}',

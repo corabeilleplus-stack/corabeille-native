@@ -24,7 +24,7 @@ final _products = [
   {'id': 'p2', 'name': 'Cire d\'abeille', 'sku': 'CIRE', 'stock': 40, 'threshold': 5, 'tracked': true, 'published': false},
 ];
 
-Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home) async {
+Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget home, {Map<String, dynamic> lot = const {}}) async {
   tester.view.physicalSize = const Size(900, 2200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -49,7 +49,7 @@ Future<List<(String, Map<String, dynamic>)>> _show(WidgetTester tester, Widget h
           return _ok([]);
         case 'getLot':
           return _ok({
-            'lot': {'code': 'L-2026-07', 'status': 'active', 'products': {'name': 'Cire'}},
+            'lot': {'code': 'L-2026-07', 'status': 'active', 'products': {'name': 'Cire'}, ...lot},
             'units': [
               {'serial': 'A', 'status': 'in_stock'},
               {'serial': 'B', 'status': 'delivered'},
@@ -116,5 +116,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.$1 == 'recallLot').single.$2,
         {'id': '11111111-1111-4111-8111-111111111111', 'reason': 'Taux d\'humidité trop élevé'});
+  });
+
+  testWidgets('lot rappelé à la miellerie : clients prévenus après confirmation', (tester) async {
+    final calls = await _show(tester, const LotScreen(lotId: '11111111-1111-4111-8111-111111111111'),
+        lot: {'status': 'recalled', 'recall_reason': 'Odeur anormale', 'recall_completed_at': null});
+    expect(find.byKey(const Key('lot-recall')), findsNothing);
+    await tester.tap(find.byKey(const Key('lot-tell')));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'recallLot').single.$2,
+        {'id': '11111111-1111-4111-8111-111111111111', 'reason': 'Odeur anormale'});
+  });
+
+  testWidgets('lot rappelé, clients déjà prévenus : aucun bouton', (tester) async {
+    await _show(tester, const LotScreen(lotId: '11111111-1111-4111-8111-111111111111'),
+        lot: {'status': 'recalled', 'recall_reason': 'Odeur anormale', 'recall_completed_at': '2027-01-02T10:00:00Z'});
+    expect(find.byKey(const Key('lot-tell')), findsNothing);
   });
 }

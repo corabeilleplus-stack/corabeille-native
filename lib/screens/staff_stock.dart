@@ -454,6 +454,7 @@ class LotScreen extends StatefulWidget {
 
 class _LotScreenState extends State<LotScreen> {
   Map<String, dynamic>? _d;
+  bool _sending = false;
   Object? _error;
   bool _started = false;
 
@@ -476,12 +477,16 @@ class _LotScreenState extends State<LotScreen> {
   }
 
   Future<void> _recall() async {
-    final s = S.of(context);
     final text = await showDialog<String>(context: context, builder: (_) => const _RecallDialog());
-    final ok = text != null && text.length >= 5;
-    if (ok != true || !mounted) return;
+    if (text == null || text.length < 5 || !mounted) return;
+    await _sendRecall(text);
+  }
+
+  Future<void> _sendRecall(String reason) async {
+    final s = S.of(context);
+    setState(() => _sending = true);
     try {
-      await AppScope.of(context).api.fn('recallLot', {'id': widget.lotId, 'reason': text});
+      await AppScope.of(context).api.fn('recallLot', {'id': widget.lotId, 'reason': reason});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('stk_recallDone'))));
       await _load();
@@ -489,6 +494,8 @@ class _LotScreenState extends State<LotScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
       }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -515,6 +522,8 @@ class _LotScreenState extends State<LotScreen> {
       counts['${u['status']}'] = (counts['${u['status']}'] ?? 0) + 1;
     }
     final recalled = lot['status'] == 'recalled';
+    // Rappel fait à la miellerie : clients pas encore prévenus.
+    final untold = recalled && lot.containsKey('recall_completed_at') && lot['recall_completed_at'] == null;
     String? date(String k) {
       final v = DateTime.tryParse('${lot[k] ?? ''}');
       return v == null ? null : dateTime(context, v, time: false);
@@ -579,11 +588,21 @@ class _LotScreenState extends State<LotScreen> {
           onSaved: _load,
         ),
         const SizedBox(height: 24),
+        if (untold) ...[
+          Text(s.t('stk_untold')),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('lot-tell'),
+            onPressed: _sending ? null : () => _sendRecall('${lot['recall_reason']}'),
+            icon: const Icon(Icons.campaign_outlined),
+            label: Text(s.t('stk_tell')),
+          ),
+        ],
         if (!recalled)
           OutlinedButton.icon(
             key: const Key('lot-recall'),
             style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
-            onPressed: _recall,
+            onPressed: _sending ? null : _recall,
             icon: const Icon(Icons.report_outlined),
             label: Text(s.t('stk_recall')),
           ),
