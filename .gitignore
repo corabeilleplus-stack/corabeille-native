@@ -31,6 +31,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android/build/
+/tool/apercu_raccourcis.png
 /coverage/
 
 # Symbolication related

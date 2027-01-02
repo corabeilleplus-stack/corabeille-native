@@ -9,11 +9,9 @@ iPhone/iPad, Windows, Mac et Linux.
   polices de la charte (`lib/theme.dart`, Playfair Display et Inter, licences OFL dans
   `assets/fonts`).
 
-## Télécharger l'APK
+## Télécharger l'application
 
-Onglet **Actions** › dernière exécution « APK Android » réussie › **Artifacts** ›
-`CORABEILLE-android-…`. Un fichier se terminant par `-TEST.apk` est signé avec la clé de test :
-il sert aux essais, ne le distribuez pas.
+<https://corabeille.com/application>
 
 ## Développer
 
