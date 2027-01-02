@@ -125,11 +125,22 @@ import 'ui/common.dart';
 import 'ui/bee_bubble.dart';
 import 'ui/phone_bubble_overlay.dart';
 import 'screens/pay_methods_screen.dart';
+import 'screens/courier_rhythm.dart' show CourierHistoryScreen, CourierRatingsScreen, CourierRhythmScreen, CourierStatsScreen;
+import 'screens/task_offers.dart' show CharterGate;
+import 'screens/formation_registration.dart' show FormationRegisterScreen, MyFormationsScreen;
 import 'screens/wallet_screen.dart';
 import 'ui/share_sheet.dart';
 import 'ui/update_banner.dart';
 import 'ui/voice_command.dart';
 import 'ui/season.dart' show SeasonLogo;
+import 'screens/staff_formation_manage.dart';
+import 'screens/staff_interventions.dart';
+import 'screens/staff_producer_taxes.dart';
+import 'screens/staff_production.dart';
+import 'screens/staff_security_center.dart';
+import 'screens/staff_social_inbox.dart';
+import 'screens/staff_offers.dart';
+import 'screens/staff_payout_queue.dart';
 
 /// Moteur de la bulle abeille par-dessus les autres applications (flutter_overlay_window).
 @pragma('vm:entry-point')
@@ -567,6 +578,10 @@ GoRouter buildRouter(Api api) => GoRouter(
       builder: (_, _) => const NotificationsSettingsScreen(),
     ),
     GoRoute(path: '/livreur', builder: (_, _) => const CourierSpace()),
+    GoRoute(path: '/livreur/rythme', builder: (_, _) => const CourierRhythmScreen()),
+    GoRoute(path: '/livreur/historique', builder: (_, _) => const CourierHistoryScreen()),
+    GoRoute(path: '/livreur/statistiques', builder: (_, _) => const CourierStatsScreen()),
+    GoRoute(path: '/livreur/notes', builder: (_, _) => const CourierRatingsScreen()),
     GoRoute(path: '/equipe', builder: (_, _) => const StaffSpace()),
     GoRoute(
       path: '/appel/:id',
@@ -650,7 +665,26 @@ GoRouter buildRouter(Api api) => GoRouter(
     ),
     GoRoute(path: '/equipe/finances', builder: (_, _) => const FinanceScreen()),
     GoRoute(path: '/equipe/personnel', builder: (_, _) => const PersonnelScreen()),
-    GoRoute(path: '/equipe/logiciels', builder: (_, _) => const SoftwareScreen()),
+    GoRoute(path: '/equipe/logiciels', builder: (_, st) => SoftwareScreen(code: st.uri.queryParameters['code'] ?? '')),
+    GoRoute(path: '/equipe/services', builder: (_, _) => const OffersScreen(services: true)),
+    GoRoute(path: '/equipe/opportunites', builder: (_, _) => const OffersScreen(services: false)),
+    GoRoute(path: '/equipe/production', builder: (_, _) => const ProductionOrdersScreen()),
+    GoRoute(path: '/equipe/interventions', builder: (_, _) => const InterventionsScreen()),
+    GoRoute(path: '/equipe/mes-directs', builder: (_, _) => const TrainerLivesScreen()),
+    GoRoute(path: '/equipe/securite', builder: (_, _) => const AccountSecurityScreen()),
+    GoRoute(path: '/equipe/televisions', builder: (_, _) => const TvRegistryScreen()),
+    GoRoute(path: '/equipe/finances/sorties', builder: (_, _) => const PayoutQueueScreen()),
+    GoRoute(path: '/equipe/finances/taxes-producteurs', builder: (_, _) => const ProducerTaxesBoardScreen()),
+    GoRoute(path: '/equipe/boites/reseaux', builder: (_, _) => const SocialInboxScreen()),
+    GoRoute(
+      path: '/equipe/formations/:id/attestations',
+      builder: (_, st) => AttestationsScreen(formationId: st.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/equipe/comptes/:id',
+      redirect: (_, st) => RegExp(r'^[0-9a-f-]{36}$').hasMatch(st.pathParameters['id'] ?? '') ? null : '/equipe/comptes',
+      builder: (_, st) => UserHistoryScreen(userId: st.pathParameters['id']!, name: st.uri.queryParameters['nom'] ?? ''),
+    ),
     GoRoute(path: '/equipe/mon-travail', builder: (_, _) => const MyWorkScreen()),
     GoRoute(path: '/equipe/remboursements', builder: (_, _) => const RefundsScreen()),
     GoRoute(path: '/equipe/devis', builder: (_, _) => const QuotesScreen()),
@@ -669,6 +703,11 @@ GoRouter buildRouter(Api api) => GoRouter(
     GoRoute(path: '/equipe/contenus', builder: (_, _) => const ContentsScreen()),
     GoRoute(path: '/mes-billets', builder: (_, _) => const MyTicketsScreen()),
     // Événements d'organisation (lot N4, 25/12/2026) : mes inscriptions, une inscription, mes attestations.
+    GoRoute(path: '/mes-formations', builder: (_, _) => const MyFormationsScreen()),
+    GoRoute(
+      path: '/formations/:id/inscription',
+      builder: (_, st) => FormationRegisterScreen(id: st.pathParameters['id']!),
+    ),
     GoRoute(path: '/mes-inscriptions', builder: (_, _) => const MyOrgRegistrationsScreen()),
     GoRoute(
       path: '/mon-inscription/:id',
@@ -877,6 +916,9 @@ GoRouter buildRouter(Api api) => GoRouter(
 /// Accueils d'espace et réglages : plus larges sur ordinateur (panneaux côte à côte).
 const _kWideRoutes = {'/equipe', '/equipe/organisations', '/equipe/saisons', '/equipe/reglages', '/producteur', '/terrain', '/livreur', '/reglages-notifications', '/affichage', '/miellerie'};
 
+/// Espaces de travail : textes de l'équipe à accepter d'abord.
+bool _needsCharters(String path) => path == '/terrain' || path == '/equipe' || path.startsWith('/equipe/');
+
 List<RouteBase> _framed(List<RouteBase> routes) => [
   for (final r in routes)
     if (r is GoRoute && r.builder != null)
@@ -887,7 +929,7 @@ List<RouteBase> _framed(List<RouteBase> routes) => [
         routes: r.routes,
         builder: (c, s) => WideFrame(
           maxWidth: _kWideRoutes.contains(r.path) ? 1280 : 920,
-          child: r.builder!(c, s),
+          child: _needsCharters(r.path) ? CharterGate(child: r.builder!(c, s)) : r.builder!(c, s),
         ),
       )
     else

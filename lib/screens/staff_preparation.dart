@@ -20,6 +20,7 @@ import 'staff_prep.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
+import 'staff_order_team.dart';
 
 const kPreparationRoles = {'admin', 'shop_manager', 'operations_manager'};
 
@@ -73,7 +74,7 @@ class _PreparationListScreenState extends State<PreparationListScreen>
           : RefreshIndicator(
               onRefresh: _load,
               child: orders.isEmpty
-                  ? ListView(children: [EmptyState(s.t('prep_empty'), icon: Icons.inventory_2_outlined)])
+                  ? ListView(padding: const EdgeInsets.all(12), children: [EmptyState(s.t('prep_empty'), icon: Icons.inventory_2_outlined), const DepotReceptionSection()])
                   : ListView(
  padding: const EdgeInsets.all(12),
  children: [AdaptiveListGroup(children: [for (var i = 0; i < orders.length; i++) Builder(builder: (context) {
@@ -98,7 +99,7 @@ class _PreparationListScreenState extends State<PreparationListScreen>
                               if (mounted) unawaited(_load());
                             },
                           );
-                      })])],
+                      })]), const DepotReceptionSection()],
 ),
             ),
     );
@@ -120,6 +121,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
   Object? _error;
   bool _started = false;
   bool _scanning = false;
+  int _traced = 0;
   bool _busy = false;
   MobileScannerController? _cam;
   final _manual = TextEditingController();
@@ -163,6 +165,20 @@ class _PreparationScreenState extends State<PreparationScreen> {
     final code = raw.trim();
     if (code.isEmpty || _busy) return;
     setState(() => _busy = true);
+    // Lot ou référence : produit sans pots numérotés, la quantité est demandée.
+    final (kind, value) = classifyScan(code);
+    if (kind != 'unit') {
+      final ok = await pickTraced(context, orderId: widget.orderId, kind: kind, code: value);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (ok) _traced++;
+      });
+      _manual.clear();
+      if (ok) await _load();
+      return;
+    }
+    if (!mounted) return;
     try {
       final r = jsonMap(await AppScope.of(context).api.fn('allocateUnit', {
         'order_id': widget.orderId,
@@ -311,7 +327,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
               children: [
-                PrepSection(orderId: widget.orderId),
+                PrepSection(key: ValueKey(_traced), orderId: widget.orderId),
                 const SizedBox(height: 8),
                 Text('${order['customer_name'] ?? ''}', style: t.titleMedium),
                 if ('${order['shipping_address'] ?? ''}'.isNotEmpty) Text('${order['shipping_address']}'),

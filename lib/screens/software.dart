@@ -24,6 +24,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart' show SectionTitle;
 import '../ui/update_banner.dart' show UpdateTile;
+import 'staff_security_center.dart' show SoftwareActivationsSection;
 
 const kSoftware = ['production', 'ruchers', 'rh', 'comptabilite'];
 
@@ -48,7 +49,10 @@ Future<String?> _pickFolder() => FilePicker.pickDirectory().then((u) => u?.toFil
 Future<bool> _openFile(String path) => launchUrl(Uri.file(path));
 
 class SoftwareScreen extends StatefulWidget {
-  const SoftwareScreen({super.key, this.platform, this.pickFolder = _pickFolder, this.openFile = _openFile, this.installed = installedSoftware});
+  const SoftwareScreen({super.key, this.code = '', this.platform, this.pickFolder = _pickFolder, this.openFile = _openFile, this.installed = installedSoftware});
+
+  /// Code d'un ordinateur à accepter, lu dans son QR.
+  final String code;
 
   /// Système de l'appareil (remplaçable en essai).
   final String? platform;
@@ -193,6 +197,7 @@ class _SoftwareScreenState extends State<SoftwareScreen> {
                         ],
                       for (final x in list) _card(x, d['connected'] == true),
                     ],
+                    SoftwareActivationsSection(key: ValueKey(_admin != null), admin: _admin != null, code: widget.code),
                     if (_admin != null) ..._adminPart(_admin!),
                   ]),
                 ),

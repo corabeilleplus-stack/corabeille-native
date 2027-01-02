@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
+import '../ui/cosign_box.dart';
 
 const kRefundRoles = {'admin', 'shop_manager'};
 
@@ -215,6 +216,7 @@ class _RefundsScreenState extends State<RefundsScreen> {
                     icon: const Icon(Icons.check),
                     label: Text(s.t('rf_markDone')),
                   ),
+                  CosignBox(source: 'refund', refId: '${c['order_id']}'),
                 ],
               )
             else if (o['refund_done_at'] != null)

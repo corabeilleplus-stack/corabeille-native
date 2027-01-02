@@ -61,6 +61,11 @@ import '../core/json.dart';
 import '../core/profile.dart' show kStaffRoles;
 import '../core/live_sync.dart';
 import 'guide_screen.dart' show HelpButton;
+import 'staff_formation_manage.dart' show kTrainerRoles;
+import 'staff_interventions.dart' show kInterventionRoles;
+import 'staff_production.dart' show kProductionRoles;
+import 'staff_security_center.dart' show kSecurityRoles;
+import 'staff_offers.dart' show kOpportunityRoles, kServiceRoles;
 
 
 /// Rôles qui traitent les commandes (ORDER_READERS du site).
@@ -278,6 +283,8 @@ final _kGroups = [
   ('grp_commerce', [
     _Module('orders', kOrderRoles, Icons.receipt_long, 'staffOrders', '/equipe/commandes', ['refunds_submitted']),
     _Module('preparation', kPreparationRoles, Icons.inventory_2_outlined, 'prep_title', '/equipe/preparation', ['orders_to_prepare']),
+    _Module('production', kProductionRoles, Icons.factory_outlined, 'pdo_title', '/equipe/production', []),
+    _Module('interventions', kInterventionRoles, Icons.event_available_outlined, 'iv_title', '/equipe/interventions', []),
     _Module('stock', kStockRoles, Icons.inventory, 'stk_title', '/equipe/stock', ['low_stock']),
     _Module('producers', kProducerStaffRoles, Icons.agriculture, 'pa_title', '/equipe/producteurs', []),
     _Module('crm', kCrmRoles, Icons.contacts, 'crm_title', '/equipe/clients', ['contacts_new']),
@@ -307,8 +314,11 @@ final _kGroups = [
     _Module('events', kEventRoles, Icons.event_outlined, 'ev_title', '/equipe/evenements', []),
     _Module('bourse', kBourseStaffRoles, Icons.show_chart, 'bx_title', '/equipe/bourse', []),
     _Module('organisations', kOrgStaffRoles, Icons.apartment_outlined, 'so_title', '/equipe/organisations', []),
+    _Module('trainerlives', kTrainerRoles, Icons.sensors, 'trl_title', '/equipe/mes-directs', []),
     _Module('seasons', kSeasonRoles, Icons.celebration_outlined, 'sn_title', '/equipe/saisons', []),
     _Module('diffusion', kDiffusionRoles, Icons.share_outlined, 'df_title', '/equipe/diffusion', []),
+    _Module('services', kServiceRoles, Icons.design_services_outlined, 'off_services', '/equipe/services', []),
+    _Module('opportunities', kOpportunityRoles, Icons.work_outline, 'off_opportunities', '/equipe/opportunites', []),
     _Module('contents', kContentRoles, Icons.web_outlined, 'ct_title', '/equipe/contenus', []),
     _Module('diagnostics', kDiagnosticRoles, Icons.biotech_outlined, 'dg_title', '/equipe/diagnostics', ['diagnostics_new']),
   ]),
@@ -322,6 +332,7 @@ final _kGroups = [
     _Module('formations', kFormationRoles, Icons.school, 'frm_title', '/equipe/formations', ['formations_draft']),
     _Module('accounts', {'admin'}, Icons.manage_accounts_outlined, 'ta_title', '/equipe/comptes',
         ['invitations_pending', 'place_requests', 'mandates_ending', 'task_requests']),
+    _Module('security', kSecurityRoles, Icons.shield_outlined, 'scc_title', '/equipe/securite', []),
     _Module('settings', kSettingsRoles, Icons.settings, 'set_title', '/equipe/reglages', []),
   ]),
 ];

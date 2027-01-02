@@ -20,6 +20,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../theme.dart';
+import '../ui/cosign_box.dart';
 
 const kSkills = ['visite', 'traitement', 'recolte', 'nourrissement', 'transfert', 'capture', 'installation', 'autre'];
 const _images = {'image/jpeg', 'image/png', 'image/webp'};
@@ -1384,6 +1385,7 @@ class _FieldworkBoardScreenState extends State<FieldworkBoardScreen> {
                     },
                     child: Text(s.t('fw_markSent')),
                   ),
+                  CosignBox(source: 'fieldwork', refId: '${p['id']}'),
                   TextButton(
                     onPressed: () async {
                       final ref = await _note(s.t('fw_referenceLabel'));

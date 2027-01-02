@@ -20,6 +20,8 @@ import '../ui/reason_dialog.dart';
 import 'chat_thread.dart';
 import 'staff_field.dart' show openMap;
 import 'staff_fleet_more.dart';
+import 'staff_order_team.dart' show PayoutRequestsSection;
+import '../ui/cosign_box.dart';
 
 const kFleetRoles = {'admin', 'shop_manager', 'operations_manager'};
 const _doneDeliveries = {'delivered', 'failed', 'cancelled'};
@@ -493,10 +495,11 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
 
   Widget _payoutsView(BuildContext context) {
     final s = S.of(context);
-    if (_payouts.isEmpty) return ListView(children: [EmptyState(s.t('fl_noPayouts'))]);
+    if (_payouts.isEmpty) return ListView(padding: const EdgeInsets.all(12), children: [const PayoutRequestsSection(), EmptyState(s.t('fl_noPayouts'))]);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
       children: [
+        PayoutRequestsSection(onChanged: _load),
         for (final c in _payouts)
           Card(
             key: Key('fl-pay-${c['courier_id']}'),
@@ -526,6 +529,7 @@ class _FleetStaffScreenState extends State<FleetStaffScreen> {
                           onPressed: _busy ? null : () => _run('courierPayoutCancel', {'id': jsonMap(c['open'])['id']}),
                           child: Text(s.t('fl_payCancel')),
                         ),
+                        CosignBox(source: 'courier', refId: '${jsonMap(c['open'])['id']}'),
                       ],
                     )
                   else if (((c['balance_xof'] as num?) ?? 0) > 0)

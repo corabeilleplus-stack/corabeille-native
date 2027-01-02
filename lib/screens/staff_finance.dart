@@ -21,6 +21,7 @@ import '../ui/common.dart';
 import '../core/json.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_treasury.dart';
+import 'package:go_router/go_router.dart';
 
 const kFinanceRoles = {'admin', 'accountant'};
 
@@ -250,6 +251,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('fin_title')),
+          actions: [
+            IconButton(
+              key: const Key('fin-payouts'),
+              tooltip: s.t('poq_title'),
+              icon: const Icon(Icons.outbox_outlined),
+              onPressed: () => context.push('/equipe/finances/sorties'),
+            ),
+            IconButton(
+              key: const Key('fin-producer-taxes'),
+              tooltip: s.t('ptb_title'),
+              icon: const Icon(Icons.account_balance_outlined),
+              onPressed: () => context.push('/equipe/finances/taxes-producteurs'),
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: s.t('fin_accounts')),

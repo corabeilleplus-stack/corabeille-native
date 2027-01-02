@@ -55,10 +55,18 @@ String dateTime(BuildContext context, DateTime? d, {bool time = true}) {
 }
 
 /// Message d'erreur lisible, dans la langue de la personne.
+final _errorCode = RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)*$');
+
 String errorText(BuildContext context, Object e) {
   final scope = AppScope.of(context);
   final s = S.of(context);
-  if (e is ApiError && e.message != null) return scope.messages.tr(e.message!);
+  if (e is ApiError && e.message != null) {
+    final m = e.message!;
+    // Code du serveur (« not_ready ») : phrase lisible si elle est connue.
+    if (_errorCode.hasMatch(m)) return s.t(s.has('err_$m') ? 'err_$m' : (isDenied(e) ? 'rs_denied' : 'rs_error'));
+    return scope.messages.tr(m);
+  }
+  if (e is ApiError) return s.t(isDenied(e) ? 'rs_denied' : 'rs_error');
   return s.t('offline');
 }
 
@@ -186,24 +194,47 @@ class EmptyState extends StatelessWidget {
   );
 }
 
+/// Le serveur a refusé l'accès (compte non connecté ou droit absent).
+bool isDenied(Object e) => e is ApiError && (e.status == 401 || e.status == 403);
+
+/// Image de l'état : accès refusé, erreur annoncée par le serveur, ou connexion coupée.
+IconData errorIcon(Object e) => isDenied(e)
+    ? Icons.lock_outline
+    : e is ApiError
+        ? Icons.error_outline
+        : Icons.cloud_off;
+
+/// États « erreur », « hors connexion » et « accès refusé » de tous les écrans.
 class ErrorState extends StatelessWidget {
   const ErrorState(this.error, {super.key, required this.onRetry});
   final Object error;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.cloud_off, size: 48),
-        const SizedBox(height: 12),
-        Text(errorText(context, error), textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        FilledButton(onPressed: onRetry, child: Text(S.of(context).t('retry'))),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final e = error;
+    final text = errorText(context, e);
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(errorIcon(e), size: 48),
+            const SizedBox(height: 12),
+            if (isDenied(e)) ...[
+              Text(s.t('rs_deniedTitle'), style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+              const SizedBox(height: 4),
+            ],
+            Text(text, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onRetry, child: Text(s.t('retry'))),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Carte d'un produit, d'une formation, d'un évènement ou d'un article.

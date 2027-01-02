@@ -14,6 +14,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/qr_view.dart';
+import 'staff_security_center.dart' show MyDevicesSection;
 
 /// Sur la télévision : QR + code, en attente de la confirmation.
 class TvLoginPanel extends StatefulWidget {
@@ -405,6 +406,7 @@ class _TvApproveScreenState extends State<TvApproveScreen> {
               label: Text(s.t('tvl_check')),
             ),
             ..._guestChoice(s),
+            const MyDevicesSection(),
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => context.push('/tv-installer'),

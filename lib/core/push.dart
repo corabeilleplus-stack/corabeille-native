@@ -64,6 +64,12 @@ String routeForServerUrl(String? url) {
   const native = {
     '/admin/preparation': '/equipe/preparation',
     '/admin/logiciels': '/equipe/logiciels',
+    '/admin/production': '/equipe/production',
+    '/admin/services': '/equipe/services',
+    '/admin/opportunites': '/equipe/opportunites',
+    '/admin/mes-directs': '/equipe/mes-directs',
+    '/admin/boites': '/equipe/boites',
+    '/membre/formations': '/mes-formations',
     '/admin/boutique': '/equipe/stock',
     '/admin/stock': '/equipe/stock',
     '/admin/diagnostics': '/equipe/diagnostics',

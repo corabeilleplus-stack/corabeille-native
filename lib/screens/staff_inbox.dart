@@ -21,6 +21,7 @@ import '../core/phone_call.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import 'staff_social_inbox.dart';
 
 const kInboxRoles = {
   'admin',
@@ -99,6 +100,7 @@ class _InboxScreenState extends State<InboxScreen> {
                     ),
                 ],
               ),
+            const SocialInboxEntry(),
           ],
         ),
       );

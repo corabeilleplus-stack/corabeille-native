@@ -4,6 +4,7 @@ import 'member_space.dart' show FavoriteButton;
 import 'package:material_ui/material_ui.dart';
 
 import 'event_tickets.dart';
+import 'formation_registration.dart' show FormationSection;
 import 'package:share_plus/share_plus.dart';
 
 import '../models.dart';
@@ -201,6 +202,8 @@ class _DetailScreenState extends State<DetailScreen> {
             style: gold,
           ),
           if (item.meta != null) Text(item.meta!),
+          const SizedBox(height: 12),
+          FormationSection(id: widget.id),
         ];
       case ContentType.evenements:
         return [

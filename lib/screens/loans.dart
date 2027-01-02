@@ -20,6 +20,7 @@ import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../ui/qr_view.dart';
 import '../theme.dart';
+import '../ui/cosign_box.dart';
 
 const _photoTypes = {'image/jpeg', 'image/png', 'image/webp'};
 
@@ -697,6 +698,7 @@ class _LoansTeamScreenState extends State<LoansTeamScreen> {
                       },
                       child: Text(s.t('ln_admin_payoutSent')),
                     ),
+                  if (admin && ['pending', 'failed'].contains(status) && !mine) CosignBox(source: 'loan', refId: '${p['id']}'),
                 ]),
               ]),
             ),

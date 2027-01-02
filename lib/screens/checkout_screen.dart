@@ -19,6 +19,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
 import '../ui/pay_method.dart';
+import 'checkout_summary.dart';
 
 const _pollEvery = Duration(seconds: 4);
 const _maxWait = Duration(minutes: 4);
@@ -73,6 +74,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<Map<String, dynamic>> _vouchers = const [];
   String? _voucher;
   Position? _point;
+  String _balanceMode = 'online';
   bool _busy = false;
   String? _error;
   _Step _step = _Step.form;
@@ -203,7 +205,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'zone_id': needsZone ? _zone : null,
           if (byDistance && _point != null) 'lat': _point!.latitude,
           if (byDistance && _point != null) 'lng': _point!.longitude,
-          'balance_mode': 'online',
+          'balance_mode': _balanceMode,
         },
         'items': [
           for (final l in cart.lines)
@@ -404,6 +406,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (z is Map) Map<String, dynamic>.from(z),
     ];
     final byDistance = settings['dispatch_enabled'] == true;
+    final items = [for (final l in cart.lines) {'product_id': l.item.id, 'quantity': l.quantity}];
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -414,6 +417,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             trailing: Text(fcfa(context, l.totalXof)),
           ),
         const Divider(),
+        if (items.isNotEmpty)
+          CheckoutSummary(items: items, balanceMode: _balanceMode, onBalanceMode: (v) => setState(() => _balanceMode = v)),
         TextField(
           controller: _name,
           decoration: InputDecoration(labelText: s.t('fullName')),
@@ -491,6 +496,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 _point == null ? s.t('myPosition') : s.t('positionOk'),
               ),
             ),
+            if (_point case final p?) DeliveryQuote(items: items, lat: p.latitude, lng: p.longitude),
           ] else if (settings['delivery_fee_mode'] == 'zone' &&
               zones.isNotEmpty) ...[
             const SizedBox(height: 8),
