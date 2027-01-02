@@ -17,6 +17,7 @@ import '../ui/media_field.dart';
 import 'producer_emcf.dart';
 import 'account_screen.dart' show askCode;
 import 'certified_signature.dart';
+import '../theme.dart';
 
 const kRegimes = ['tps', 'reel', 'informel', 'cooperative'];
 const _docTypes = {'image/jpeg', 'image/png', 'image/webp', 'application/pdf'};
@@ -112,7 +113,7 @@ class _ProducerLogoCardState extends State<ProducerLogoCard> {
           Container(
             width: 72,
             height: 72,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.black12)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.m), border: Border.all(color: Colors.black12)),
             clipBehavior: Clip.antiAlias,
             child: url.startsWith('https://')
                 ? Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined))
@@ -477,7 +478,7 @@ class _ProofTile extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           if (keys.isNotEmpty) Text(keys, style: Theme.of(context).textTheme.bodySmall),
-          Text('${row['hash'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'monospace', fontSize: 10)),
+          Text('${row['hash'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
         ]),
       ),
     );

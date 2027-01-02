@@ -94,7 +94,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
           child: ListTile(
             leading: Icon(
               bad ? Icons.warning_amber_rounded : Icons.verified,
-              color: bad ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
+              color: bad ? Status.danger(context) : Status.success(context),
               size: 36,
             ),
             title: Text(

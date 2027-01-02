@@ -13,6 +13,7 @@ import '../api.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 const kQuoteRoles = {
   'admin',
@@ -320,7 +321,7 @@ class _QuoteDetailScreenState extends State<QuoteDetailScreen> {
               if (canEdit && !{'done', 'cancelled'}.contains(st))
                 TextButton(
                   key: const Key('qt-cancel'),
-                  style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                  style: TextButton.styleFrom(foregroundColor: Status.danger(context)),
                   onPressed: _busy ? null : () => _close('cancelled'),
                   child: Text(s.t('qt_cancelQuote')),
                 ),
@@ -824,7 +825,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> {
           Text(
             left == 0 ? s.t('qt_scheduleOk') : s.t('qt_scheduleLeft', {'amount': fcfa(context, left)}),
             key: const Key('qt-schedule-state'),
-            style: t.bodySmall?.copyWith(color: left == 0 ? null : const Color(0xFFC62828)),
+            style: t.bodySmall?.copyWith(color: left == 0 ? null : Status.danger(context)),
           ),
           const SizedBox(height: 16),
           FilledButton(

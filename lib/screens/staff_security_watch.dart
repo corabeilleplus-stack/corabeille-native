@@ -8,6 +8,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import '../theme.dart';
 
 class SecurityWatchView extends StatefulWidget {
   const SecurityWatchView({super.key});
@@ -187,7 +188,7 @@ class _Incident extends StatelessWidget {
     final sev = '${it['severity']}';
     final color = switch (sev) {
       'critique' => Colors.red.shade700,
-      'alerte' => Colors.amber.shade700,
+      'alerte' => Status.warning(context),
       _ => Theme.of(context).colorScheme.outline,
     };
     final detail = jsonMap(it['detail']).entries.map((e) => '${e.key} : ${e.value is List ? (e.value as List).join(', ') : e.value}').join(' · ');

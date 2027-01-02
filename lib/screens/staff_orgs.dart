@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/doc_view.dart';
 import 'staff_org_money.dart';
 import 'staff_org_settings.dart';
+import '../theme.dart';
 
 /// Rôles qui voient l'écran (STAFF_VIEW du serveur).
 const kOrgStaffRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager', 'accountant'};
@@ -488,7 +489,7 @@ class _ProgramCardState extends State<_ProgramCard> {
     final media = '${p['media_status'] ?? ''}';
     final quote = _quote.text.trim();
     final quoteOk = quote.isEmpty || RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(quote);
-    final box = BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8));
+    final box = BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(Radii.s));
     return Card(
       key: Key('so-prog-$id'),
       margin: const EdgeInsets.only(top: 8),

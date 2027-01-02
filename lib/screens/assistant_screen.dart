@@ -234,6 +234,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     key: const Key('a-send'),
+                    tooltip: S.of(context).t('ms_send'),
                     onPressed: _busy || _available != true
                         ? null
                         : () => _ask(_c.text),
@@ -263,8 +264,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ? Brand.gold.withValues(alpha: dark ? 0.25 : 0.22)
                 : Theme.of(context).colorScheme.surfaceContainerLowest,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
+              topLeft: const Radius.circular(Radii.l),
+              topRight: const Radius.circular(Radii.l),
               bottomLeft: Radius.circular(m.mine ? 16 : 4),
               bottomRight: Radius.circular(m.mine ? 4 : 16),
             ),

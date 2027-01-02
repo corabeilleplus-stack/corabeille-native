@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 class SupportChatScreen extends StatefulWidget {
   const SupportChatScreen({super.key});
@@ -194,7 +195,7 @@ class _SupportThreadScreenState extends State<SupportThreadScreen> {
                             constraints: const BoxConstraints(maxWidth: 420),
                             decoration: BoxDecoration(
                               color: m['mine'] == true ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(Radii.m),
                             ),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               if (m['mine'] != true && '${m['author'] ?? ''}'.isNotEmpty)

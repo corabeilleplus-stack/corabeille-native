@@ -46,7 +46,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final bee = GestureDetector(
+    final bee = Semantics(button: true, label: _fr ? 'Raccourcis CORABEILLE' : 'CORABEILLE shortcuts', child: GestureDetector(
       onTap: _toggle,
       child: Container(
         width: kBubbleSize.toDouble(),
@@ -60,7 +60,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
         padding: const EdgeInsets.all(10),
         child: const BeeMark(size: 40),
       ),
-    );
+    ));
     if (!_open) return Material(color: Colors.transparent, child: Center(child: bee));
     Widget item(IconData icon, String label, VoidCallback onTap, {bool red = false}) =>
         ListTile(
@@ -74,7 +74,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
       child: Container(
         decoration: BoxDecoration(
           color: Brand.black,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(Radii.xl),
           border: Border.all(color: Brand.gold, width: 2),
         ),
         child: Column(
@@ -92,6 +92,7 @@ class _PhoneBubbleOverlayState extends State<PhoneBubbleOverlay> {
                   ),
                 ),
                 IconButton(
+                  tooltip: _fr ? 'Fermer' : 'Close',
                   icon: const Icon(Icons.close, color: Colors.white70),
                   onPressed: _toggle,
                 ),

@@ -14,6 +14,7 @@ import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
 import '../ui/sectioned_list.dart';
+import '../theme.dart';
 
 const kVehicles = [
   'pied',
@@ -394,7 +395,7 @@ class _DeliverySettingsState extends State<DeliverySettings>
             leading: Icon(
               r['active'] == true ? Icons.check_circle : Icons.pause_circle,
               color: r['active'] == true
-                  ? const Color(0xFF2E7D32)
+                  ? Status.success(context)
                   : Colors.grey,
             ),
             title: Text(vehicleLabel(s, '${r['vehicle']}')),

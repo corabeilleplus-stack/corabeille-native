@@ -109,7 +109,7 @@ class _StockListScreenState extends State<StockListScreen> {
                           height: 48,
                           child: '${p['image'] ?? ''}'.startsWith('https://')
                               ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(Radii.s),
                                   child: NetImage('${p['image']}'),
                                 )
                               : const Icon(Icons.inventory_2_outlined),
@@ -142,7 +142,7 @@ class _StockBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: toneColor(context, low ? Tone.bad : Tone.ok),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(Radii.s),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -150,7 +150,7 @@ class _StockBadge extends StatelessWidget {
           '${asInt(p['stock'])}',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: low ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
+            color: low ? Status.danger(context) : Status.success(context),
           ),
         ),
       ),
@@ -259,7 +259,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                     '${asInt(p['stock'])}',
                     key: const Key('stk-count'),
                     style: t.displaySmall?.copyWith(
-                      color: isLow(p) ? const Color(0xFFC62828) : null,
+                      color: isLow(p) ? Status.danger(context) : null,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -326,7 +326,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               l['status'] == 'recalled' ? Icons.report : Icons.layers_outlined,
-              color: l['status'] == 'recalled' ? const Color(0xFFC62828) : Brand.gold,
+              color: l['status'] == 'recalled' ? Status.danger(context) : Brand.gold,
             ),
             title: Text('${l['code']}'),
             subtitle: Text([
@@ -352,7 +352,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
               asInt(m['delta']) > 0 ? '+${asInt(m['delta'])}' : '${asInt(m['delta'])}',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: asInt(m['delta']) < 0 ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
+                color: asInt(m['delta']) < 0 ? Status.danger(context) : Status.success(context),
               ),
             ),
             title: Text('${m['note'] ?? m['reason'] ?? ''}'),
@@ -534,7 +534,7 @@ class _LotScreenState extends State<LotScreen> {
           Card(
             color: toneColor(context, Tone.bad),
             child: ListTile(
-              leading: const Icon(Icons.report, color: Color(0xFFC62828)),
+              leading: Icon(Icons.report, color: Status.danger(context)),
               title: Text(s.t('stk_recalled')),
               subtitle: Text('${lot['recall_reason'] ?? ''}'),
             ),
@@ -582,7 +582,7 @@ class _LotScreenState extends State<LotScreen> {
         if (!recalled)
           OutlinedButton.icon(
             key: const Key('lot-recall'),
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+            style: OutlinedButton.styleFrom(foregroundColor: Status.danger(context)),
             onPressed: _recall,
             icon: const Icon(Icons.report_outlined),
             label: Text(s.t('stk_recall')),
@@ -629,7 +629,7 @@ class _RecallDialogState extends State<_RecallDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
         FilledButton(
           key: const Key('lot-recall-ok'),
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+          style: FilledButton.styleFrom(backgroundColor: Status.dangerFill),
           onPressed: () => Navigator.pop(context, _reason.text.trim()),
           child: Text(s.t('stk_recall')),
         ),

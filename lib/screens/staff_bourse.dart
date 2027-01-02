@@ -10,6 +10,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import 'bourse.dart' show pickBourseDoc;
+import '../theme.dart';
 
 /// Rôles qui voient la tuile « Bourse CORABEILLE » (même liste que le menu du site).
 const kBourseStaffRoles = {'admin', 'operations_manager', 'field_technician', 'accountant'};
@@ -397,7 +398,7 @@ class _StaffBourseScreenState extends State<StaffBourseScreen> {
               if ((o['missing'] as List? ?? const []).isNotEmpty && ['draft', 'review'].contains(o['status']))
                 Text(
                   s.t('bx_missing', {'l': [for (final m in o['missing'] as List) s.has('bx_f_$m') ? s.t('bx_f_$m') : '$m'].join(', ')}),
-                  style: TextStyle(color: Colors.amber.shade800),
+                  style: TextStyle(color: Status.warning(context)),
                 ),
               if (can['admin'] == true)
                 Wrap(spacing: 8, children: [

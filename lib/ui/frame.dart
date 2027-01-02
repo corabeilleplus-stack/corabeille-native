@@ -28,7 +28,7 @@ class WideFrame extends StatelessWidget {
               constraints: BoxConstraints(maxWidth: maxWidth),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(Radii.xl),
                   border: Border.all(color: Brand.gold.withValues(alpha: 0.45), width: 0.8),
                   boxShadow: [
                     BoxShadow(
@@ -39,7 +39,7 @@ class WideFrame extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(Radii.xl),
                   child: MediaQuery(
                     // L'écran centré se comporte comme un écran de cette largeur.
                     data: MediaQuery.of(context).copyWith(

@@ -300,7 +300,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             key: const Key('fin-mode'),
             leading: Icon(
               killed ? Icons.pause_circle : Icons.account_balance,
-              color: killed ? const Color(0xFFC62828) : Brand.gold,
+              color: killed ? Status.danger(context) : Brand.gold,
             ),
             title: Text(s.t('fin_mode_$mode')),
             subtitle: Text([
@@ -327,7 +327,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 fcfa(context, asInt(a['balance'])),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: asInt(a['balance']) < 0 ? const Color(0xFFC62828) : null,
+                  color: asInt(a['balance']) < 0 ? Status.danger(context) : null,
                 ),
               ),
             ),
@@ -365,7 +365,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ),
               OutlinedButton.icon(
                 key: const Key('fin-kill'),
-                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                style: OutlinedButton.styleFrom(foregroundColor: Status.danger(context)),
                 onPressed: _kill,
                 icon: const Icon(Icons.power_settings_new),
                 label: Text(s.t('fin_kill')),

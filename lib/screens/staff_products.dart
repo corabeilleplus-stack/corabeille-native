@@ -14,6 +14,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/media_field.dart';
+import '../theme.dart';
 
 const kCatalogRoles = {'admin', 'shop_manager'};
 const kProductCategories = ['hive_equipment', 'protection', 'hive_products', 'starter_kits', 'consumables', 'services'];
@@ -859,7 +860,7 @@ class _StockHistoryState extends State<_StockHistory> {
             dense: true,
             title: Text(r.$2),
             subtitle: Text('${dateTime(context, DateTime.tryParse(r.$1)?.toLocal())}${r.$4 != null ? ' · ${s.t('fp_history_after', {'count': '${r.$4}'})}' : ''}'),
-            trailing: Text(r.$3 > 0 ? '+${r.$3}' : '${r.$3}', style: TextStyle(color: r.$3 < 0 ? Theme.of(context).colorScheme.error : Colors.green.shade700)),
+            trailing: Text(r.$3 > 0 ? '+${r.$3}' : '${r.$3}', style: TextStyle(color: r.$3 < 0 ? Theme.of(context).colorScheme.error : Status.success(context))),
           ),
       ],
     );

@@ -58,6 +58,7 @@ class CartScreen extends StatelessWidget {
                         ),
                         Text('${l.quantity}'),
                         IconButton(
+                          tooltip: S.of(context).t('a11y_more'),
                           icon: const Icon(Icons.add_circle_outline),
                           onPressed: () =>
                               cart.setQuantity(l.item.id, l.quantity + 1),

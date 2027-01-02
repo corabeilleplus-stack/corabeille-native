@@ -317,7 +317,7 @@ class _DisplayScreenState extends State<DisplayScreen> {
                           selected: _active == k,
                           selectedTileColor: Brand.gold.withValues(alpha: 0.14),
                           selectedColor: goldText(context),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.m)),
                           leading: Icon(_icon(k)),
                           title: Text(_title(s, k)),
                           onTap: () => setState(() => _active = k),

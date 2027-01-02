@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import 'qr_view.dart';
+import '../theme.dart';
 
 int _n0(Object? v) => (v is num ? v : num.tryParse('${v ?? ''}') ?? 0).round();
 
@@ -227,7 +228,7 @@ class NormalizedInvoiceView extends StatelessWidget {
             section('fi_security'),
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(border: Border.all(color: const Color(0xFF9CA3AF)), borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(border: Border.all(color: const Color(0xFF9CA3AF)), borderRadius: BorderRadius.circular(Radii.xs)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (test) banner(),
                 if (sec?['code'] != null)
@@ -255,7 +256,7 @@ class NormalizedInvoiceView extends StatelessWidget {
     constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
     child: Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(border: Border.all(color: const Color(0xFF9CA3AF)), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(border: Border.all(color: const Color(0xFF9CA3AF)), borderRadius: BorderRadius.circular(Radii.xs)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     ),
   );

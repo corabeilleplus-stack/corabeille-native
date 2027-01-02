@@ -17,6 +17,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import 'fieldwork.dart' show OrderFormScreen;
+import '../theme.dart';
 
 const kHiveMetrics = ['weight_kg', 'temp_in_c', 'temp_out_c', 'humidity_pct', 'battery_pct', 'sound_db'];
 const _ops = {'gt': '>', 'gte': '≥', 'lt': '<', 'lte': '≤', 'eq': '=', 'ne': '≠'};
@@ -214,7 +215,7 @@ class _RequestState extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(Radii.s)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.t('hb_rs_$st'), style: Theme.of(context).textTheme.titleSmall),
         if (r['payment_issue'] == true) Text(s.t('hb_issue'), style: TextStyle(color: Theme.of(context).colorScheme.error)),

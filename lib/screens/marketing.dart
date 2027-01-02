@@ -16,6 +16,7 @@ import '../api.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 const kMarketingRoles = {'admin', 'marketing_manager', 'commercial_manager', 'shop_manager', 'accountant'};
 const kInterests = ['miel', 'produits_ruche', 'formations', 'materiel', 'services', 'actualites'];
@@ -617,7 +618,7 @@ class _CampaignsTabState extends State<_CampaignsTab> with _Loads {
                       if (d['can_send'] == true)
                         TextButton(
                           key: Key('mk-camp-cancel-${c['id']}'),
-                          style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                          style: TextButton.styleFrom(foregroundColor: Status.danger(context)),
                           onPressed: () => run('mktCampaignCancel', {'id': c['id']}, 'mk_campCancelled'),
                           child: Text(s.t('mk_campCancel')),
                         ),

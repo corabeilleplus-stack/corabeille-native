@@ -143,7 +143,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     return Container(
       margin: const EdgeInsets.only(right: 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Radii.xl),
         border: Border.all(color: Brand.gold.withValues(alpha: 0.6)),
       ),
       child: Row(
@@ -152,13 +152,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           for (final l in const ['fr', 'en'])
             InkWell(
               key: Key('welcome-lang-$l'),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(Radii.xl),
               onTap: prefs == null ? null : () => prefs.update((x) => x.language = l),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: cur == l ? Brand.gold : null,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(Radii.xl),
                 ),
                 child: Text(
                   l.toUpperCase(),
@@ -411,7 +411,7 @@ class _Dots extends StatelessWidget {
               color: k == index
                   ? Brand.gold
                   : Brand.wax.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(Radii.xs),
             ),
           ),
       ],
@@ -508,7 +508,7 @@ class _PermissionsPageState extends State<_PermissionsPage> {
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
               color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(Radii.l),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,

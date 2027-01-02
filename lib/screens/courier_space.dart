@@ -385,7 +385,7 @@ class _JobsTabState extends State<_JobsTab> {
           SwitchListTile(
             key: const Key('c-online'),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(Radii.l),
               side: BorderSide(color: online ? Brand.gold : Theme.of(context).colorScheme.outlineVariant),
             ),
             value: online,
@@ -664,7 +664,7 @@ class _MessagesTabState extends State<_MessagesTab> {
                             color: mine
                                 ? Brand.gold.withValues(alpha: 0.25)
                                 : scheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(Radii.m),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

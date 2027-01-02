@@ -81,7 +81,7 @@ class _MySpaceCardState extends State<MySpaceCard> {
                         runSpacing: 8,
                         children: [
                           // Achats : comptes membres seulement (règle du serveur).
-                          if (me.role == 'member') ...[
+                          if (me.isMember) ...[
                             ActionChip(
                               avatar: const Icon(Icons.receipt_long, size: 18),
                               label: Text(s.t('myOrders')),

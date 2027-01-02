@@ -14,6 +14,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import 'account_screen.dart' show askCode;
+import '../theme.dart';
 
 String pemcfError(BuildContext context, Object e) {
   final s = S.of(context);
@@ -142,7 +143,7 @@ class _ProducerEmcfCardState extends State<ProducerEmcfCard> {
             if (own && platform != 'off' && cred['mode'] != platform)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(s.t('pe_modeMismatch'), style: t.bodySmall?.copyWith(color: const Color(0xFF8A5A00))),
+                child: Text(s.t('pe_modeMismatch'), style: t.bodySmall?.copyWith(color: Status.warning(context))),
               ),
             const SizedBox(height: 6),
             Text(s.t('pe_always'), style: t.bodySmall),

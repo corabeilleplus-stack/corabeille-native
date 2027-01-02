@@ -24,6 +24,27 @@ class Brand {
   static const iconBg = Color(0xFF000000);
 }
 
+/// Couleurs d'état. Fond plein (texte blanc) : [dangerFill], [successFill]. Texte et icônes :
+/// variantes claires sur fond sombre, sinon le contraste tombe sous 4,5:1.
+abstract final class Status {
+  static const dangerFill = Color(0xFFC62828);
+  static const successFill = Color(0xFF2E7D32);
+  static bool _dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+  static Color danger(BuildContext c) => _dark(c) ? const Color(0xFFFF8A80) : dangerFill;
+  static Color success(BuildContext c) => _dark(c) ? const Color(0xFF81C784) : successFill;
+  static Color warning(BuildContext c) => _dark(c) ? const Color(0xFFFFD54F) : const Color(0xFF8A5A00);
+}
+
+/// Arrondis de la charte : un seul jeu de valeurs pour tous les écrans.
+abstract final class Radii {
+  static const double xs = 4; // repères, lignes de graphique
+  static const double s = 8; // vignettes, étiquettes
+  static const double m = 12; // photos, blocs
+  static const double control = 14; // champs et boutons
+  static const double l = 16; // cartes dans une page
+  static const double xl = 20; // cartes, fenêtres
+}
+
 /// [highContrast] : bords et textes secondaires renforcés (réglage d'accessibilité).
 /// [underline] : liens et boutons texte soulignés.
 /// [font] : police de la charte, très lisible (Atkinson Hyperlegible) ou de l'appareil.
@@ -145,7 +166,7 @@ ThemeData buildTheme(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         foregroundColor: dark ? Brand.gold : Brand.goldTextLight,
         side: BorderSide(color: Brand.gold.withValues(alpha: 0.8)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.l)),
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
@@ -193,7 +214,7 @@ ThemeData buildTheme(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Radii.xl),
         side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
@@ -216,22 +237,22 @@ ThemeData buildTheme(
       filled: true,
       fillColor: scheme.surfaceContainerLowest,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(Radii.control),
         borderSide: BorderSide(color: scheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(Radii.control),
         borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(Radii.control),
         borderSide: const BorderSide(color: Brand.gold, width: 2),
       ),
     ),
     chipTheme: ChipThemeData(
       selectedColor: Brand.gold.withValues(alpha: 0.30),
       side: BorderSide(color: scheme.outlineVariant),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl)),
     ),
     tabBarTheme: TabBarThemeData(
       indicatorColor: Brand.gold,
@@ -242,7 +263,7 @@ ThemeData buildTheme(
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Radii.xl),
         side: BorderSide(color: Brand.gold.withValues(alpha: 0.35)),
       ),
     ),
@@ -258,7 +279,7 @@ ThemeData buildTheme(
       backgroundColor: dark ? const Color(0xFF1B1B1B) : Brand.black,
       contentTextStyle: TextStyle(fontFamily: bodyFamily, color: Brand.wax, fontSize: 14),
       actionTextColor: Brand.gold,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.m)),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: scheme.surface,
@@ -278,7 +299,7 @@ ThemeData buildTheme(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         elevation: 0,
         animationDuration: const Duration(milliseconds: 150),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.l)),
       ).copyWith(side: focusSide),
     ),
   );

@@ -1250,8 +1250,8 @@ class _ServiceHealthState extends State<_ServiceHealth>
                     ? Icons.error
                     : Icons.check_circle,
                 color: x['present'] != true || x['valid'] == false
-                    ? const Color(0xFFC62828)
-                    : const Color(0xFF2E7D32),
+                    ? Status.danger(context)
+                    : Status.success(context),
               ),
               title: Text('${x['label'] ?? x['key']}'),
               subtitle: Text(

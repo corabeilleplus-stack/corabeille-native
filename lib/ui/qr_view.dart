@@ -25,7 +25,7 @@ class QrView extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: Brand.gold, width: 3),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(Radii.m),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

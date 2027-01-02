@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/qr_view.dart';
 import 'route_map.dart';
+import '../theme.dart';
 
 Future<void> _guide(Object? lat, Object? lng) => launchUrl(
   Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'),
@@ -93,7 +94,7 @@ class _CourierCollectionsState extends State<CourierCollections> {
 
   Widget _code(BuildContext context, String code, String title, String help) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.m)),
     child: Column(
       children: [
         Text(title, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600)),
@@ -242,8 +243,8 @@ class _SosNearbyBannerState extends State<SosNearbyBanner> {
       key: const Key('c-sos-nearby'),
       color: const Color(0xFFFFEBEE),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFC62828), width: 2),
+        borderRadius: BorderRadius.circular(Radii.l),
+        side: const BorderSide(color: Status.dangerFill, width: 2),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -263,7 +264,7 @@ class _SosNearbyBannerState extends State<SosNearbyBanner> {
               if (a['lat'] != null && a['lng'] != null)
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+                    style: FilledButton.styleFrom(backgroundColor: Status.dangerFill),
                     onPressed: () => _guide(a['lat'], a['lng']),
                     icon: const Icon(Icons.navigation_outlined),
                     label: Text(s.t('sosn_goHelp')),

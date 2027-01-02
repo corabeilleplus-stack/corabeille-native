@@ -300,7 +300,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
               dense: true,
               leading: Icon(
                 _last!.$1 ? Icons.check_circle : Icons.error,
-                color: _last!.$1 ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                color: _last!.$1 ? Status.success(context) : Status.danger(context),
               ),
               title: Text(_last!.$2, style: const TextStyle(color: Colors.black87)),
             ),
@@ -389,7 +389,7 @@ class _PreparationScreenState extends State<PreparationScreen> {
             Row(
               children: [
                 Icon(full ? Icons.check_circle : Icons.radio_button_unchecked,
-                    color: full ? const Color(0xFF2E7D32) : null),
+                    color: full ? Status.success(context) : null),
                 const SizedBox(width: 8),
                 Expanded(child: Text('${it['product_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600))),
                 Padding(

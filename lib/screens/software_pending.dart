@@ -62,7 +62,7 @@ class _SoftwarePendingCardState extends State<SoftwarePendingCard> {
     return Card(
       key: const Key('bsp-card'),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(Radii.l),
         side: const BorderSide(color: Brand.gold, width: 2),
       ),
       child: Padding(

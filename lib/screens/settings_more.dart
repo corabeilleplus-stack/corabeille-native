@@ -18,6 +18,7 @@ import '../ui/common.dart';
 import 'staff_settings.dart';
 import '../core/json.dart';
 import '../ui/sectioned_list.dart';
+import '../theme.dart';
 
 const kProducerCategories = ['ruche', 'agricole', 'transforme', 'intrants'];
 
@@ -996,8 +997,8 @@ class _LiveSettingsState extends _SettingsState<LiveSettings> {
                   ? Icons.check_circle
                   : Icons.warning_amber,
               color: x['key_status'] == 'ok' || x['key_status'] == 'auto'
-                  ? const Color(0xFF2E7D32)
-                  : const Color(0xFFC62828),
+                  ? Status.success(context)
+                  : Status.danger(context),
             ),
             title: Text('${x['label'] ?? x['network']}'),
             subtitle: Text(

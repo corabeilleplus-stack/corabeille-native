@@ -16,6 +16,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../core/json.dart';
 import '../ui/sectioned_list.dart';
+import '../theme.dart';
 
 const kDiagnosticRoles = {'admin', 'field_technician'};
 const kDiagScopes = ['a_traiter', 'mine', 'unassigned', 'all'];
@@ -341,16 +342,16 @@ class _DiagnosticDetailScreenState extends State<DiagnosticDetailScreen> {
                 for (final url in _photos.values)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
+                    child: Semantics(button: true, label: S.of(context).t('a11y_openPhoto'), child: GestureDetector(
                       onTap: () => showDialog<void>(
                         context: context,
                         builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(url))),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(Radii.m),
                         child: Image.network(url, width: 120, height: 120, fit: BoxFit.cover),
                       ),
-                    ),
+                    )),
                   ),
               ],
             ),

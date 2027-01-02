@@ -19,6 +19,7 @@ import '../ui/reason_dialog.dart';
 import 'account_screen.dart' show askCode;
 import 'my_work.dart';
 import 'staff_treasury.dart' show ReceiverSheet;
+import '../theme.dart';
 
 const kPersonnelRoles = {'admin', 'accountant'};
 const kHrKinds = ['salaried', 'task', 'commission', 'mixed'];
@@ -367,6 +368,7 @@ class _PersonnelScreenState extends State<PersonnelScreen> {
                   )
                 : (st['receipt'] != null
                       ? IconButton(
+                          tooltip: S.of(context).t('a11y_openDoc'),
                           icon: const Icon(Icons.receipt_outlined),
                           onPressed: () => openHrDoc(context, '${st['receipt']}'),
                         )
@@ -676,7 +678,7 @@ class _MemberScreenState extends State<MemberScreen> {
                   if (h.isEmpty)
                     Text(s.t('hr_noHealth'))
                   else if (h['unreadable'] == true)
-                    Text(s.t('hr_unreadable'), style: const TextStyle(color: Color(0xFFC62828)))
+                    Text(s.t('hr_unreadable'), style: TextStyle(color: Status.danger(context)))
                   else
                     Text(
                       '${s.t('hr_blood')} : ${h['blood_group'] == 'unknown' ? s.t('hr_unknown') : h['blood_group']} · ${s.t('hr_sting')} : ${s.t('hr_sting_${h['sting_allergy']}')}'

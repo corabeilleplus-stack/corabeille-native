@@ -135,7 +135,7 @@ class _PrepSectionState extends State<PrepSection> {
             title: s.t('pp_r_${x['reason']}'),
             subtitle: [if ('${x['note'] ?? ''}'.isNotEmpty) '${x['note']}', if (x['resolved_at'] != null) s.t('pp_resolved')].join(' · '),
             trailing: '${x['photo_url'] ?? ''}'.isNotEmpty
-                ? IconButton(icon: const Icon(Icons.photo_outlined), onPressed: () => openDoc(context, '${x['photo_url']}'))
+                ? IconButton(tooltip: S.of(context).t('a11y_openPhoto'), icon: const Icon(Icons.photo_outlined), onPressed: () => openDoc(context, '${x['photo_url']}'))
                 : null,
           ),
         if (!finished)

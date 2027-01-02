@@ -22,6 +22,7 @@ import 'producer_manager.dart' show ProducerGestionTab;
 import 'settings_producers_more.dart' show DossierZoneConflicts;
 import 'staff_producer_stock.dart' show QualityHistorySection;
 import 'staff_producers.dart' show ProducerDocsStaffSheet;
+import '../theme.dart';
 
 /// Grille de visite : le texte français est la référence enregistrée dans le dossier (comme le
 /// site) ; l'écran en affiche la traduction (`pv_crit_<rang>`).
@@ -261,7 +262,7 @@ class _ProducerDossierScreenState extends State<ProducerDossierScreen> {
                 itemBuilder: (_, i) => InkWell(
                   onTap: () => openDoc(context, photos[i]),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(Radii.m),
                     child: Image.network(photos[i], width: 88, height: 88, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 88, child: Icon(Icons.broken_image_outlined))),
                   ),
                 ),

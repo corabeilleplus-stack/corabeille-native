@@ -13,6 +13,7 @@ import '../api.dart';
 import '../strings.dart';
 import 'common.dart';
 import 'pay_method.dart';
+import '../theme.dart';
 
 const _startErrors = {
   'phone_invalid': 'e_phoneInvalid',
@@ -157,7 +158,7 @@ class _MobileMoneySheetState extends State<_MobileMoneySheet> {
           Text(s.t('mm_amount', {'x': fcfa(context, widget.amount)}), style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 12),
           if (_done) ...[
-            const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 48),
+            Icon(Icons.check_circle, color: Status.success(context), size: 48),
             Text(s.t('mm_done'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(key: const Key('mm-close'), onPressed: () => Navigator.pop(context, true), child: Text(s.t('close'))),

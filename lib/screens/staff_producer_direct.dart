@@ -14,6 +14,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
 import '../ui/reason_dialog.dart';
+import '../theme.dart';
 
 String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -137,7 +138,7 @@ class _DirectChecksTabState extends State<DirectChecksTab> {
                         InkWell(
                           onTap: () => openDoc(context, '$u'),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(Radii.s),
                             child: Image.network('$u', width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 72, height: 72, child: Icon(Icons.broken_image_outlined))),
                           ),
                         ),

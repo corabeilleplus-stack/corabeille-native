@@ -13,6 +13,7 @@ import '../core/json.dart';
 import '../core/live_publisher.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 class LiveCameraScreen extends StatefulWidget {
   const LiveCameraScreen({super.key, required this.streamId, this.profile = 'mobile', this.askPermissions = true});
@@ -170,8 +171,8 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> with WidgetsBinding
                       key: const Key('lc-state'),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: st == LiveState.live ? const Color(0xFFC62828) : Colors.black54,
-                        borderRadius: BorderRadius.circular(6),
+                        color: st == LiveState.live ? Status.dangerFill : Colors.black54,
+                        borderRadius: BorderRadius.circular(Radii.s),
                       ),
                       child: Text(
                         s.t('lc_state_${st.name}'),
@@ -215,7 +216,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> with WidgetsBinding
                                 return FilledButton.icon(
                                   key: const Key('lc-go'),
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: on ? const Color(0xFFC62828) : null,
+                                    backgroundColor: on ? Status.dangerFill : null,
                                     minimumSize: const Size(160, 52),
                                   ),
                                   onPressed: _busy ? null : _toggle,

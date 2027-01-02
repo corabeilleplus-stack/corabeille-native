@@ -263,7 +263,7 @@ class _Badge extends StatelessWidget {
       color: warn
           ? Theme.of(context).colorScheme.errorContainer
           : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(Radii.m),
     ),
     child: Text(text, style: Theme.of(context).textTheme.labelSmall),
   );

@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../theme.dart';
 
 /// Un point de la carte.
 class MapPoint {
@@ -136,7 +137,7 @@ class _PlaceMapState extends State<PlaceMap> {
       decoration: BoxDecoration(
         color: p.me ? Colors.white : p.color,
         shape: p.square ? BoxShape.rectangle : BoxShape.circle,
-        borderRadius: p.square ? BorderRadius.circular(3) : null,
+        borderRadius: p.square ? BorderRadius.circular(Radii.xs) : null,
         border: Border.all(color: p.me ? p.color : Colors.white, width: p.me ? 4 : 2),
         boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 2)],
       ),
@@ -156,7 +157,7 @@ class _PlaceMapState extends State<PlaceMap> {
       label: widget.semanticLabel,
       container: true,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Radii.m),
         child: FlutterMap(
           mapController: _map,
           options: MapOptions(

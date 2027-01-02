@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../core/json.dart';
 import '../core/media_upload.dart';
+import '../theme.dart';
 
 const kChatImageTypes = {'image/jpeg', 'image/png', 'image/webp'};
 
@@ -31,7 +32,7 @@ class ChatFiles extends StatelessWidget {
                 builder: (_) => Dialog(child: InteractiveViewer(child: Image.network('${f['url']}'))),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(Radii.s),
                 child: Image.network('${f['url']}', width: 120, height: 120, fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => const SizedBox(width: 120, height: 48, child: Icon(Icons.broken_image_outlined))),
               ),

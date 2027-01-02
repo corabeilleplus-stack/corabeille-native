@@ -13,6 +13,7 @@ import '../ui/common.dart';
 import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
+import '../theme.dart';
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
@@ -120,7 +121,7 @@ class _MyTasksScreenState extends State<MyTasksScreen>
               children: [
                 Icon(
                   urgent ? Icons.priority_high : Icons.task_alt,
-                  color: urgent ? const Color(0xFFC62828) : null,
+                  color: urgent ? Status.danger(context) : null,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
