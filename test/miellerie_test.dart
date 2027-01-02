@@ -616,7 +616,19 @@ void main() {
     await _tap(tester, 'mi-reason-ok');
     expect(fake.calls.lastWhere((c) => c.$1 == 'POST').$4, {'lot': 'V-000001', 'motif': 'Odeur anormale'});
     expect(find.textContaining('12 pots concernés, dont 8'), findsOneWidget);
-    expect(find.textContaining('L27-001'), findsOneWidget);
+    expect(find.textContaining('Arrêtez aussi la vente'), findsOneWidget, reason: 'poste 0.12.0');
+    for (final (sale, text) in [
+      ('en_attente', 'pas encore arrêtée sur le site : L27-001'),
+      ('refusee', 'Arrêtez aussi la vente'),
+      ('faite', 'Vente arrêtée sur le site : L27-001'),
+    ]) {
+      (recall['lots'] as List)[1]['vente'] = sale;
+      tester.state<NavigatorState>(find.byType(Navigator).last).popUntil((r) => r.isFirst);
+      await tester.pumpAndSettle();
+      await _tap(tester, 'mi-recall-1');
+      expect(find.textContaining(text), findsOneWidget);
+      expect(find.textContaining('L27-001'), findsOneWidget);
+    }
     expect(find.textContaining('mi_'), findsNothing);
     await _tap(tester, 'mi-recall-end-1');
     await _tap(tester, 'mi-end-ok');
