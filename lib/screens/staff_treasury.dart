@@ -13,6 +13,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import 'account_screen.dart' show askCode;
+import '../theme.dart';
 
 const kMarginFunds = [
   'FUND_CHARGES',
@@ -638,7 +639,7 @@ class _RatesSheetState extends State<RatesSheet> {
             Text(
               rest < 0 ? s.t('trs_over') : s.t('trs_rest', {'pct': _pct(rest)}),
               key: const Key('trs-rest'),
-              style: TextStyle(color: rest < 0 ? const Color(0xFFC62828) : null),
+              style: TextStyle(color: rest < 0 ? Status.danger(context) : null),
             ),
             TextField(
               key: const Key('trs-rate-note'),

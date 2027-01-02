@@ -424,7 +424,7 @@ class _ProducerSpaceState extends State<ProducerSpace>
                     ? s.t('pr_st_${x['status']}')
                     : '${x['status']}',
                 style: TextStyle(
-                  color: x['status'] == 'paid' ? const Color(0xFF2E7D32) : null,
+                  color: x['status'] == 'paid' ? Status.success(context) : null,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -518,7 +518,7 @@ class _ProductCardState extends State<_ProductCard> {
               children: [
                 if (images.isNotEmpty)
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(Radii.m),
                     child: NetImage('${images.first}', width: 56, height: 56),
                   )
                 else
@@ -742,7 +742,7 @@ class _PickupCardState extends State<_PickupCard> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   border: Border.all(color: Brand.gold, width: 2),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(Radii.m),
                 ),
                 child: Column(
                   children: [
@@ -971,6 +971,7 @@ class _ProducerMessagesState extends State<ProducerMessages> {
                 ),
                 IconButton(
                   key: const Key('pr-msg-send'),
+                  tooltip: S.of(context).t('ms_send'),
                   onPressed: _sending ? null : _send,
                   icon: const Icon(Icons.send),
                 ),

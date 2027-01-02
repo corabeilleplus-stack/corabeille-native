@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 const kBeekeeperReviewRoles = {'admin', 'field_technician', 'academic_manager'};
 
@@ -173,7 +174,7 @@ class _BeekeeperRequestState extends State<_BeekeeperRequest> {
               visited
                   ? s.t('bkr_visited', {'date': dateTime(context, DateTime.tryParse('${i['visit_confirmed_at']}')?.toLocal()), 'note': i['visit_note'] != null ? ' : ${i['visit_note']}' : ''})
                   : s.t('bkr_notVisited'),
-              style: TextStyle(color: visited ? Colors.green.shade700 : null),
+              style: TextStyle(color: visited ? Status.success(context) : null),
             ),
           ],
           if (i['review_note'] != null) Text(s.t('bkr_reason', {'r': '${i['review_note']}'}), style: Theme.of(context).textTheme.bodySmall),

@@ -25,6 +25,7 @@ import '../ui/doc_view.dart';
 import '../ui/media_field.dart';
 import 'producer_fiscal.dart';
 import 'producer_lives.dart' show ProducerBranchesScreen;
+import '../theme.dart';
 
 const _cats = ['ruche', 'agricole', 'transforme', 'intrants'];
 const _operators = {'mtn': 'MTN MoMo', 'moov': 'Moov Money', 'celtiis': 'Celtiis Cash'};
@@ -294,7 +295,7 @@ class _ProducerDossierFormState extends State<ProducerDossierForm> {
         for (var i = 0; i < _photos.length; i++)
           Stack(children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(Radii.m),
               child: Image.network(_photos[i], width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 80, height: 80, child: Icon(Icons.broken_image_outlined))),
             ),
             Positioned(
@@ -344,7 +345,7 @@ class _ProducerDossierFormState extends State<ProducerDossierForm> {
         Container(
           constraints: const BoxConstraints(maxHeight: 260),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(border: Border.all(color: Colors.black12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(border: Border.all(color: Colors.black12), borderRadius: BorderRadius.circular(Radii.m)),
           child: SingleChildScrollView(child: Text(text)),
         ),
         CheckboxListTile(
@@ -540,7 +541,7 @@ class _ProducerProfileTabState extends State<ProducerProfileTab> {
           for (var i = 0; i < _photos.length; i++)
             Stack(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(Radii.m),
                 child: Image.network(_photos[i], width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 80, height: 80, child: Icon(Icons.broken_image_outlined))),
               ),
               Positioned(

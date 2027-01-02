@@ -98,7 +98,7 @@ class _StudioScreenState extends State<StudioScreen> {
               key: Key('std-${x['id']}'),
               leading: Icon(
                 x['status'] == 'live' ? Icons.sensors : Icons.videocam_outlined,
-                color: x['status'] == 'live' ? const Color(0xFFC62828) : Brand.gold,
+                color: x['status'] == 'live' ? Status.danger(context) : Brand.gold,
               ),
               title: Text('${x['title'] ?? ''}'),
               subtitle: Text([
@@ -502,7 +502,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
           FilledButton(
             key: const Key('std-end-ok'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            style: FilledButton.styleFrom(backgroundColor: Status.dangerFill),
             onPressed: () => Navigator.pop(d, true),
             child: Text(s.t('std_end')),
           ),
@@ -554,7 +554,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
                 key: const Key('std-status'),
                 leading: Icon(
                   status == 'live' ? Icons.sensors : Icons.videocam_outlined,
-                  color: status == 'live' ? const Color(0xFFC62828) : Brand.gold,
+                  color: status == 'live' ? Status.danger(context) : Brand.gold,
                 ),
                 title: Text(s.has('std_status_$status') ? s.t('std_status_$status') : status),
                 subtitle: _s['replay_status'] == null
@@ -626,7 +626,7 @@ class _StudioStreamScreenState extends State<StudioStreamScreen> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const Key('std-end'),
-                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                style: OutlinedButton.styleFrom(foregroundColor: Status.danger(context)),
                 onPressed: _end,
                 icon: const Icon(Icons.stop_circle_outlined),
                 label: Text(s.t('std_end')),

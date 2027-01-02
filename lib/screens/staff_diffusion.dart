@@ -29,6 +29,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/reason_dialog.dart';
 import '../ui/text_prompt.dart';
+import '../theme.dart';
 
 const kDiffusionRoles = {'admin', 'marketing_manager'};
 
@@ -904,7 +905,7 @@ class _RulesState extends State<_Rules> {
                             key: Key('df-hit-yes-${h['id']}'),
                             tooltip: s.t('df_r_approve'),
                             onPressed: () => _decide(h, true),
-                            icon: const Icon(Icons.check_circle_outline, color: Color(0xFF2E7D32)),
+                            icon: Icon(Icons.check_circle_outline, color: Status.success(context)),
                           ),
                           IconButton(
                             key: Key('df-hit-no-${h['id']}'),
@@ -1222,7 +1223,7 @@ class _AdsState extends State<_Ads> {
                         ),
                       if (c['status'] == 'running' || c['status'] == 'paused' || c['status'] == 'approved')
                         TextButton(
-                          style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                          style: TextButton.styleFrom(foregroundColor: Status.danger(context)),
                           onPressed: () async {
                             final r = await _reason(s.t('df_a_stop'));
                             if (r != null) await _run('adStop', {'id': c['id'], if (r.trim().isNotEmpty) 'reason': r.trim()}, 'df_a_stopped');

@@ -19,6 +19,7 @@ import '../ui/dashboard.dart';
 import '../ui/legal.dart';
 import '../ui/mobile_money.dart';
 import 'certified_signature.dart';
+import '../theme.dart';
 
 const _kExt = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'};
 
@@ -323,8 +324,8 @@ class _BourseOfferScreenState extends State<BourseOfferScreen> {
                 key: const Key('bo-warning'),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.amber.shade700),
-                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Status.warning(context)),
+                  borderRadius: BorderRadius.circular(Radii.m),
                 ),
                 child: Text(s.t('bo_warning'), style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
@@ -332,7 +333,7 @@ class _BourseOfferScreenState extends State<BourseOfferScreen> {
               for (final p in jsonList(o['photos']).where((x) => x['url'] != null))
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(12), child: NetImage('${p['url']}')),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(Radii.m), child: NetImage('${p['url']}')),
                 ),
               Card(
                 margin: const EdgeInsets.only(top: 16),
@@ -368,9 +369,10 @@ class _BourseOfferScreenState extends State<BourseOfferScreen> {
                 Text(s.t(o['status'] == 'published' ? 'bo_subClosed' : 'bo_offerClosed'))
               else ...[
                 Row(children: [
-                  IconButton(onPressed: _parts > 1 ? () => setState(() => _parts--) : null, icon: const Icon(Icons.remove)),
+                  IconButton(tooltip: s.t('a11y_less'), onPressed: _parts > 1 ? () => setState(() => _parts--) : null, icon: const Icon(Icons.remove)),
                   Text(s.t('bo_nParts', {'n': '$_parts'}), key: const Key('bo-parts')),
                   IconButton(
+                    tooltip: s.t('a11y_more'),
                     onPressed: _parts < asInt(o['left']) ? () => setState(() => _parts++) : null,
                     icon: const Icon(Icons.add),
                   ),

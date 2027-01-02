@@ -247,7 +247,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
         FilledButton.icon(
           key: const Key('fs-sos'),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFC62828),
+            backgroundColor: Status.dangerFill,
             foregroundColor: Colors.white,
             minimumSize: const Size.fromHeight(64),
             textStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -440,7 +440,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
               leading: Icon(
                 Icons.warning_amber,
                 color: a['resolved_at'] == null
-                    ? const Color(0xFFC62828)
+                    ? Status.danger(context)
                     : Colors.grey,
               ),
               title: Text(
@@ -508,6 +508,7 @@ class _FieldSpaceState extends State<FieldSpace> with WidgetsBindingObserver {
             ),
             IconButton(
               key: const Key('fs-msg-send'),
+              tooltip: S.of(context).t('ms_send'),
               onPressed: _busy ? null : _send,
               icon: const Icon(Icons.send),
             ),
@@ -610,7 +611,7 @@ class _AlertSheetState extends State<_AlertSheet> {
             FilledButton(
               key: const Key('fs-alert-send'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFC62828),
+                backgroundColor: Status.dangerFill,
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(context, (_kind, _c.text.trim())),

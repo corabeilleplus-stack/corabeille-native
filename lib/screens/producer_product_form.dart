@@ -9,6 +9,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/media_field.dart';
+import '../theme.dart';
 
 /// Part du producteur : prix moins la commission de la catégorie (même calcul que le site).
 ({num pct, int fee, int net}) producerShare(num price, String category, Map<String, dynamic> commission) {
@@ -145,7 +146,7 @@ class _ProducerProductFormState extends State<ProducerProductForm> {
                 for (var i = 0; i < _images.length; i++)
                   Stack(children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(Radii.m),
                       child: Image.network(_images[i], width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox(width: 80, height: 80, child: Icon(Icons.broken_image_outlined))),
                     ),
                     Positioned(

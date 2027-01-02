@@ -236,7 +236,7 @@ class _EntryControlScreenState extends State<EntryControlScreen> {
           if (last != null)
             Material(
               key: const Key('ent-result'),
-              color: ok ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+              color: ok ? Status.successFill : Status.dangerFill,
               child: ListTile(
                 leading: Icon(ok ? Icons.check_circle : Icons.block, color: Colors.white, size: 36),
                 title: Text(

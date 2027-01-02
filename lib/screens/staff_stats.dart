@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 const kStatsRoles = {
   'admin', 'academic_manager', 'commercial_manager', 'shop_manager', 'field_technician', 'marketing_manager', 'operations_manager',
@@ -341,7 +342,7 @@ class _StaffStatsScreenState extends State<StaffStatsScreen> {
             Container(
               width: 200,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(Radii.s)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(k.label, style: Theme.of(context).textTheme.bodySmall),
                 Row(children: [
@@ -351,7 +352,7 @@ class _StaffStatsScreenState extends State<StaffStatsScreen> {
                     Builder(builder: (_) {
                       final p = ((k.value! - k.prev!) / k.prev! * 100).round();
                       return Text('${p >= 0 ? '▲' : '▼'} ${p.abs()} %',
-                          style: TextStyle(fontSize: 12, color: p >= 0 ? Colors.green.shade700 : Theme.of(context).colorScheme.error));
+                          style: TextStyle(fontSize: 12, color: p >= 0 ? Status.success(context) : Theme.of(context).colorScheme.error));
                     }),
                   ],
                 ]),

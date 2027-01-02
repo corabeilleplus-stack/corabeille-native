@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/season.dart';
 import '../strings.dart';
 import 'common.dart';
+import '../theme.dart';
 
 class SeasonLogo extends StatelessWidget {
   const SeasonLogo({super.key, this.size = 32});
@@ -86,7 +87,7 @@ class _SeasonBannerState extends State<SeasonBanner> {
         return Card(
           key: const Key('season-banner'),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(Radii.l),
             side: BorderSide(color: th.accent, width: 2),
           ),
           child: Padding(

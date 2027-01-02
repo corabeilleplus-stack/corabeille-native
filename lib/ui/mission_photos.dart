@@ -10,6 +10,7 @@ import '../core/json.dart';
 import '../core/media_upload.dart';
 import '../strings.dart';
 import 'common.dart';
+import '../theme.dart';
 
 class MissionPhotos extends StatefulWidget {
   const MissionPhotos({super.key, required this.missionId, this.canAdd = false});
@@ -93,7 +94,7 @@ class _MissionPhotosState extends State<MissionPhotos> {
                           builder: (_) => Dialog(child: InteractiveViewer(child: Image.network('${p['url']}'))),
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(Radii.s),
                           child: Image.network('${p['url']}', width: 80, height: 80, fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => const SizedBox(width: 80, child: Icon(Icons.broken_image_outlined))),
                         ),

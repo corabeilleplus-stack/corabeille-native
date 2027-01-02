@@ -196,7 +196,7 @@ class _LiveStageScreenState extends State<LiveStageScreen> {
       key: Key('stg-tile-${t.local ? 'me' : t.id}'),
       color: Brand.ink,
       clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(Radii.m),
       child: InkWell(
         onTap: _host && !_busy
             ? () => _broadcasting
@@ -229,7 +229,7 @@ class _LiveStageScreenState extends State<LiveStageScreen> {
               top: 8,
               left: 8,
               child: DecoratedBox(
-                decoration: BoxDecoration(color: onAir ? Colors.red : Colors.black54, borderRadius: BorderRadius.circular(6)),
+                decoration: BoxDecoration(color: onAir ? Colors.red : Colors.black54, borderRadius: BorderRadius.circular(Radii.s)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Text(onAir ? s.t('stg_onAir') : s.t('stg_chosen'), style: const TextStyle(color: Colors.white, fontSize: 12)),

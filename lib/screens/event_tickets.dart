@@ -22,6 +22,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../ui/qr_view.dart';
+import '../theme.dart';
 
 void _snack(BuildContext context, String t) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -591,7 +592,7 @@ class _EntrySelfScreenState extends State<EntrySelfScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(ok ? Icons.check_circle : Icons.block, size: 72, color: ok ? const Color(0xFF2E7D32) : const Color(0xFFC62828)),
+                  Icon(ok ? Icons.check_circle : Icons.block, size: 72, color: ok ? Status.success(context) : Status.danger(context)),
                   const SizedBox(height: 12),
                   Text(
                     ok

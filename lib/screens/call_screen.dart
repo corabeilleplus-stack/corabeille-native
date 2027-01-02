@@ -171,7 +171,7 @@ class _CallScreenState extends State<CallScreen> {
                         width: 110,
                         height: 160,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(Radii.m),
                           child: VideoView(controller: _local, fit: VideoViewFit.cover),
                         ),
                       ),

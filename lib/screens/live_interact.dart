@@ -12,6 +12,7 @@ import '../core/json.dart';
 import '../core/shortcuts.dart';
 import '../strings.dart';
 import '../ui/common.dart';
+import '../theme.dart';
 
 void _snack(BuildContext context, String t) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -215,7 +216,7 @@ class CurrentProducerCard extends StatelessWidget {
                       onTap: () => context.push('/fiche/produits/${Uri.encodeComponent('${p['id']}')}'),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(Radii.s),
                           child: SizedBox(
                             width: 130,
                             height: 96,

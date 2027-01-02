@@ -220,7 +220,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: a['resolved_at'] == null
-                          ? const Color(0xFFC62828)
+                          ? Status.danger(context)
                           : null,
                     ),
                   ),
@@ -297,7 +297,7 @@ class _FieldBoardScreenState extends State<FieldBoardScreen> {
                 Icons.circle,
                 size: 14,
                 color: a['fresh'] == true
-                    ? const Color(0xFF2E7D32)
+                    ? Status.success(context)
                     : Colors.grey,
               ),
               title: Text('${a['name'] ?? ''}'),
@@ -736,6 +736,7 @@ class _FieldThreadScreenState extends State<FieldThreadScreen> {
                   ),
                   IconButton(
                     key: const Key('fld-msg-send'),
+                    tooltip: S.of(context).t('ms_send'),
                     onPressed: _sending ? null : _send,
                     icon: const Icon(Icons.send),
                   ),

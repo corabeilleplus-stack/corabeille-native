@@ -16,6 +16,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/media_field.dart';
 import 'event_admin.dart';
+import '../theme.dart';
 
 const kEventRoles = {'admin', 'academic_manager', 'commercial_manager', 'marketing_manager'};
 
@@ -160,7 +161,7 @@ class _StaffEventScreenState extends State<StaffEventScreen> {
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
           FilledButton(
             key: const Key('ev-delete-ok'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            style: FilledButton.styleFrom(backgroundColor: Status.dangerFill),
             onPressed: () => Navigator.pop(d, true),
             child: Text(s.t('ea_delete')),
           ),

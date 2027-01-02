@@ -9,6 +9,7 @@ import '../core/json.dart';
 import '../core/media_upload.dart';
 import '../strings.dart';
 import 'common.dart';
+import '../theme.dart';
 
 const kPublicImageTypes = {'image/jpeg', 'image/png', 'image/webp'};
 
@@ -72,7 +73,7 @@ class _MediaUrlFieldState extends State<MediaUrlField> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(Radii.s),
               child: Image.network(url, height: 140, fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const SizedBox(height: 48, child: Icon(Icons.broken_image_outlined))),
             ),
@@ -211,7 +212,7 @@ class _MediaListEditorState extends State<MediaListEditor> {
                 key: Key('${widget.keyPrefix}-$i'),
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(Radii.s),
                     child: _isVideo(url)
                         ? Container(width: 104, height: 104, color: Colors.black12, child: const Icon(Icons.videocam_outlined))
                         : Image.network(url, width: 104, height: 104, fit: BoxFit.cover,

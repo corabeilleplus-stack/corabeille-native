@@ -651,6 +651,7 @@ class _LoyaltyState extends _Base<_Loyalty> {
               Expanded(flex: 2, child: numField('l_${k}_mult', '×', e)),
               if (e && _levelKeys.length > 1)
                 IconButton(
+                  tooltip: S.of(context).t('remove'),
                   onPressed: () =>
                       flip(() => _levelKeys = [..._levelKeys]..remove(k)),
                   icon: const Icon(Icons.remove_circle_outline),

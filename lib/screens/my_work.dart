@@ -25,6 +25,7 @@ import 'account_screen.dart' show askCode;
 import 'bee_invoice.dart' show sharePdf;
 import 'staff_treasury.dart' show ReceiverSheet;
 import 'certified_signature.dart';
+import '../theme.dart';
 
 const kHrDocTypes = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp'};
 const kBlood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown'];
@@ -295,7 +296,7 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
             if (d['file'] != null && '${jsonMap(d['file'])['review_note'] ?? ''}'.isNotEmpty)
               Text(
                 '${s.t('hr_reviewNote')} : ${jsonMap(d['file'])['review_note']}',
-                style: const TextStyle(color: Color(0xFFC62828)),
+                style: TextStyle(color: Status.danger(context)),
               ),
             Align(
               alignment: Alignment.centerLeft,

@@ -108,7 +108,7 @@ class KpiCard extends StatelessWidget {
       key: Key('pulse-${k.id}'),
       color: cs.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(Radii.l),
         side: BorderSide(
           color: k.urgent ? Brand.gold : cs.outlineVariant,
           width: k.urgent ? 1.4 : 0.8,
@@ -169,7 +169,7 @@ class ModuleTile extends StatelessWidget {
     return Material(
       color: cs.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Radii.l),
         side: BorderSide(color: cs.outlineVariant, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
@@ -188,7 +188,7 @@ class ModuleTile extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       color: Brand.gold.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(Radii.m),
                     ),
                     child: Icon(icon, color: goldText(context), size: 22),
                   ),
@@ -219,7 +219,7 @@ class CountBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: n > 0 ? Brand.gold : Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(Radii.m),
     ),
     child: Text(
       n > 99 ? '99+' : '$n',

@@ -38,7 +38,7 @@ Future<bool> _confirm(BuildContext context, String title, String body, {bool dan
         TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
         FilledButton(
           key: const Key('sp-confirm-ok'),
-          style: danger ? FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)) : null,
+          style: danger ? FilledButton.styleFrom(backgroundColor: Status.dangerFill) : null,
           onPressed: () => Navigator.pop(d, true),
           child: Text(s.t('sp_confirm')),
         ),
@@ -68,16 +68,16 @@ class _StateChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         border: Border.all(color: c),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Radii.xl),
       ),
       child: Text(label, style: TextStyle(fontSize: 12, color: c)),
     );
   }
 }
 
-Color? _programColor(String status) => switch (status) {
+Color? _programColor(BuildContext context, String status) => switch (status) {
   'published' => Brand.gold,
-  'cancelled' => const Color(0xFFC62828),
+  'cancelled' => Status.danger(context),
   _ => null,
 };
 
@@ -218,7 +218,7 @@ class _ProgramCard extends StatelessWidget {
     return Card(
       key: Key('sp-program-${p['id']}'),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Radii.m),
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -229,7 +229,7 @@ class _ProgramCard extends StatelessWidget {
                 Expanded(
                   child: Text('${p['title'] ?? ''}', style: Theme.of(context).textTheme.titleMedium),
                 ),
-                _StateChip(s.t('sp_p_$status'), color: _programColor(status)),
+                _StateChip(s.t('sp_p_$status'), color: _programColor(context, status)),
               ]),
               const SizedBox(height: 4),
               Text([
@@ -435,7 +435,7 @@ class _ProgramDetailScreenState extends State<ProgramDetailScreen> {
                         children: [
                           Row(children: [
                             Expanded(child: Text(s.t('sp_cat_${p['category']}'))),
-                            _StateChip(s.t('sp_p_$status'), color: _programColor(status)),
+                            _StateChip(s.t('sp_p_$status'), color: _programColor(context, status)),
                           ]),
                           const SizedBox(height: 4),
                           Text(s.t('sp_period', {'from': _day(context, '${p['starts_on']}'), 'to': _day(context, '${p['ends_on']}')})),
@@ -934,7 +934,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (live && !_dirty && _slots[i]['id'] != null)
                         _current == _slots[i]['id']
-                            ? const Icon(Icons.sensors, color: Color(0xFFC62828))
+                            ? Icon(Icons.sensors, color: Status.danger(context))
                             : TextButton(
                                 key: Key('sp-slot-now-${_slots[i]['user_id']}'),
                                 onPressed: _busy ? null : () => _setCurrent('${_slots[i]['id']}'),
@@ -1504,7 +1504,7 @@ class _StudioParticipantsSectionState extends State<StudioParticipantsSection> {
                       key: Key('sp-part-ok-${p['id']}'),
                       tooltip: s.t('sp_accept'),
                       onPressed: () => _decide(p, 'accept'),
-                      icon: const Icon(Icons.check_circle_outline, color: Color(0xFF2E7D32)),
+                      icon: Icon(Icons.check_circle_outline, color: Status.success(context)),
                     ),
                     IconButton(
                       tooltip: s.t('sp_decline'),

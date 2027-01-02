@@ -658,11 +658,13 @@ class _SubscriptionFormState extends State<_SubscriptionForm> {
             subtitle: Text(fcfa(context, asInt(p['price_xof']))),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
+                tooltip: s.t('a11y_less'),
                 onPressed: (_qty['${p['id']}'] ?? 0) > 0 ? () => setState(() => _qty['${p['id']}'] = (_qty['${p['id']}'] ?? 0) - 1) : null,
                 icon: const Icon(Icons.remove),
               ),
               Text('${_qty['${p['id']}'] ?? 0}'),
               IconButton(
+                tooltip: s.t('a11y_more'),
                 key: Key('ms-subp-add-${p['id']}'),
                 onPressed: (_qty['${p['id']}'] ?? 0) < 99 && (items.length < 10 || (_qty['${p['id']}'] ?? 0) > 0)
                     ? () => setState(() => _qty['${p['id']}'] = (_qty['${p['id']}'] ?? 0) + 1)
@@ -832,7 +834,7 @@ class _MyRequestScreenState extends State<MyRequestScreen> {
                 SectionTitle(s.t('ms_rate')),
                 Row(children: [
                   for (var i = 1; i <= 5; i++)
-                    IconButton(key: Key('ms-star-$i'), icon: Icon(i <= _score ? Icons.star : Icons.star_border), onPressed: () => setState(() => _score = i)),
+                    IconButton(key: Key('ms-star-$i'), tooltip: '$i / 5', isSelected: i <= _score, icon: Icon(i <= _score ? Icons.star : Icons.star_border), onPressed: () => setState(() => _score = i)),
                 ]),
                 FilledButton(onPressed: _score == 0 ? null : () => _send('memberRequestRate', {'id': widget.id, 'score': _score}), child: Text(s.t('ms_send'))),
               ],
@@ -919,7 +921,7 @@ class _ClaimFormState extends State<_ClaimForm> {
           decoration: InputDecoration(labelText: s.t('ms_claimBody'), border: const OutlineInputBorder()),
           onChanged: (_) => setState(() {}),
         ),
-        for (final f in _files) CompactTile(icon: Icons.attach_file, title: '${f['name']}', trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _files.remove(f)))),
+        for (final f in _files) CompactTile(icon: Icons.attach_file, title: '${f['name']}', trailing: IconButton(tooltip: s.t('remove'), icon: const Icon(Icons.close), onPressed: () => setState(() => _files.remove(f)))),
         if (_files.length < 3) TextButton.icon(onPressed: _busy ? null : _attach, icon: const Icon(Icons.attach_file), label: Text(s.t('ms_attach'))),
         FilledButton(
           key: const Key('ms-claim-send'),

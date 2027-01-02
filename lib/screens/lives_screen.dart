@@ -163,8 +163,8 @@ class _LiveCard extends StatelessWidget {
                     top: 8,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: live ? const Color(0xFFC62828) : Brand.ink.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(6),
+                        color: live ? Status.dangerFill : Brand.ink.withValues(alpha: 0.8),
+                        borderRadius: BorderRadius.circular(Radii.s),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -548,8 +548,8 @@ class _Controls extends StatelessWidget {
               top: 8,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC62828),
-                  borderRadius: BorderRadius.circular(6),
+                  color: Status.dangerFill,
+                  borderRadius: BorderRadius.circular(Radii.s),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

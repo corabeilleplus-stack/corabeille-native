@@ -21,6 +21,7 @@ import 'bee_invoice.dart';
 import 'bee_phase2.dart';
 import 'staff_bee_more.dart';
 import 'staff_field.dart' show openMap;
+import '../theme.dart';
 
 const kBeeStaffRoles = {'admin', 'operations_manager'};
 const _closed = {'termine', 'annule', 'faux'};
@@ -51,7 +52,7 @@ class _BeeAlertsStaffScreenState extends State<BeeAlertsStaffScreen> {
       unawaited(() async {
         try {
           final me = await AppScope.of(context).api.me();
-          if (mounted) setState(() => _admin = me.role == 'admin');
+          if (mounted) setState(() => _admin = me.isAdmin);
         } catch (_) {}
       }());
     }
@@ -375,7 +376,7 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
                         Padding(
                           padding: const EdgeInsets.all(4),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(Radii.s),
                             child: Image.network('${m['url']}', width: 140, height: 112, fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => const SizedBox(width: 140, child: Icon(Icons.videocam_outlined))),
                           ),
@@ -458,7 +459,7 @@ class _BeeAlertStaffDetailState extends State<BeeAlertStaffDetail> {
                           child: p['kind'] == 'video' || !'${p['url'] ?? ''}'.startsWith('https://')
                               ? const SizedBox(width: 112, height: 112, child: Icon(Icons.videocam_outlined))
                               : ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(Radii.s),
                                   child: Image.network('${p['url']}', width: 140, height: 112, fit: BoxFit.cover,
                                       errorBuilder: (_, _, _) => const SizedBox(width: 140, child: Icon(Icons.broken_image_outlined))),
                                 ),

@@ -361,7 +361,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             : (unread ? Icons.circle : Icons.circle_outlined),
         size: urgent ? 24 : 12,
         color: urgent
-            ? const Color(0xFFC62828)
+            ? Status.danger(context)
             : (unread ? Brand.gold : Colors.grey),
       ),
       title: Text(
@@ -391,7 +391,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        color: const Color(0xFFC62828),
+        color: Status.dangerFill,
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
       onDismissed: (_) => unawaited(_delete(['${n['id']}'])),

@@ -18,6 +18,7 @@ import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../api.dart';
+import '../theme.dart';
 
 const kHiveTypes = ['kenyane', 'langstroth', 'dadant', 'traditionnelle', 'autre'];
 const _photoTypes = {'image/jpeg', 'image/png', 'image/webp'};
@@ -149,7 +150,7 @@ class _ApiaryCard extends StatelessWidget {
     return Card(
       key: Key('ap-card-${a['id']}'),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Radii.m),
         onTap: () => open(ApiaryDetailScreen(apiary: a)),
         child: Padding(
           padding: const EdgeInsets.all(12),

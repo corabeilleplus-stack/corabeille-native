@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../strings.dart';
 import '../theme.dart';
 import 'brand_video.dart';
 import 'real_bee.dart';
@@ -300,7 +301,8 @@ class _IntroAnimationState extends State<IntroAnimation>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(button: true, label: S.of(context).t('a11y_skipIntro'), onTap: () {_c.value = 1; _finish();}, child: GestureDetector(
+      excludeFromSemantics: true,
       behavior: HitTestBehavior.opaque,
       onTap: () {
         _c.value = 1;
@@ -420,7 +422,7 @@ class _IntroAnimationState extends State<IntroAnimation>
           },
         ),
       ),
-    );
+    ));
   }
 }
 

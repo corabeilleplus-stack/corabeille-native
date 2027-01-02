@@ -197,6 +197,10 @@ class Page<T> {
 
 /// Compte de la personne connectée (`GET /api/app/v1/moi`).
 class Me {
+  /// Compte client (commandes, abonnements, parrainage).
+  bool get isMember => role == 'member';
+  bool get isAdmin => role == 'admin';
+
   Me({
     required this.id,
     this.fullName,

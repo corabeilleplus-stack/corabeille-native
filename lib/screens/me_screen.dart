@@ -149,7 +149,7 @@ class _AccountState extends State<_Account>
               subtitle: s.t('acc_menuHint'),
               onTap: () => context.push('/compte'),
             ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 icon: Icons.shopping_bag_outlined,
                 title: s.t('myOrders'),
@@ -241,7 +241,7 @@ class _AccountState extends State<_Account>
               title: s.t('oa_title'),
               onTap: () => context.push('/mes-attestations'),
             ),
-            if (me.role == 'member') ...[
+            if (me.isMember) ...[
               CompactTile(key: const Key('open-addresses'), icon: Icons.location_on_outlined, title: s.t('ms_addresses'), onTap: () => context.push('/mes-adresses')),
               CompactTile(key: const Key('open-favorites'), icon: Icons.favorite_border, title: s.t('ms_favorites'), onTap: () => context.push('/mes-favoris')),
               CompactTile(key: const Key('open-loyalty'), icon: Icons.stars_outlined, title: s.t('ms_loyalty'), onTap: () => context.push('/ma-fidelite')),
@@ -256,35 +256,35 @@ class _AccountState extends State<_Account>
               title: s.t('bo_mine'),
               onTap: () => context.push('/ma-bourse'),
             ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-refunds'),
                 icon: Icons.currency_exchange,
                 title: s.t('mr_title'),
                 onTap: () => context.push('/remboursements'),
               ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-diagnostics'),
                 icon: Icons.hive_outlined,
                 title: s.t('md_title'),
                 onTap: () => context.push('/mes-diagnostics'),
               ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-beekeeper'),
                 icon: Icons.emoji_nature_outlined,
                 title: s.t('bk_title'),
                 onTap: () => context.push('/mon-rucher'),
               ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-apiaries'),
                 icon: Icons.hive_outlined,
                 title: s.t('ap_menu'),
                 onTap: () => context.push('/mes-ruchers'),
               ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-fieldwork'),
                 icon: Icons.agriculture_outlined,
@@ -297,14 +297,14 @@ class _AccountState extends State<_Account>
               title: s.t('ln_menu'),
               onTap: () => context.push('/mes-prets'),
             ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-hive-boxes'),
                 icon: Icons.sensors,
                 title: s.t('hb_menu'),
                 onTap: () => context.push('/mes-boitiers'),
               ),
-            if (me.role == 'member')
+            if (me.isMember)
               CompactTile(
                 key: const Key('open-field-worker'),
                 icon: Icons.directions_walk,

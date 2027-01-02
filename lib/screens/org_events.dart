@@ -13,6 +13,7 @@ import '../core/json.dart';
 import '../strings.dart';
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
+import '../theme.dart';
 
 /// Onglet « Organisations » des directs et événements.
 class OrgEventsTab extends StatefulWidget {
@@ -228,7 +229,7 @@ class _OrgEventScreenState extends State<OrgEventScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (ev['poster_url'] != null)
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 16 / 9, child: NetImage('${ev['poster_url']}', fit: BoxFit.cover))),
+            ClipRRect(borderRadius: BorderRadius.circular(Radii.m), child: AspectRatio(aspectRatio: 16 / 9, child: NetImage('${ev['poster_url']}', fit: BoxFit.cover))),
           const SizedBox(height: 8),
           if (ev['organiser'] != null) Text(s.t('or_by', {'o': '${ev['organiser']}'})),
           if ('${ev['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${ev['description']}')),

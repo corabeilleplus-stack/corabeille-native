@@ -19,6 +19,7 @@ import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../ui/qr_view.dart';
+import '../theme.dart';
 
 const _photoTypes = {'image/jpeg', 'image/png', 'image/webp'};
 
@@ -222,7 +223,7 @@ class _LoanRequestScreenState extends State<LoanRequestScreen> {
         Container(
           constraints: const BoxConstraints(maxHeight: 240),
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(Radii.s)),
           child: SingleChildScrollView(child: Text('${t['text'] ?? ''}')),
         ),
         CheckboxListTile(
