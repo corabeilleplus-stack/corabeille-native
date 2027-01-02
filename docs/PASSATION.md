@@ -1446,3 +1446,12 @@ pour les contenus publics ; suivi strict des appareils. Comptes d'équipe et d'a
   par le serveur, elle oublie le compte. Côté site : demande n° 105 et migration 0252.
 - Limite : sans compte, l'application de télévision garde ses autres pages publiques (boutique, fil).
 - Pas essayé sur une vraie télévision.
+
+## 0.155.0, session Logiciels (02/01/2027) : cire et nouvelles machines de la miellerie
+
+- Cire : réception (opercules ou vieux cadres), fonte, purification, moulage des pains. Mêmes fiches que le miel, avec
+  leurs textes (`forKind`). Proposée seulement si le poste répond à `GET /v1/cire` (poste 0.11.0).
+- « Lire la balance » : toutes les balances du poste. « Lire la sonde » dans la fiche Température.
+- La qualité écrit son contrôle avant de libérer une cire.
+- `test_poste/` : l'essai crée lui-même l'accord simulé, car le poste reste fermé sans activation.
+- Essayé avec des machines simulées, pas avec de vraies machines.
