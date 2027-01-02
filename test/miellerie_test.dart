@@ -442,6 +442,113 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('cire : réception, fonte, moulage, sans mélange avec le miel', (tester) async {
+    final (fake, _) = await _open(tester);
+    Map<String, dynamic> wax(String code, String stage, {String etat = 'libre'}) =>
+        {..._lot(code, stage, etat: etat), 'filiere': 'cire', 'matiere': stage == 'reception' ? 'cadres' : null};
+    fake
+      ..lots = [_lot('R-000001', 'reception'), wax('R-000002', 'reception'), _lot('V-000001', 'vrac', etat: 'libre'), wax('V-000002', 'vrac')]
+      ..answer = (path, _) => switch (path) {
+            '/v1/cire' => (200, {'temperature_max': 850}),
+            '/v1/formats' => (200, {
+                'formats': [
+                  {'id': 1, 'nom': 'Pot 500 g', 'poids_net_g': 500, 'tolerance_g': 5, 'filiere': 'miel'},
+                  {'id': 2, 'nom': 'Pain 1 kg', 'poids_net_g': 1000, 'tolerance_g': 20, 'filiere': 'cire'},
+                ],
+              }),
+            '/v1/machines' => (200, {
+                'machines': [
+                  {'id': 4, 'nom': 'Balance des pains', 'langue': 'sics', 'genre': 'balance', 'poids_g': 1012},
+                  {'id': 5, 'nom': 'Sonde du bac', 'langue': 'modbus', 'genre': 'sonde', 'mesure': 'temperature', 'dixiemes': 655},
+                ],
+              }),
+            '/v1/temperatures' => (200, {'avis': 'conforme', 'lot': wax('V-000002', 'vrac')}),
+            _ => fake._default(path),
+          };
+    await _signIn(tester);
+    expect(find.textContaining('Vieux cadres reçus'), findsOneWidget);
+    expect(find.textContaining('mi_'), findsNothing);
+    final cire = find.descendant(of: find.byKey(const Key('mi-kind')), matching: find.text('Cire'));
+
+    await _tap(tester, 'mi-do-receive');
+    await tester.tap(cire);
+    await tester.pumpAndSettle();
+    await _type(tester, 'mi-name', 'Rucher nord');
+    await _tap(tester, 'mi-date');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await _type(tester, 'mi-container', 'BAC-1');
+    await _type(tester, 'mi-weight', '4');
+    await _tap(tester, 'mi-save');
+    expect(find.byKey(const Key('mi-error')), findsOneWidget, reason: 'matière à choisir');
+    await _tap(tester, 'mi-matter-opercules');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect((fake.to('/v1/receptions').single.$4! as Map)['matiere'], 'opercules');
+    await _tap(tester, 'mi-ok');
+
+    await _tap(tester, 'mi-do-extract');
+    await _tap(tester, 'mi-pick-R-000001');
+    expect(find.byKey(const Key('mi-pick-R-000002')), findsNothing);
+    await tester.tap(cire);
+    await tester.pumpAndSettle();
+    expect(find.text('Fonte de la cire'), findsOneWidget);
+    await _tap(tester, 'mi-pick-R-000002');
+    await _type(tester, 'mi-container', 'BAC-2');
+    await _type(tester, 'mi-weight', '3');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect((fake.to('/v1/extractions').single.$4! as Map)['receptions'], ['R-000002'], reason: 'le miel choisi avant est oublié');
+    await _tap(tester, 'mi-ok');
+
+    await _tap(tester, 'mi-do-jar');
+    await tester.tap(cire);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mi-format-1')), findsNothing);
+    expect(find.byKey(const Key('mi-pick-V-000001')), findsNothing);
+    await _tap(tester, 'mi-pick-V-000002');
+    await _tap(tester, 'mi-format-2');
+    await _tap(tester, 'mi-scale');
+    expect(find.text('1 pains, 1,012 kg'), findsOneWidget);
+    await _type(tester, 'mi-loss', '0');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect((fake.to('/v1/mises-en-pot').single.$4! as Map)['pots'], [{'valeur': 1012, 'appareil': 'Balance des pains'}]);
+    await _tap(tester, 'mi-ok');
+
+    await _tap(tester, 'mi-do-humidity');
+    expect(find.byKey(const Key('mi-pick-V-000002')), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'mi-do-temperature');
+    await _tap(tester, 'mi-pick-V-000002');
+    await _tap(tester, 'mi-scale');
+    await _tap(tester, 'mi-save');
+    await _tap(tester, 'mi-confirm');
+    expect(fake.to('/v1/temperatures').single.$4, {'lot': 'V-000002', 'mesure': {'valeur': 655, 'appareil': 'Sonde du bac'}});
+    await _tap(tester, 'mi-ok');
+    await _end(tester);
+  });
+
+  testWidgets('cire : la qualité écrit son contrôle avant de libérer', (tester) async {
+    final (fake, _) = await _open(tester);
+    final lot = {..._lot('V-000002', 'vrac'), 'filiere': 'cire', 'recoltes': <Object>[], 'pots': 0};
+    fake
+      ..role = 'qualite'
+      ..lots = [lot]
+      ..answer = (path, _) => path == '/v1/lots/V-000002' ? (200, lot) : fake._default(path);
+    await _signIn(tester);
+    await _tap(tester, 'mi-lot-V-000002');
+    expect(find.text('Cire en vrac'), findsOneWidget);
+    await _tap(tester, 'mi-release');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/liberations'), isEmpty);
+    await _type(tester, 'mi-reason', 'Couleur et odeur normales');
+    await _tap(tester, 'mi-reason-ok');
+    expect(fake.to('/v1/liberations').single.$4, {'lot': 'V-000002', 'motif': 'Couleur et odeur normales'});
+    await _end(tester);
+  });
+
   testWidgets('administrateur : code donné, appareil relié par QR, appareil retiré', (tester) async {
     final (fake, _) = await _open(tester);
     fake.role = 'administrateur';

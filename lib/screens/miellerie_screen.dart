@@ -457,6 +457,15 @@ class _FirstCodeState extends State<_FirstCode> with _DialogSend {
 const _kWorkshop = {'operateur', 'responsable'};
 const _kMeasure = {..._kWorkshop, 'qualite'};
 
+Future<bool> loadWax() async {
+  try {
+    return (await poste.get('/v1/cire')).containsKey('temperature_max');
+  } on PosteRefused catch (e) {
+    if (e.status == 404) return false;
+    rethrow;
+  }
+}
+
 class _Home extends StatefulWidget {
   const _Home({super.key, required this.me});
   final Map<String, dynamic> me;
@@ -473,6 +482,9 @@ class _HomeState extends State<_Home> {
   /// Scan des pots étiquetés : arrivé dans le poste avec les ordres (0.7.0).
   bool _scans = false;
   bool _allOrders = false;
+
+  /// Filière cire : arrivée dans le poste avec la version 0.11.0.
+  bool _wax = false;
   Object? _error;
   bool _busy = false;
 
@@ -487,11 +499,13 @@ class _HomeState extends State<_Home> {
       final lots = jsonList((await poste.get('/v1/lots'))['lots']);
       final cleaning = await loadCleaning();
       final orders = await loadOrders();
+      final wax = await loadWax();
       if (mounted) {
         setState(() {
           _lots = lots;
           _orders = orders ?? const [];
           _scans = orders != null;
+          _wax = wax;
           _cleaning = cleaning;
           _error = null;
         });
@@ -564,7 +578,7 @@ class _HomeState extends State<_Home> {
     final blocked = _busy || poste.pending != null;
     final actions = [
       if (_kWorkshop.contains(role)) ...[
-        ('receive', Icons.input, () => _open((_) async => const ReceptionForm())),
+        ('receive', Icons.input, () => _open((_) async => ReceptionForm(wax: _wax))),
         ('extract', Icons.settings_outlined, () => _open((l) async => ExtractionForm(lots: l))),
         ('transfer', Icons.swap_horiz, () => _open((l) async => TransferForm(lots: l))),
       ],
@@ -646,7 +660,7 @@ class _HomeState extends State<_Home> {
                           minTileHeight: 72,
                           leading: Icon(icon, size: 30, color: Brand.gold),
                           title: Text(s.t('mi_a_$id'), style: t.titleMedium),
-                          subtitle: Text(s.t('mi_h_$id')),
+                          subtitle: Text(forKind(s, 'mi_h_$id', _wax && const {'extract', 'transfer', 'jar'}.contains(id))),
                           onTap: open,
                         ),
                       ),
@@ -677,7 +691,7 @@ class _HomeState extends State<_Home> {
               key: Key('mi-lot-${l['code']}'),
               contentPadding: EdgeInsets.zero,
               title: Text('${l['code']}', style: t.titleMedium),
-              subtitle: Text('${s.t('mi_stage_${l['stade']}')} · ${s.t('mi_left', {'kg': kilos(context, l['reste_g'])})}'),
+              subtitle: Text('${stageText(s, l)} · ${s.t('mi_left', {'kg': kilos(context, l['reste_g'])})}'),
               trailing: LotState('${l['etat']}'),
               onTap: () async {
                 await openPostePage<void>(context, LotPage(code: '${l['code']}'));
@@ -739,13 +753,15 @@ class _LotPageState extends State<LotPage> {
 
   Future<void> _decide({required bool release}) async {
     final s = S.of(context);
-    final optional = release && _lot!['etat'] != 'bloque';
+    // La cire n'a pas de mesure d'humidité : la qualité écrit ce qu'elle a contrôlé.
+    final control = release && isWax(_lot!) && _lot!['stade'] == 'vrac';
+    final optional = release && !control && _lot!['etat'] != 'bloque';
     final why = await showDialog<String>(
       context: context,
       builder: (_) => ReasonDialog(
         title: s.t(release ? 'mi_release' : 'mi_block'),
         optional: optional,
-        label: optional ? s.t('mi_releaseReason') : null,
+        label: control ? s.t('mi_waxControl') : optional ? s.t('mi_releaseReason') : null,
         keyPrefix: 'mi',
       ),
     );
@@ -780,13 +796,13 @@ class _LotPageState extends State<LotPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Row(children: [
-                  Expanded(child: Text(s.t('mi_stage_${l['stade']}'), style: t.titleLarge)),
+                  Expanded(child: Text(stageText(s, l), style: t.titleLarge)),
                   LotState(state),
                 ]),
                 const SizedBox(height: 8),
                 Text(s.t('mi_weightIn', {'kg': kilos(context, l['poids_g'])})),
                 Text(s.t('mi_left', {'kg': kilos(context, l['reste_g'])})),
-                if (l['stade'] == 'fini') Text(s.t('mi_jars', {'n': '${l['pots']}'})),
+                if (l['stade'] == 'fini') Text(forKind(s, 'mi_jars', isWax(l), {'n': '${l['pots']}'})),
                 // Un poste d'avant la version 0.4.0 ne donne pas la date du lot.
                 if (l['cree_au'] != null && l['stade'] != 'fini') ...[
                   const SizedBox(height: 12),

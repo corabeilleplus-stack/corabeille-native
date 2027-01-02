@@ -1,12 +1,14 @@
 // Essai contre le vrai logiciel du poste (dépôt corabeille-production), sur cette machine, avec sa
 // base d'essai. À lancer à la main :
 //   CB_POSTE_BIN=…/target/debug/corabeille-production flutter test test_poste
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:corabeille/core/json.dart';
 import 'package:corabeille/core/poste.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _m(int v) => {'valeur': v, 'motif': 'Balance non reliée au logiciel'};
@@ -20,6 +22,13 @@ void main() {
       'CB_CERTIFICAT': '${dir.path}/certificat',
       'CB_ECOUTE': '127.0.0.1:18443',
     };
+    // Accord d'un compte CORABEILLE, simulé : sans lui le poste reste fermé.
+    final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final receipt = jsonEncode({'link': 'lien', 'software': 'production', 'computer': 'PC', 'by': 'awa', 'by_name': 'Awa'});
+    final signature = Hmac(sha256, utf8.encode('essai')).convert(utf8.encode('$at.$receipt')).toString();
+    await File('${dir.path}/activation.json').writeAsString(
+      jsonEncode({'secret': 'essai', 'recu': receipt, 'signe_au': at, 'signature': signature, 'recu_au': at}),
+    );
     final created = await Process.run(bin, ['initialiser'], environment: env);
     expect(created.exitCode, 0, reason: '${created.stderr}');
     final ready = await Process.run(bin, ['essai'], environment: env);
@@ -33,7 +42,10 @@ void main() {
     expect(codes, hasLength(4), reason: out);
     final print = '${(await Process.run(bin, ['empreinte'], environment: env)).stdout}'.trim();
     final server = await Process.start(bin, ['servir'], environment: env);
-    await server.stdout.transform(utf8.decoder).firstWhere((l) => l.contains('écoute'));
+    // La sortie reste lue jusqu'au bout : fermée trop tôt, elle arrêterait le poste.
+    final listening = Completer<void>();
+    server.stdout.transform(utf8.decoder).listen((l) => l.contains('écoute') && !listening.isCompleted ? listening.complete() : null);
+    await listening.future;
 
     try {
       // Une réponse perdue : la demande arrive au poste, mais l'appareil ne reçoit rien.
@@ -148,6 +160,27 @@ void main() {
       expect(await second.people(), hasLength(4));
       final device = jsonList((await p.get('/v1/tablettes'))['tablettes']).firstWhere((d) => d['nom'] == 'Tablette 2');
       await p.act('/v1/tablettes/retrait', {'tablette': device['id']});
+      // La cire, des opercules à la cire libérée.
+      expect(await p.get('/v1/cire'), {'temperature_max': null});
+      await p.ask('/v1/cire', {'temperature_max': 850});
+      await p.signOut();
+      await enter('operateur');
+      await p.act('/v1/receptions', {
+        'matiere': 'opercules',
+        'origine_type': 'rucher',
+        'origine': 'Rucher nord',
+        'recolte_le': DateTime.now().toUtc().toIso8601String().substring(0, 10),
+        'contenant': 'BAC-1',
+        'poids': _m(4000),
+      });
+      await p.act('/v1/extractions', {'receptions': ['R-000002'], 'contenant': 'BAC-2', 'miel': _m(3000)});
+      await p.signOut();
+      await enter('qualite');
+      expect((await p.act('/v1/temperatures', {'lot': 'V-000003', 'mesure': _m(900)}))['avis'], 'alerte');
+      await expectLater(p.act('/v1/liberations', {'lot': 'V-000003'}), throwsA(isA<PosteRefused>()));
+      expect((await p.act('/v1/liberations', {'lot': 'V-000003', 'motif': 'Couleur et odeur normales'}))['etat'], 'libre');
+      await p.signOut();
+      await enter('administrateur');
       await expectLater(second.people(), throwsA(isA<PosteRefused>()));
       second.dispose();
       await p.signOut();

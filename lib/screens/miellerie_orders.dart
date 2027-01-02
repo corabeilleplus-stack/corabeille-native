@@ -8,6 +8,7 @@ import '../core/poste.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../ui/common.dart';
+import 'miellerie_forms.dart';
 
 /// Ordres ouverts, le plus pressé d'abord. Null avec un poste d'avant la version 0.7.0.
 Future<List<Map<String, dynamic>>?> loadOrders() async {
@@ -58,19 +59,19 @@ class OrderCard extends StatelessWidget {
             const SizedBox(height: 8),
             LinearProgressIndicator(value: asked == 0 ? 0 : (made / asked).clamp(0, 1), color: Brand.gold, backgroundColor: Theme.of(context).colorScheme.outlineVariant, minHeight: 8),
             const SizedBox(height: 8),
-            Text(s.t('mi_orderMade', {'made': '$made', 'asked': '$asked', 'stock': '${order['en_stock']}'})),
+            Text(forKind(s, 'mi_orderMade', isWax(order), {'made': '$made', 'asked': '$asked', 'stock': '${order['en_stock']}'})),
             if (due != null) Text(s.t('mi_orderDue', {'date': dateTime(context, due, time: false)})),
             if (order['consigne'] case final String note) Text(note),
             if (order['raison'] case final String why) Text(why, key: const Key('mi-order-why')),
             if (made >= asked)
-              Text(s.t('mi_orderLabels'))
+              Text(forKind(s, 'mi_orderLabels', isWax(order)))
             else if (onJar != null) ...[
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: Key('mi-order-jar-${order['numero']}'),
                 onPressed: onJar,
                 icon: const Icon(Icons.inventory_2_outlined),
-                label: Text(s.t('mi_a_jar')),
+                label: Text(forKind(s, 'mi_a_jar', isWax(order))),
               ),
             ],
           ],
