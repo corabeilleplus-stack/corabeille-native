@@ -20,10 +20,7 @@ import '../ui/dashboard.dart';
 import '../ui/mobile_money.dart';
 import '../ui/qr_view.dart';
 import '../theme.dart';
-<<<<<<< HEAD
 import '../ui/cosign_box.dart';
-=======
->>>>>>> origin/main
 
 const _photoTypes = {'image/jpeg', 'image/png', 'image/webp'};
 

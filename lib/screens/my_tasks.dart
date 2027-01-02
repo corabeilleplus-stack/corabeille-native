@@ -14,11 +14,8 @@ import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
 import '../theme.dart';
-<<<<<<< HEAD
 import '../ui/remote.dart';
 import 'staff_tasks_admin.dart' show askTaskStatus;
-=======
->>>>>>> origin/main
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
