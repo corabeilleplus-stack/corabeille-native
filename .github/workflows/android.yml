@@ -1,6 +1,6 @@
 # Compilation automatique des applications CORABEILLE (propriétaire, 04/12/2026).
-# À chaque mise à jour de main : analyse et tests, puis
-#   - Android : APK (+ AAB pour le Play Store), signés avec la clé officielle ;
+# À chaque envoi sur main et chaque demande : analyse et tests. Pour une nouvelle version sur main :
+#   - Android : APK (+ AAB pour le Play Store, à la demande), signés avec la clé officielle ;
 #   - Windows : installateur .exe (Inno Setup) ;
 #   - Linux   : paquet .deb (Ubuntu/Debian) et archive .tar.gz ;
 #   - Mac     : image disque .dmg (non notarisée tant que le compte Apple Developer n'existe pas).
@@ -20,11 +20,17 @@ name: Compilation des applications
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
     inputs:
       mac:
         description: "Compiler aussi la version Mac (10 fois plus de minutes GitHub)"
+        type: boolean
+        default: false
+      store:
+        description: "Construire aussi le paquet Play Store (AAB)"
         type: boolean
         default: false
 
@@ -35,7 +41,7 @@ concurrency:
   group: build-${{ github.ref }}
   # 09/12/2026 : une compilation en cours n'est plus annulée par l'envoi suivant (0.14, 0.15 et
   # 0.21 n'avaient jamais été publiées pour cette raison) ; la plus récente attend son tour.
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -47,11 +53,13 @@ jobs:
       name: ${{ steps.v.outputs.name }}
       number: ${{ steps.v.outputs.number }}
       new: ${{ steps.v.outputs.new }}
+      build: ${{ steps.v.outputs.build }}
     steps:
       - uses: actions/checkout@v4
       # 09/12/2026 : minutes GitHub épuisées. Les versions ordinateur ne sont compilées que pour
       # une NOUVELLE version (pubspec.yaml) ; le Mac (10 fois plus de minutes) seulement à la
-      # demande (« Run workflow », case Mac). Android est compilé et testé à chaque envoi.
+      # demande (« Run workflow », case Mac). Android est testé à chaque envoi, compilé pour une
+      # nouvelle version ou à la demande.
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,15 +68,21 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           if gh release view "v$name" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "new=false" >> "$GITHUB_OUTPUT"
+            new=false
           else
-            echo "new=true" >> "$GITHUB_OUTPUT"
+            new=true
+          fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || { [ "$new" = true ] && [ "$GITHUB_REF" = refs/heads/main ]; }; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
           fi
 
   android:
     needs: version
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90 # dépôt privé : machines à 2 cœurs
     outputs:
       official: ${{ steps.sign.outputs.official }}
     steps:
@@ -95,6 +109,7 @@ jobs:
 
       - name: Clé de signature officielle (si présente)
         id: sign
+        if: needs.version.outputs.build == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -116,6 +131,7 @@ jobs:
           fi
 
       - name: Configuration des notifications (si présente)
+        if: needs.version.outputs.build == 'true'
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -129,12 +145,14 @@ jobs:
           fi
 
       - name: Icône de saison (chapeau de Noël, couronne…)
+        if: needs.version.outputs.build == 'true'
         # 23/12/2026 : l'icône est remplacée à la même place par la mise à jour (jamais supprimée).
         # Lecture seule de la saison sur corabeille.com ; en cas d'échec, l'icône habituelle reste.
         run: |
           python3 -m pip install --quiet pillow
           python3 tool/season_icons.py --from-site
       - name: APK
+        if: needs.version.outputs.build == 'true'
         run: >
           flutter build apk --release
           --obfuscate --split-debug-info=build/symboles
@@ -142,7 +160,7 @@ jobs:
           --build-number=${{ needs.version.outputs.number }}
           --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
       - name: Paquet Play Store (AAB)
-        if: steps.sign.outputs.official == 'true'
+        if: inputs.store && steps.sign.outputs.official == 'true'
         run: >
           flutter build appbundle --release
           --obfuscate --split-debug-info=build/symboles
@@ -151,6 +169,7 @@ jobs:
           --dart-define=APP_VERSION=${{ needs.version.outputs.name }}
 
       - name: Nommer les fichiers
+        if: needs.version.outputs.build == 'true'
         run: |
           V=${{ needs.version.outputs.name }}
           SUFFIX=$([ "${{ steps.sign.outputs.official }}" = "true" ] && echo "" || echo "-TEST")
@@ -161,16 +180,17 @@ jobs:
           fi
           rm -f android/key.properties android/app/corabeille-release.jks android/app/google-services.json
       - uses: actions/upload-artifact@v4
+        if: needs.version.outputs.build == 'true'
         with:
           name: android
           path: dist/
-          retention-days: 30
+          retention-days: 1
       - uses: actions/upload-artifact@v4
-        if: steps.sign.outputs.official == 'true'
+        if: inputs.store && steps.sign.outputs.official == 'true'
         with:
           name: play-store-aab
           path: store/
-          retention-days: 30
+          retention-days: 7
 
   windows:
     needs: version
@@ -209,7 +229,7 @@ jobs:
         with:
           name: windows
           path: dist/
-          retention-days: 30
+          retention-days: 1
 
   linux:
     needs: version
@@ -245,7 +265,7 @@ jobs:
         with:
           name: linux
           path: dist/
-          retention-days: 30
+          retention-days: 1
 
   macos:
     needs: version
@@ -282,7 +302,7 @@ jobs:
         with:
           name: macos
           path: dist/
-          retention-days: 30
+          retention-days: 1
       # Version déjà publiée (Mac compilé à la demande après coup) : on ajoute le .dmg à la
       # publication existante et son empreinte à SHA256SUMS.txt.
       - name: Ajouter à une version déjà publiée
