@@ -15,7 +15,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/phone_call.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../ui/ask.dart';
 import '../ui/common.dart';
+import '../ui/remote.dart';
 import '../core/json.dart';
 import '../ui/dashboard.dart';
 import '../ui/sectioned_list.dart';
@@ -433,8 +435,32 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
     }
   }
 
+  /// Effacement à la demande de la personne : administration seulement, confirmation écrite.
+  bool _admin = false;
+
+  Future<void> _erase() async {
+    final s = S.of(context);
+    final v = await askSheet(
+      context,
+      title: s.t('cer_button'),
+      intro: s.t('cer_text'),
+      confirm: s.t('cer_button'),
+      danger: true,
+      fields: [AskField('word', s.t('cer_word'), max: 20)],
+    );
+    if (v == null || !mounted) return;
+    if (v['word'] != 'EFFACER') return _say(s.t('cer_wrong'));
+    final ok = await runAction(context, (api) => api.fn('contactErase', {'id': widget.id, 'confirm': 'EFFACER'}), done: s.t('cer_done'));
+    if (ok && mounted) Navigator.of(context).pop(true);
+  }
+
   Future<void> _load() async {
     final api = AppScope.of(context).api;
+    if (!_admin) {
+      try {
+        _admin = (await api.me()).isAdmin;
+      } catch (_) {}
+    }
     try {
       final c = jsonMap(await api.fn('contactGet', {'id': widget.id}));
       Map<String, dynamic>? h;
@@ -569,6 +595,14 @@ class _CrmContactScreenState extends State<CrmContactScreen> {
                 onPressed: () => _relance('email'),
                 icon: const Icon(Icons.mail_outline),
                 label: Text(s.t('crm_ch_email')),
+              ),
+            if (_admin)
+              ActionButton(
+                key: const Key('crm-erase'),
+                label: s.t('cer_button'),
+                icon: Icons.delete_forever_outlined,
+                style: ActionStyle.text,
+                onPressed: _erase,
               ),
           ],
         ),

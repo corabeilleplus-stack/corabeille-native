@@ -17,6 +17,7 @@ import '../core/json.dart';
 import '../ui/dashboard.dart';
 import '../ui/sectioned_list.dart';
 import 'staff_formation_edit.dart';
+import 'staff_formation_manage.dart';
 
 const kFormationRoles = {'admin', 'academic_manager'};
 
@@ -259,9 +260,21 @@ class _FormationBoardScreenState extends State<FormationBoardScreen> {
                       label: Text(s.t('frm_recordPayment')),
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: RegistrationActions(registration: r, onChanged: _load),
+                ),
               ],
             ),
           ),
+        FormationCodesSection(formationId: widget.formationId, codes: jsonList(d['codes']), onChanged: _load),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('frm-attestations'),
+          onPressed: () => context.push('/equipe/formations/${Uri.encodeComponent(widget.formationId)}/attestations'),
+          icon: const Icon(Icons.workspace_premium_outlined),
+          label: Text(s.t('fat_title')),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [

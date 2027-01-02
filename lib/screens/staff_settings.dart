@@ -24,6 +24,8 @@ import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
 import '../ui/sectioned_list.dart';
 import 'staff_accounts.dart' show TeamAccountsScreen;
+import '../core/parity.dart';
+import 'staff_space.dart' show openOnSite;
 
 
 enum SettingsKind { native, sensitive, later }
@@ -238,6 +240,19 @@ class _SettingsCenterScreenState extends State<SettingsCenterScreen> {
         if (all.isEmpty) EmptyState(s.t('set_none'), icon: Icons.settings_outlined),
         block([for (final c in list) if (!c.platform) c], list.any((c) => c.platform) ? s.t('set_work') : null, wide),
         block([for (final c in list) if (c.platform) c], s.t('set_platform'), wide),
+        if (role == 'admin' && q.isEmpty)
+          ListGroup(
+            title: s.t('sio_title'),
+            children: [
+              for (final x in kSiteOnlyActions)
+                CompactTile(
+                  key: Key(x.label),
+                  icon: Icons.open_in_new,
+                  title: s.t(x.label),
+                  onTap: () => openOnSite(x.path),
+                ),
+            ],
+          ),
       ],
     );
     return Scaffold(

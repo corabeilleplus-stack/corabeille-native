@@ -25,6 +25,9 @@ import '../ui/dashboard.dart';
 import '../core/json.dart';
 import '../ui/reason_dialog.dart';
 import 'staff_security_watch.dart';
+import 'staff_security_center.dart';
+import 'package:go_router/go_router.dart';
+import 'staff_tasks_admin.dart';
 
 const kAccountTabs = ['membres', 'invitations', 'mandats', 'taches', 'lieux', 'surveillance'];
 const kInvitableRoles = [
@@ -532,8 +535,10 @@ class _TaskRequestsState extends _Loader<_TaskRequests> {
   List<Widget> content(BuildContext context) {
     final s = S.of(context);
     final list = jsonList(data);
-    if (list.isEmpty) return [EmptyState(s.t('ta_noTaskRequests'), icon: Icons.assignment_turned_in_outlined)];
     return [
+      const DelegateTaskSection(),
+      SectionTitle(s.t('ta_tab_tasks')),
+      if (list.isEmpty) EmptyState(s.t('ta_noTaskRequests'), icon: Icons.assignment_turned_in_outlined),
       for (final x in list)
         Card(
           key: Key('ta-task-${x['id']}'),
@@ -610,6 +615,19 @@ class _MembersState extends _Loader<_Members> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(title: Text(_who(u)), subtitle: Text('${u['email'] ?? ''}')),
+            ListTile(
+              key: const Key('ta-u-history'),
+              leading: const Icon(Icons.history),
+              title: Text(s.t('uh_view')),
+              onTap: () => Navigator.pop(c, 'history'),
+            ),
+            if (!closed)
+              ListTile(
+                key: const Key('ta-u-points'),
+                leading: const Icon(Icons.stars_outlined),
+                title: Text(s.t('loa_title')),
+                onTap: () => Navigator.pop(c, 'points'),
+              ),
             if (!closed)
               ListTile(
                 key: const Key('ta-u-status'),
@@ -636,6 +654,14 @@ class _MembersState extends _Loader<_Members> {
       ),
     );
     if (choice == null || !mounted) return;
+    if (choice == 'history') {
+      await context.push(Uri(path: '/equipe/comptes/${u['id']}', queryParameters: {'nom': _who(u)}).toString());
+      return;
+    }
+    if (choice == 'points') {
+      await adjustPoints(context, '${u['id']}');
+      return;
+    }
     dynamic r;
     switch (choice) {
       case 'status':
@@ -675,6 +701,7 @@ class _MembersState extends _Loader<_Members> {
           u,
     ];
     return [
+      const NameRequestsSection(),
       KpiGrid(
         items: [
           Kpi(id: 'registered', label: s.t('ta_registered'), value: '${d['registered'] ?? 0}', icon: Icons.people_outline),
@@ -802,6 +829,7 @@ class _SecurityState extends _Loader<_Security> {
     final places = jsonList(d['places']);
     final rules = _rules ?? const <String, (bool, bool)>{};
     return [
+      const SecurityLinks(),
       SectionTitle(s.t('ta_placeRequests')),
       if (reqs.isEmpty)
         Text(s.t('ta_noPlaceRequests'), key: const Key('ta-no-place'))

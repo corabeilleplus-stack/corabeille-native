@@ -14,6 +14,7 @@ import '../ui/chat_files.dart' show kChatImageTypes;
 import '../ui/common.dart';
 import '../ui/dashboard.dart';
 import '../ui/doc_view.dart';
+import 'staff_order_team.dart' show PrepTrace;
 
 class PrepSection extends StatefulWidget {
   const PrepSection({super.key, required this.orderId});
@@ -24,6 +25,7 @@ class PrepSection extends StatefulWidget {
 
 class _PrepSectionState extends State<PrepSection> {
   Map<String, dynamic>? _d;
+  bool _manage = false;
   bool _started = false;
   bool _busy = false;
 
@@ -38,8 +40,12 @@ class _PrepSectionState extends State<PrepSection> {
 
   Future<void> _load() async {
     try {
-      final r = jsonMap(await AppScope.of(context).api.fn('prepState', {'order_id': widget.orderId}));
+      final api = AppScope.of(context).api;
+      final r = jsonMap(await api.fn('prepState', {'order_id': widget.orderId}));
       if (mounted) setState(() => _d = r);
+      if (jsonList(r['issues']).every((x) => x['resolved_at'] != null)) return;
+      final rights = jsonMap(await api.fn('traceRights'));
+      if (mounted) setState(() => _manage = rights['manage'] == true);
     } catch (_) {}
   }
 
@@ -104,7 +110,7 @@ class _PrepSectionState extends State<PrepSection> {
     final prep = d['preparation'] is Map ? jsonMap(d['preparation']) : null;
     final finished = prep?['finished_at'] != null;
     final issues = jsonList(d['issues']);
-    return ListGroup(
+    final group = ListGroup(
       title: s.t('pp_title'),
       children: [
         CompactTile(
@@ -146,6 +152,10 @@ class _PrepSectionState extends State<PrepSection> {
             onTap: _busy ? null : _issue,
           ),
       ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [group, PrepTrace(state: d, canResolve: _manage, onChanged: _load)],
     );
   }
 }

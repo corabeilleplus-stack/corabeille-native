@@ -16,6 +16,7 @@ import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
 import '../ui/sectioned_list.dart';
+import 'staff_order_team.dart';
 
 /// Filtres de la liste (ORDER_FILTERS du site).
 const kOrderFilters = [
@@ -133,6 +134,7 @@ class _StaffOrdersScreenState extends State<StaffOrdersScreen>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
           children: [
+            const OrdersOverviewCard(),
             TextField(
               key: const Key('orders-search'),
               controller: _search,
@@ -388,6 +390,7 @@ class _StaffOrderDetailState extends State<StaffOrderDetail> {
             ),
             const SizedBox(height: 8),
             PrepSection(orderId: '${o['id']}'),
+            OrderTeamSection(order: o, onChanged: () => Navigator.pop(context, true)),
             const SizedBox(height: 16),
             Text(s.t('customer'), style: t.titleMedium),
             Text('${o['customer_name'] ?? ''}', key: const Key('order-customer')),

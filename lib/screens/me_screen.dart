@@ -16,6 +16,8 @@ import 'chat_thread.dart';
 import '../ui/dashboard.dart';
 import '../ui/profile_header.dart';
 import 'complete_account_screen.dart';
+import 'order_delivery.dart' show OrderDeliverySection, ServiceAppointments;
+import 'task_offers.dart' show TaskOffers;
 import 'member_space.dart' show OrderMemberActions;
 import 'emcf_invoices.dart' show OrderInvoicesCard;
 import 'login_screen.dart';
@@ -139,6 +141,7 @@ class _AccountState extends State<_Account>
           me: me,
           onChanged: () => setState(() => _future = scope.api.me()),
         );
+        final offers = TaskOffers(onAccepted: () => setState(() => _future = scope.api.me()));
         final account = ListGroup(
           title: s.t('me_grpAccount'),
           children: [
@@ -219,6 +222,13 @@ class _AccountState extends State<_Account>
               icon: Icons.confirmation_number_outlined,
               title: s.t('tk_mine'),
               onTap: () => context.push('/mes-billets'),
+            ),
+            CompactTile(
+              key: const Key('open-formations'),
+              icon: Icons.school_outlined,
+              title: s.t('fm_mine'),
+              subtitle: s.t('fm_menuHint'),
+              onTap: () => context.push('/mes-formations'),
             ),
             // Événements d'organisation et attestations (lot N4, 25/12/2026).
             CompactTile(
@@ -445,7 +455,7 @@ class _AccountState extends State<_Account>
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [profile, account, signOut],
+                          children: [profile, offers, account, signOut],
                         ),
                       ),
                       const SizedBox(width: 24),
@@ -462,7 +472,7 @@ class _AccountState extends State<_Account>
             }
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              children: [profile, account, prefs, help, signOut],
+              children: [profile, offers, account, prefs, help, signOut],
             );
           },
         );
@@ -478,6 +488,15 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen>
     with SyncRefresh {
+  /// Commandes passées sans compte avec le même e-mail vérifié : rattachées une fois par ouverture.
+  Future<(List<OrderSummary>, bool)> _first() async {
+    final api = AppScope.of(context).api;
+    try {
+      await api.fn('claimGuestOrders');
+    } catch (_) {}
+    return api.orders();
+  }
+
   bool _syncStarted = false;
   Future<(List<OrderSummary>, bool)>? _future;
 
@@ -488,7 +507,7 @@ class _OrdersScreenState extends State<OrdersScreen>
       _syncStarted = true;
       listenSync(() => setState(() => _future = AppScope.of(context).api.orders()), scopes: {'orders'});
     }
-    _future ??= AppScope.of(context).api.orders();
+    _future ??= _first();
   }
 
   @override
@@ -644,6 +663,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 12),
               // Factures normalisées e-MCF de la commande (parité avec le site, 30/12/2026).
               OrderInvoicesCard(orderId: widget.id),
+              OrderDeliverySection(orderId: widget.id),
+              ServiceAppointments(orderId: widget.id),
               Text(s.t('items'), style: t.titleMedium),
               for (final l in d.lines)
                 ListTile(

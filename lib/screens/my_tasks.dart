@@ -14,6 +14,8 @@ import '../core/json.dart';
 import '../core/live_sync.dart';
 import '../ui/dashboard.dart';
 import '../theme.dart';
+import '../ui/remote.dart';
+import 'staff_tasks_admin.dart' show askTaskStatus;
 
 const kTaskStatuses = ['pending', 'in_progress', 'done'];
 
@@ -31,6 +33,9 @@ class _MyTasksScreenState extends State<MyTasksScreen>
   bool _started = false;
   String? _busy;
 
+  /// Droits sur l'avancement : {ready, enabled, admin}. Seule l'administration le change directement.
+  Map<String, dynamic> _config = const {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -46,7 +51,11 @@ class _MyTasksScreenState extends State<MyTasksScreen>
 
   Future<void> _load() async {
     try {
-      final r = await AppScope.of(context).api.fn('myTasks');
+      final api = AppScope.of(context).api;
+      final r = await api.fn('myTasks');
+      try {
+        _config = jsonMap(await api.fn('taskRequestConfig'));
+      } catch (_) {}
       if (mounted) {
         setState(() {
           _items = [for (final x in (r as List? ?? const [])) jsonMap(x)];
@@ -104,6 +113,26 @@ class _MyTasksScreenState extends State<MyTasksScreen>
               ),
             ),
     );
+  }
+
+  List<Widget> _request(BuildContext context, Map<String, dynamic> x) {
+    final s = S.of(context);
+    final asked = x['requested_status'];
+    return [
+      Text(s.t('task_st_${x['status']}'), style: const TextStyle(fontWeight: FontWeight.w600)),
+      if (asked != null)
+        Text(s.t('dt_askPending', {'s': s.t('task_st_$asked')}))
+      else if (_config['enabled'] == true)
+        ActionButton(
+          key: Key('task-ask-${x['id']}'),
+          label: s.t('dt_ask'),
+          onPressed: () async {
+            if (await askTaskStatus(context, x)) await _load();
+          },
+        )
+      else
+        Text(s.t('dt_readOnly'), style: Theme.of(context).textTheme.bodySmall),
+    ];
   }
 
   Widget _task(BuildContext context, Map<String, dynamic> x) {
@@ -165,6 +194,8 @@ class _MyTasksScreenState extends State<MyTasksScreen>
                 icon: const Icon(Icons.receipt_long),
                 label: Text(s.t('task_openOrder')),
               )
+            else if (_config['admin'] == false)
+              ..._request(context, x)
             else
               Wrap(
                 spacing: 6,

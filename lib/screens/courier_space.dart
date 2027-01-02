@@ -15,6 +15,7 @@ import 'call_screen.dart';
 import '../ui/chat_files.dart';
 import 'courier_docs.dart';
 import 'courier_payout.dart';
+import 'courier_rhythm.dart' show AvailabilityCard, CourierMenu, HotspotsCard, TourCard, showDoorPay;
 import '../api.dart';
 import '../core/device.dart';
 import '../core/tracking.dart';
@@ -398,6 +399,7 @@ class _JobsTabState extends State<_JobsTab> {
                 ? null
                 : _setOnline,
           ),
+          AvailabilityCard(availability: jsonMap(d['availability']), online: online, onChanged: _load),
           if (online && d['position_fresh'] != true)
             Text(
               s.t('c_positionOld'),
@@ -413,8 +415,10 @@ class _JobsTabState extends State<_JobsTab> {
           if (active.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(s.t('c_active'), style: t.titleLarge),
+            TourCard(jobs: active, saved: d['tour']),
             for (final j in active) _activeCard(j),
           ],
+          if (online && canWork) const HotspotsCard(),
           CourierCollections(canAccept: canWork, tracker: widget.tracker),
           const SizedBox(height: 12),
           Text(s.t('c_offers'), style: t.titleLarge),
@@ -508,6 +512,15 @@ class _JobsTabState extends State<_JobsTab> {
               Text(
                 s.t('c_balanceDue', {'amount': fcfa(context, balance)}),
                 style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            if (balance > 0 && picked)
+              FilledButton.tonalIcon(
+                key: Key('c-doorpay-$id'),
+                onPressed: () async {
+                  if (await showDoorPay(context, deliveryId: id, due: balance)) await _load();
+                },
+                icon: const Icon(Icons.qr_code_2),
+                label: Text(s.t('dp_show')),
               ),
             const SizedBox(height: 8),
             Wrap(
@@ -876,6 +889,10 @@ class _ProfileTabState extends State<_ProfileTab> {
             ListTile(
               title: Text(s.t('c_capacity')),
               subtitle: Text('${v('max_kg')} kg'),
+            ),
+            CourierMenu(
+              profile: p,
+              onChanged: () => setState(() => _future = AppScope.of(context).api.fn('courierMyProfile', {})),
             ),
             const SizedBox(height: 8),
             // Pièces du livreur (identité, permis, assurance, visite technique) : envoyées d'ici.
